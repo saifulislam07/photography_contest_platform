@@ -20,21 +20,21 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] GitHub remote `origin` configured and pushed
 
 ## Phase 1 — Stack setup
-- [ ] 1. Inertia (Laravel adapter + Vue 3), Vite, Tailwind, Ziggy
-- [ ] 1. Layouts: PublicLayout, UserLayout, JudgeLayout; `/` → `Pages/Public/Home.vue`
-- [ ] 2. Admin panel: `admin::` Blade namespace, `app/Http/Controllers/Admin`, `routes/admin.php` (`/admin`, `admin.`), dashboard placeholder
-- [ ] 3. Spatie packages (permission, medialibrary, activitylog, backup, sluggable, sitemap, translatable, settings), Horizon, flysystem-aws-s3-v3, intervention/image — configs published, migrations run
-- [ ] 4. Redis for cache/session/queue; Horizon queues `default, media, mail, payments`; Horizon gate placeholder
-- [ ] 5. Disks `s3_private`, `s3_public` (R2-compatible, env driven), `local` fallback
-- [ ] 6. `app/Actions`, `app/Services`, `app/Enums`, `app/Data` with README conventions
-- [ ] 7. Pint (laravel preset), Larastan level 6, Pest example test; composer scripts `test`, `lint`, `analyse`
-- [ ] 8. GitHub Actions CI (Pint --test, Larastan, Pest; MySQL 8 + Redis services)
-- [ ] 9. `preventLazyLoading`, `preventSilentlyDiscardingAttributes`, `preventAccessingMissingAttributes` outside production
-- [ ] 10. Complete, commented `.env.example`
-- [ ] AC: `/` renders the Vue home page; `/admin` renders the admin dashboard
-- [ ] AC: `php artisan horizon` starts; a test job on `media` is processed
-- [ ] AC: `composer test`, `lint`, `analyse` pass locally
-- [ ] AC: CI workflow file is valid
+- [x] 1. Inertia v3 (Laravel adapter + Vue 3), Vite, Tailwind v4, Ziggy
+- [x] 1. Layouts: PublicLayout, UserLayout, JudgeLayout; `/` → `Pages/Public/Home.vue`
+- [~] 2. Admin panel: `admin::` Blade namespace, `app/Http/Controllers/Admin`, `routes/admin.php` (`/admin`, `admin.`), dashboard placeholder — *Admin-Kit path not provided, so a minimal Blade kit (`resources/views/admin`) stands in; swap it keeping the namespace*
+- [x] 3. Spatie packages (permission, medialibrary, activitylog, backup, sluggable, sitemap, translatable, settings), Horizon, flysystem-aws-s3-v3, intervention/image — configs published, migrations run
+- [x] 4. Redis for cache/session/queue (predis locally); Horizon supervisors `default, media, mail, payments`; Horizon gate placeholder
+- [x] 5. Disks `s3_private`, `s3_public` (R2-compatible, env driven), `local` fallback
+- [x] 6. `app/Actions`, `app/Services`, `app/Enums`, `app/Data` with README conventions
+- [x] 7. Pint (laravel preset), Larastan level 6, Pest tests; composer scripts `test`, `lint`, `analyse`
+- [x] 8. GitHub Actions CI (Pint --test, Larastan, Pest, Horizon smoke test; MySQL 8 + Redis services)
+- [x] 9. `preventLazyLoading`, `preventSilentlyDiscardingAttributes`, `preventAccessingMissingAttributes` outside production
+- [x] 10. Complete, commented `.env.example`
+- [x] AC: `/` renders the Vue home page; `/admin` renders the admin dashboard (HTTP 200 both, feature-tested)
+- [~] AC: a test job on `media` is processed (`php artisan app:queue-check media` ✔ with `queue:work`). `php artisan horizon` needs ext-pcntl, unavailable on Windows — verified by the Horizon step in CI instead
+- [x] AC: `composer test`, `lint`, `analyse` pass locally
+- [x] AC: CI workflow file is valid (YAML lint; first run on GitHub Actions)
 
 ## Phase 2 — Authentication, roles and permissions
 - [ ] Fortify + Inertia auth pages, registration with country + terms

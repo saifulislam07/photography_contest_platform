@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+@source '../views/admin/**/*.blade.php';
+
+/* Minimal admin kit — replace with the real Admin-Kit styles when integrated. */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --color-ink: #111418;
+    --color-accent: #c8102e;
+    --color-line: #e5e7eb;
+}
