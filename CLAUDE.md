@@ -1,47 +1,28 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# CLAUDE.md — Photography Contest Platform
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Read `docs/plan.md` (architecture), `docs/PHASES.md` (progress checklist) and `docs/design.md` (UI) before starting a phase.
 
-## Prerequisites
+## Stack
+Laravel 13 · PHP 8.4 · MySQL 8 · Redis · Horizon · Inertia + Vue 3 + Tailwind (public, user, judge) · Blade `admin::` namespace (admin) · Pest · Pint · Larastan level 6.
 
-Verify that PHP and Composer are available:
+## Commands
+- `composer test` — Pest
+- `composer lint` — Pint (use `vendor/bin/pint` to fix)
+- `composer analyse` — Larastan
+- `npm run dev` / `npm run build`
+- `php artisan horizon`
 
-```sh
-php -v
-composer -V
-```
+## Conventions
+- Business logic lives in `app/Actions` (one public `handle()` per class) and `app/Services`; controllers stay thin.
+- Enums in `app/Enums`, DTOs in `app/Data` (readonly classes).
+- Admin controllers in `App\Http\Controllers\Admin`, routes in `routes/admin.php` (prefix `/admin`, name `admin.`), views via `admin::`.
+- Inertia pages in `resources/js/Pages/{Public,User,Judge}`, layouts in `resources/js/Layouts`.
+- Money = integer minor units. Dates stored in UTC, displayed in the edition timezone.
+- Every new env var goes into `.env.example` with a comment.
+- Log state changes with spatie/activitylog.
+- Code, comments and commit messages in English. Commit message: `Phase N: <name>`.
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+## Rules
+- Give a plan first; wait for OK before writing code (unless told otherwise).
+- Do only the current phase. Leave clearly marked extension points for later phases.
+- Every phase ends with test, lint and analyse green, and the boxes in `docs/PHASES.md` ticked.

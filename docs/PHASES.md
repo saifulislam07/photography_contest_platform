@@ -1,0 +1,158 @@
+# Build Plan — Phase Checklist
+
+Source: `ফটোগ্রাফি কন্টেস্ট প্ল্যাটফর্ম — Claude Code ফেজ প্রম্পট.html`.
+Tick a box only when the work is done and verified. Each phase ends with
+`composer test && composer lint && composer analyse` green, then
+`git commit -m "Phase N: <name>"` and `git push`.
+
+Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
+
+---
+
+## Phase 0 — Manual preparation
+- [x] Fresh Laravel install (Laravel 13, no starter kit, MySQL, Pest)
+- [x] `git init` + commit "Initial Laravel install"
+- [x] `docs/` folder
+- [x] `docs/plan.md` — build plan (drafted from the phase prompts)
+- [x] `CLAUDE.md` — project conventions for Claude Code
+- [x] `docs/design.md` — colours, fonts, spacing (draft, replace with real brand)
+- [x] `docs/rules.md` — contest rules draft
+- [x] GitHub remote `origin` configured and pushed
+
+## Phase 1 — Stack setup
+- [ ] 1. Inertia (Laravel adapter + Vue 3), Vite, Tailwind, Ziggy
+- [ ] 1. Layouts: PublicLayout, UserLayout, JudgeLayout; `/` → `Pages/Public/Home.vue`
+- [ ] 2. Admin panel: `admin::` Blade namespace, `app/Http/Controllers/Admin`, `routes/admin.php` (`/admin`, `admin.`), dashboard placeholder
+- [ ] 3. Spatie packages (permission, medialibrary, activitylog, backup, sluggable, sitemap, translatable, settings), Horizon, flysystem-aws-s3-v3, intervention/image — configs published, migrations run
+- [ ] 4. Redis for cache/session/queue; Horizon queues `default, media, mail, payments`; Horizon gate placeholder
+- [ ] 5. Disks `s3_private`, `s3_public` (R2-compatible, env driven), `local` fallback
+- [ ] 6. `app/Actions`, `app/Services`, `app/Enums`, `app/Data` with README conventions
+- [ ] 7. Pint (laravel preset), Larastan level 6, Pest example test; composer scripts `test`, `lint`, `analyse`
+- [ ] 8. GitHub Actions CI (Pint --test, Larastan, Pest; MySQL 8 + Redis services)
+- [ ] 9. `preventLazyLoading`, `preventSilentlyDiscardingAttributes`, `preventAccessingMissingAttributes` outside production
+- [ ] 10. Complete, commented `.env.example`
+- [ ] AC: `/` renders the Vue home page; `/admin` renders the admin dashboard
+- [ ] AC: `php artisan horizon` starts; a test job on `media` is processed
+- [ ] AC: `composer test`, `lint`, `analyse` pass locally
+- [ ] AC: CI workflow file is valid
+
+## Phase 2 — Authentication, roles and permissions
+- [ ] Fortify + Inertia auth pages, registration with country + terms
+- [ ] Google login (Socialite) + social_accounts
+- [ ] Turnstile rule
+- [ ] Roles/permissions seeder, `admin.area` / `judge.area`, Gate::before super-admin
+- [ ] Mandatory 2FA for staff & judges, rate limits, auth activity log
+- [ ] `app:create-super-admin`, Horizon gate wired
+- [ ] AC: feature tests, photographer 403 on /admin & /judge, all checks pass
+
+## Phase 3 — Editions and phase engine
+- [ ] EditionPhase enum, Edition, EditionPhaseWindow, CurrentEdition service + shared props
+- [ ] `editions:sync-phase` scheduler, forced phase override, CloneEdition
+- [ ] Admin editions UI
+- [ ] AC: time-travel tests, shared props, all checks pass
+
+## Phase 4 — Categories, rules and prizes
+- [ ] CategoryType/ColorMode enums, Category, Prize, CategoryUploadRules VO
+- [ ] Admin CRUD + drag sort + HTML sanitising; clone extension; public read service
+- [ ] AC: validation, clone, sanitisation tests; all checks pass
+
+## Phase 5 — CMS, site settings and SEO
+- [ ] Localisation setup, settings classes + admin forms
+- [ ] Page, Post, Faq models + admin CRUD with self-hosted editor
+- [ ] SEO component + SeoData DTO, sitemap, robots.txt
+- [ ] AC: settings, publishing, sitemap, robots tests; all checks pass
+
+## Phase 6 — Public website
+- [ ] Phase-aware home sections via config map, all public pages
+- [ ] JuryMember, NotifyRequest, NewsletterSubscriber, contact form, countdown, sponsor slots
+- [ ] AC: section-per-phase tests, double opt-in, contact throttling, SEO meta, responsive at 360/768/1440
+
+## Phase 7 — User panel and profile
+- [ ] UserLayout nav, Profile, dashboard, account settings
+- [ ] Versioned terms + `terms.accepted` middleware
+- [ ] AC: profile, email re-verification, terms gate, preferences tests
+
+## Phase 8A — Direct-to-storage multipart uploads
+- [ ] Upload model, multipart endpoints, `<PhotoUploader>` (Uppy), cleanup, docs/storage.md
+- [ ] AC: mocked S3 tests; manual 50MB resumable upload
+
+## Phase 8B — Image processing pipeline
+- [ ] ProcessUpload job, EXIF, pHash, derivatives, duplicates, signed URLs, watermark settings
+- [ ] AC: fixture image tests; no original filenames in derivative keys
+
+## Phase 9 — Entry builder and cart
+- [ ] Entry, EntryImage, rules Action, Cart/CartItem, CartSummary, stepper UI, My Entries, Cart page
+- [ ] AC: rule tests, cart state tests, code uniqueness, series reorder
+
+## Phase 10 — Pricing and coupons
+- [ ] Money VO, FeeTier, PriceCalculator, Coupon + reservations, admin, cart breakdown
+- [ ] AC: exhaustive PriceCalculator unit tests
+
+## Phase 11A — Orders, payment core and SSLCommerz
+- [ ] Order/OrderItem/Payment, Checkout Action, gateway interface + manager, SSLCommerz, idempotent completion, reconciliation, checkout UI
+- [ ] AC: faked HTTP tests; sandbox end-to-end
+
+## Phase 11B — bKash, international gateway, refunds and invoices
+- [ ] bKash, international driver, refunds, invoices + credit notes, emails, admin orders
+- [ ] AC: token refresh, webhook signature, refunds, invoice numbering under concurrency
+
+## Phase 12 — Email templates and notifications
+- [ ] EmailTemplate + TemplateMailable, admin editor, reminders, abandoned cart, announcements, EmailLog, bounces, unsubscribe
+- [ ] AC: rendering, reminder de-dup, suppression, unsubscribe tests
+
+## Phase 13 — Admin: entries, users and finance
+- [ ] Dashboard widgets, entries table + moderation, duplicate queue, users + impersonation, finance reports, activity log viewer
+- [ ] AC: permission, moderation, impersonation, export tests
+
+## Phase 14 — Legal and privacy compliance
+- [ ] Cookie consent, data export, deletion/anonymisation, age + guardian consent, retention, privacy requests admin
+- [ ] AC: consent, export, deletion paths, guardian flow, age range tests
+
+## Phase 15 — Judging setup
+- [ ] Judge, JudgingRound, round entries, assignments generator, conflicts, admin UI, emails
+- [ ] AC: balanced K-assignment, conflicts, state transitions
+
+## Phase 16 — Judging interface
+- [ ] JudgeLayout, blind resource + test helper, keyboard viewer, scoring API, ranking, chair view
+- [ ] AC: blind-contract tests, access isolation, keyboard-only scoring of 200 entries
+
+## Phase 17 — Score aggregation, advancement and verification
+- [ ] ScoreAggregator, round results, Advance Action, verification requests, appeals, CSV export
+- [ ] AC: aggregation unit tests, advancement, verification, appeals
+
+## Phase 18 — Results, awards and certificates
+- [ ] EntryResult, Award, publishing checklist + embargo, results emails, certificates + /verify, prize payouts
+- [ ] AC: embargo, checklist, verification page, encrypted payouts
+
+## Phase 19 — Sponsors
+- [ ] Sponsor, SponsorTier, EditionSponsor, FK on prizes, placements, click/impression tracking, sponsor-viewer dashboard
+- [ ] AC: placements, click counting, data isolation
+
+## Phase 20 — Hardening, observability and deployment
+- [ ] Security headers/CSP, Sentry, /health, backups, indexes, deploy scripts, k6 load tests, runbook, kill switches
+- [ ] AC: CSP clean, restore tested, load test results recorded
+
+## Phase 21 — Winners gallery, archive and press kit
+- [ ] Winners routes + gallery, series display, archive, OG images, press assets + approvals, home winners
+- [ ] AC: embargo, profile visibility, press approval, Lighthouse 90+
+
+## Phase 22 — People's Choice public voting
+- [ ] PublicVotingRound, voting pages, email-confirmed votes, anti-fraud, results, entrant emails
+- [ ] AC: confirmation, duplicates, disposable domains, voiding, judging-finalised guard
+
+## Phase 23 — Reports and analytics
+- [ ] daily_edition_stats, analytics dashboard, UTM attribution, sponsor report totals, CSV export
+- [ ] AC: aggregate tests, <1s dashboard with 50k entries
+
+## Phase 24 — Marketing tools
+- [ ] Campaigns + segments, referrals, ambassadors, share cards
+- [ ] AC: segments, opt-out, referral rewards, self-referral, share-card embargo
+
+---
+
+## Per-phase personal checklist
+- [ ] `composer test`, `composer lint`, `composer analyse` green
+- [ ] Feature tried in the browser (mobile width too)
+- [ ] Payment/judging code read line by line
+- [ ] New variables added to `.env.example`
+- [ ] `git commit -m "Phase N: ..."` and push
