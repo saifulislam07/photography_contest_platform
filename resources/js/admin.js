@@ -1,0 +1,77 @@
+// Admin panel helpers (plain JS; the admin is Blade, not Inertia).
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function formatInZone(date, timeZone) {
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone,
+    }).format(date);
+}
+
+// <time data-local-time datetime="...Z"> → "12 Jan 2027, 18:00 (Europe/Berlin)"
+function renderLocalTimes(root = document) {
+    root.querySelectorAll('[data-local-time]').forEach((el) => {
+        const date = new Date(el.getAttribute('datetime'));
+        if (!Number.isNaN(date.getTime())) {
+            el.textContent = `${formatInZone(date, browserZone)} (your time, ${browserZone})`;
+        }
+    });
+}
+
+/**
+ * Interpret a wall-clock "YYYY-MM-DDTHH:mm" in an IANA zone and return the real instant.
+ * Uses the zone's offset at that moment (DST-aware) via Intl.
+ */
+function zonedWallTimeToDate(value, timeZone) {
+    const [datePart, timePart = '00:00'] = value.split('T');
+    const [y, m, d] = datePart.split('-').map(Number);
+    const [hh, mm] = timePart.split(':').map(Number);
+    const asUtc = Date.UTC(y, m - 1, d, hh, mm);
+
+    const offsetAt = (instant) => {
+        const parts = Object.fromEntries(
+            new Intl.DateTimeFormat('en-US', {
+                timeZone,
+                hourCycle: 'h23',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+            })
+                .formatToParts(new Date(instant))
+                .map((p) => [p.type, p.value]),
+        );
+        const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+        return wall - instant;
+    };
+
+    // Two passes settle the offset around DST transitions.
+    let instant = asUtc - offsetAt(asUtc);
+    instant = asUtc - offsetAt(instant);
+    return new Date(instant);
+}
+
+// <input type="datetime-local" data-zone="Asia/Dhaka" data-preview="#id"> → live "your time" preview.
+function bindZonedInputs(root = document) {
+    root.querySelectorAll('input[data-zone]').forEach((input) => {
+        const preview = root.querySelector(input.dataset.preview);
+        if (!preview) return;
+
+        const update = () => {
+            preview.textContent = input.value
+                ? `${formatInZone(zonedWallTimeToDate(input.value, input.dataset.zone), browserZone)} your time (${browserZone})`
+                : '';
+        };
+
+        input.addEventListener('input', update);
+        update();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderLocalTimes();
+    bindZonedInputs();
+});

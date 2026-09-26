@@ -52,7 +52,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
-            // Phase 3 adds the current edition and phase here.
+            // Active edition, its phase and the next phase change (ISO UTC + the edition timezone).
+            'edition' => fn () => current_edition()?->toArray(),
         ];
     }
 }

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Dashboard') · Admin · {{ config('app.name') }}</title>
-    @vite('resources/css/admin.css')
+    @vite(['resources/css/admin.css', 'resources/js/admin.js'])
     @stack('head')
 </head>
 <body class="min-h-screen bg-gray-100 font-sans text-ink antialiased">
@@ -35,6 +35,16 @@
                 @if (session('status'))
                     <div class="mb-4 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
                         {{ session('status') }}
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                        <ul class="list-inside list-disc">
+                            @foreach ($errors->all() as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
 

@@ -54,10 +54,18 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: sponsor-viewer is not a staff role, so it has no /admin access; Phase 19 decides where its dashboard lives.
 
 ## Phase 3 — Editions and phase engine
-- [ ] EditionPhase enum, Edition, EditionPhaseWindow, CurrentEdition service + shared props
-- [ ] `editions:sync-phase` scheduler, forced phase override, CloneEdition
-- [ ] Admin editions UI
-- [ ] AC: time-travel tests, shared props, all checks pass
+- [x] 1. `EditionPhase` enum with `acceptsSubmissions()`, `isPublic()`, `label()` (+ `ordinal()`, `schedulable()`)
+- [x] 2. `Edition` model (year unique, slug, IANA timezone, currency, cached `current_phase`, settings JSON → `EditionSettings` DTO, soft deletes); single active edition enforced by `ActivateEdition` with row locks
+- [x] 3. `EditionPhaseWindow` (`edition_phases`, UTC `starts_at`); `SaveEditionPhaseWindows` enforces enum order + strictly increasing dates, input in edition timezone
+- [x] 4. `CurrentEdition` service (cached as scalars, busted by model events), `current_edition()` helper, shared Inertia prop `edition` (name, year, phase, next phase + ISO UTC time, timezone)
+- [x] 5. `editions:sync-phase` scheduled every minute; fires `EditionPhaseChanged` and logs on change only
+- [x] 6. Forced phase with who/when/reason, shown in admin; scheduler never overrides it until cleared
+- [x] 7. `CloneEdition`: settings + windows shifted one year at the same local wall-clock time; `copyRelatedRecords()` extension point for Phases 4/10/19
+- [x] 8. Admin: editions list, create/edit (+settings), timeline editor (edition timezone + live "your time" preview), activate, clone, force/clear, delete — `can:editions.*` per route; activity log
+- [x] AC: time-travel tests — Dhaka and New York (DST) boundaries, full lifecycle, forced phase, single-active rule, clone shifting (DST + 29 Feb)
+- [x] AC: Inertia shared props contain the current phase
+- [x] AC: all checks pass (115 tests)
+- Note: tests now serialize the array cache (`CACHE_ARRAY_SERIALIZE`) — Laravel 13 refuses to unserialize cached objects, which crashed the site in the real app but not in tests.
 
 ## Phase 4 — Categories, rules and prizes
 - [ ] CategoryType/ColorMode enums, Category, Prize, CategoryUploadRules VO
