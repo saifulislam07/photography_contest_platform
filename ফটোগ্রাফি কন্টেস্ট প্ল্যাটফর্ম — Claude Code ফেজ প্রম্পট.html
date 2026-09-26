@@ -1,0 +1,720 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}</style><style>:root{color-scheme:light dark;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}}:root[data-theme="dark"]{color-scheme:dark;--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}:root[data-theme="light"]{color-scheme:light}@media print{:root,:root[data-theme="dark"]{color-scheme:light;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}}body{background:var(--md-bg);color:var(--md-text);max-width:720px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:10px;font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro','Segoe UI',sans-serif;overflow-wrap:break-word}body>:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{margin:6px 0 0;line-height:1.25;font-weight:600;text-wrap:balance}h1{font-size:1.35em}h2{font-size:1.15em;color:var(--md-muted)}h3,h4,h5,h6{font-size:1em}p,ul,ol,blockquote,table,pre,hr{margin:0}strong{font-weight:600}a{color:var(--md-link);text-decoration:none}a:hover{text-decoration:underline}ul,ol{display:flex;flex-direction:column;gap:6px;padding-left:22px}ul{list-style:disc}ol{list-style:decimal}:is(li,td,th)>*+:is(p,ul,ol,blockquote){margin-top:6px}blockquote{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--md-rule);padding-left:10px;color:var(--md-muted)}:not(pre)>code{background:var(--md-fill);padding:1px 3px;border-radius:4px;font:.92em 'SF Mono',ui-monospace,Menlo,Consolas,monospace}a>code{background:none;color:inherit}pre{background:var(--md-fill);padding:10px 12px;border-radius:6px;overflow-x:auto;font:12px/1.5 'SF Mono',ui-monospace,Menlo,Consolas,monospace;margin-block:4px}pre code{background:none;padding:0;font:inherit}table{width:100%;border-collapse:separate;border-spacing:2px;font:inherit}th,td{padding:6px 8px;border-radius:3px;text-align:left;vertical-align:top}th{background:var(--md-fill-strong);font-weight:600}td{background:var(--md-fill)}:is(th,td) :not(pre)>code{background:transparent}hr{border:0;border-top:1px solid var(--md-rule-strong);margin-block:10px}img{max-width:100%;height:auto;border-radius:4px}</style>
+</head><body>
+<h1>ফটোগ্রাফি কন্টেস্ট প্ল্যাটফর্ম — Claude Code ফেজ প্রম্পট</h1>
+<p>প্রতিটি প্রম্পট আলাদা Claude Code সেশনে কপি-পেস্ট করার জন্য। প্রম্পটগুলো ইংরেজিতে, কারণ কোড, কমেন্ট আর কমিট মেসেজ একই ভাষায় থাকলে Claude Code সবচেয়ে ধারাবাহিক কাজ করে।</p>
+<h2>ব্যবহারের নিয়ম</h2>
+<ol>
+<li>প্রতিটি ফেজ <strong>নতুন সেশনে</strong> শুরু করুন।</li>
+<li>শুরুর আগে <code>git status</code> পরিষ্কার আছে কিনা দেখুন।</li>
+<li>Claude প্রথমে প্ল্যান দেবে। রিভিউ করে &quot;OK&quot; বললে কোড লিখবে।</li>
+<li>শেষে নিজে ব্রাউজারে চেক করুন, তারপর: <code>git add -A &amp;&amp; git commit -m &quot;Phase N: &lt;name&gt;&quot;</code></li>
+<li><code>[ব্র্যাকেটে]</code> থাকা জায়গাগুলো নিজের তথ্য দিয়ে বদলাবেন।</li>
+<li>কোনো ফেজ বড় মনে হলে প্রম্পটের শেষে লিখুন: <em>&quot;Split this into sub-steps and do step 1 only.&quot;</em></li>
+</ol>
+<hr>
+<h2>ফেজ ০ — ম্যানুয়াল প্রস্তুতি (Claude Code ছাড়া)</h2>
+<pre><code class="language-bash">laravel new [project-folder]      # Starter kit: none, DB: MySQL, Pest: yes
+cd [project-folder]
+git init &amp;&amp; git add -A &amp;&amp; git commit -m &#34;Initial Laravel install&#34;
+mkdir docs
+</code></pre>
+<p>তারপর এই ফাইলগুলো রাখুন:</p>
+<ul>
+<li><code>docs/plan.md</code> — আগের বিল্ড প্ল্যান ডকুমেন্টটা</li>
+<li><code>CLAUDE.md</code> — প্ল্যান ডকুমেন্টের সেকশন ৭-এর টেমপ্লেট (নাম বসিয়ে)</li>
+<li><code>docs/design.md</code> — রং, ফন্ট, স্পেসিং, রেফারেন্স সাইটের লিংক (যত পরিষ্কার, UI তত ভালো)</li>
+<li><code>docs/rules.md</code> — কন্টেস্ট রুলসের খসড়া (থাকলে)</li>
+</ul>
+<p>GitHub-এ প্রাইভেট রিপো বানিয়ে push করুন।</p>
+<hr>
+<h2>ফেজ ১ — স্ট্যাক সেটআপ</h2>
+<pre><code class="language-text">Phase 1: Stack setup
+
+Context: Read CLAUDE.md and docs/plan.md. This is a fresh Laravel install. Nothing else exists yet.
+
+Goal: Install and configure the full technical foundation so every later phase can build features without touching infrastructure.
+
+Requirements:
+1. Frontend: install Inertia.js (Laravel adapter + Vue 3), Vite, Tailwind CSS, Ziggy. Create three Inertia layouts in resources/js/Layouts: PublicLayout, UserLayout, JudgeLayout (placeholders with header/footer slots). Create a home page Inertia route `/` rendering Pages/Public/Home.vue.
+2. Admin panel: integrate my existing Admin-Kit from [ADMIN_KIT_PATH]. Keep the `admin::` Blade namespace and put admin controllers in app/Http/Controllers/Admin/. Admin routes go in routes/admin.php with prefix `/admin` and name prefix `admin.`, loaded from bootstrap/app.php. Create an admin dashboard placeholder page.
+3. Packages: spatie/laravel-permission, spatie/laravel-medialibrary, spatie/laravel-activitylog, spatie/laravel-backup, spatie/laravel-sluggable, spatie/laravel-sitemap, spatie/laravel-translatable, spatie/laravel-settings, laravel/horizon, league/flysystem-aws-s3-v3, intervention/image. Publish configs and run migrations.
+4. Queues &amp; cache: Redis for cache, session and queue. Horizon configured with queues: default, media, mail, payments. Horizon dashboard only for super-admin (gate placeholder that we&#39;ll wire up in Phase 2).
+5. Storage: configure an S3-compatible disk `s3_private` (for originals and judge previews) and `s3_public` (for watermarked public images), both reading from env so they work with Cloudflare R2. Keep `local` for development fallback.
+6. Code structure: create app/Actions, app/Services, app/Enums, app/Data (DTOs) folders with a README.md in each explaining the convention.
+7. Quality tools: Laravel Pint (Laravel preset), Larastan level 6 with phpstan.neon, Pest with an example feature test. Add composer scripts: `test`, `lint`, `analyse`.
+8. CI: GitHub Actions workflow running Pint --test, Larastan and Pest on push/PR, with a MySQL 8 and Redis service.
+9. Enable Model::preventLazyLoading(), preventSilentlyDiscardingAttributes() and preventAccessingMissingAttributes() outside production.
+10. A complete, commented .env.example covering every service mentioned in docs/plan.md (DB, Redis, R2, mail, Sentry, Google OAuth, Turnstile, SSLCommerz, bKash, international gateway), with placeholder values.
+
+Out of scope: auth, any domain models, any real UI design.
+
+Acceptance criteria:
+- [ ] `/` renders the Vue home page; `/admin` renders the Admin-Kit dashboard
+- [ ] `php artisan horizon` starts; a test job dispatched to `media` is processed
+- [ ] composer test, lint and analyse all pass locally
+- [ ] CI workflow file is valid
+
+First give me a plan (packages, files, config changes). Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২ — অথেনটিকেশন ও রোল</h2>
+<pre><code class="language-text">Phase 2: Authentication, roles and permissions
+
+Context: Read CLAUDE.md and docs/plan.md. Phase 1 is done: Inertia + Vue layouts, Admin-Kit at /admin, Spatie packages, Horizon, Pest, CI.
+
+Goal: Secure authentication for photographers, judges and staff, with role-based access to each area.
+
+Requirements:
+1. Use Laravel Fortify (headless) with Inertia/Vue pages in PublicLayout: register, login, logout, email verification, forgot/reset password, confirm password, two-factor challenge.
+2. Registration fields: name, email, password, country (ISO 3166-1 alpha-2, searchable select from a config/countries.php list), accept terms checkbox (just a boolean for now; versioned acceptance comes in Phase 7). Email verification is required before creating entries.
+3. Google login via Laravel Socialite. Link to existing account when the email matches and is verified. Store in a social_accounts table.
+4. Cloudflare Turnstile validation rule; apply to register, login (after 3 failed attempts), forgot password and contact forms later. Skip validation when TURNSTILE_ENABLED=false.
+5. Roles (seeder): super-admin, contest-manager, finance, support, judge, sponsor-viewer, photographer. Define granular permissions grouped by area (editions.*, categories.*, entries.*, orders.*, refunds.*, coupons.*, judging.*, results.*, sponsors.*, cms.*, users.*, reports.*, settings.*). Map permissions to roles in the seeder. Every new user gets `photographer`.
+6. Middleware: `admin.area` (any staff role) for /admin, `judge.area` for /judge. Super-admin bypasses all gates via Gate::before.
+7. Two-factor is mandatory for all staff roles and judges: middleware redirects them to 2FA setup until enabled.
+8. Rate-limit login and registration. Log login, logout, failed login and 2FA events to the activity log.
+9. Artisan command `app:create-super-admin` that asks for name/email/password.
+10. Wire the Horizon gate to super-admin.
+
+Out of scope: profile page, terms versioning, user management UI in admin.
+
+Acceptance criteria:
+- [ ] Feature tests: registration, verification, login, Google linking (mocked), role access to /admin and /judge, 2FA enforcement for staff and judges
+- [ ] A photographer gets 403 on /admin and /judge
+- [ ] All checks (test, lint, analyse) pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৩ — এডিশন ও ফেজ ইঞ্জিন</h2>
+<pre><code class="language-text">Phase 3: Editions and phase engine
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–2 are done (stack, auth, roles).
+
+Goal: Model yearly editions and a phase timeline that drives the whole site automatically.
+
+Requirements:
+1. Enum EditionPhase: draft, announced, early_bird, regular, late, closed, judging, results, archived. Include helper methods: acceptsSubmissions() (early_bird|regular|late), isPublic(), label().
+2. Model Edition: name, year (unique), slug, timezone (IANA), default_currency, is_active (only one active at a time, enforced in an Action), current_phase (cached column), settings (json, cast to a DTO), timestamps, soft deletes.
+3. Model EditionPhaseWindow (table edition_phases): edition_id, phase, starts_at (stored UTC). A phase lasts until the next phase starts. Validation: phases must be in enum order with increasing dates.
+4. Service CurrentEdition: returns the active edition and its current phase, cached, cache busted on change. Global helper `current_edition()`. Share edition name, year, phase, and the next phase change time (as ISO string + timezone) to every Inertia page via HandleInertiaRequests.
+5. Command `editions:sync-phase` scheduled every minute: computes the phase from dates, updates current_phase, fires EditionPhaseChanged event when it changes. Log the change.
+6. Manual override: contest-manager can force a phase (stored with who/when/reason), shown clearly in admin, and the scheduler must not override a forced phase until it is cleared.
+7. Action CloneEdition: copies settings and phase windows shifted by one year into a new draft edition. (Categories, fee tiers and prizes will be added to this action in their own phases — leave a clearly marked extension point.)
+8. Admin (Admin-Kit): editions list, create/edit, phase timeline editor showing dates in the edition&#39;s timezone and in the admin&#39;s local time, activate, clone, force/clear phase. Protect with editions.* permissions. Log all changes with activitylog.
+
+Out of scope: categories, pricing, public pages.
+
+Acceptance criteria:
+- [ ] Tests using time travel: phase transitions across timezones, forced phase, single-active rule, clone shifting dates
+- [ ] Inertia shared props contain the current phase
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৪ — ক্যাটাগরি, রুলস ও প্রাইজ</h2>
+<pre><code class="language-text">Phase 4: Categories, rules and prizes
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–3 done (stack, auth, editions + phase engine).
+
+Goal: Let admins define per-edition categories with their technical rules, and the prizes.
+
+Requirements:
+1. Enum CategoryType: single, series. Enum ColorMode: any, monochrome.
+2. Model Category: edition_id, name (translatable), slug, type, description (translatable, HTML), rules (translatable, HTML), max_entries_per_user, series_min_images, series_max_images (nullable for single), allowed_mimes (json, default jpeg), min_long_edge_px, max_long_edge_px (nullable), max_file_mb, color_mode, allows_ai_assisted (bool, default false), is_youth (bool), cover image (medialibrary), sort_order, is_active.
+3. Model Prize: edition_id, category_id (nullable = overall/grand prize), title (translatable), rank (int), cash_amount (integer minor units, nullable), currency, description (translatable), sponsor_id (nullable, FK added later in Phase 19 — just the column now), sort_order.
+4. Value object CategoryUploadRules built from a Category, used later by the upload pipeline. Unit-test it.
+5. Admin (Admin-Kit): categories CRUD scoped to a selected edition, drag-to-sort, prizes CRUD grouped by category. Sanitize all HTML input with a sanitizer package of your choice.
+6. Extend CloneEdition to copy categories and prizes.
+7. Public JSON-free read: a query/service returning active categories with prizes for the current edition (used by Phase 6 pages).
+
+Out of scope: public pages, uploads.
+
+Acceptance criteria:
+- [ ] Tests: validation rules (series needs min/max), clone copies categories and prizes, sanitization strips scripts
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৫ — CMS, সেটিংস ও SEO</h2>
+<pre><code class="language-text">Phase 5: CMS, site settings and SEO
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–4 done.
+
+Goal: Manage all editable content and site-wide settings from the admin, with solid SEO foundations.
+
+Requirements:
+1. Localization: English is the default and only active locale for now, but everything user-facing must be translatable. Use spatie/laravel-translatable for DB content and lang/ JSON files for UI strings. Add a locale switcher component that hides itself when only one locale is active. Config list of enabled locales.
+2. Site settings with spatie/laravel-settings: GeneralSettings (site name, tagline, support email, press email, social links), SeoSettings (default title suffix, default description, default OG image), BrandingSettings (logo, favicon, primary colors from docs/design.md). Admin forms for each.
+3. Model Page: title, slug, body (translatable HTML), template (default, legal, landing), meta_title, meta_description, og_image, is_published, show_in_footer, sort_order. Seed pages: About, Rules, Fees &amp; Deadlines, Terms, Privacy, Refund Policy, Contact.
+4. Model Post (blog/news): title, slug, excerpt, body, cover image, published_at, author_id, meta fields. Model Faq: question, answer, group, sort_order.
+5. Admin: CRUD for pages, posts, FAQs with a self-hosted rich text editor (no external CDN, installed via npm) and image upload into medialibrary. Sanitize HTML on save.
+6. SEO: a Vue &lt;Seo&gt; component (title, description, canonical, OG, Twitter card, hreflang ready) fed by a server-side SeoData DTO on every Inertia response. Server-side rendered meta for crawlers (use Inertia SSR or render head tags in the Blade root — explain the trade-off and recommend one).
+7. sitemap.xml generated by a scheduled daily command (pages, posts, categories, public edition pages). Dynamic robots.txt that blocks everything when APP_ENV is not production.
+
+Out of scope: designing the public pages (Phase 6).
+
+Acceptance criteria:
+- [ ] Tests: settings save/load, page publishing visibility, sitemap contains published items only, robots blocks non-production
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৬ — পাবলিক ওয়েবসাইট</h2>
+<pre><code class="language-text">Phase 6: Public website
+
+Context: Read CLAUDE.md, docs/plan.md and docs/design.md. Phases 1–5 done (editions + phase engine, categories, prizes, CMS, settings, SEO).
+
+Goal: Build the complete public website with a phase-aware home page.
+
+Requirements:
+1. Follow docs/design.md strictly. Mobile-first, accessible (WCAG AA contrast, keyboard navigation, alt text), fast (lazy-loaded images, responsive srcset).
+2. PublicLayout: header with logo, main nav, CTA button whose label and target depend on the edition phase (&#34;Get notified&#34; / &#34;Enter now&#34; / &#34;Results coming&#34; / &#34;See winners&#34;), footer with footer pages, social links, newsletter signup.
+3. Home page sections change by phase:
+   - announced: hero, what the contest is, prizes teaser, jury teaser, notify-me form, countdown to submissions opening
+   - early_bird/regular/late: hero with &#34;Enter now&#34;, countdown to the current price deadline, categories, prizes, jury, fees, FAQ excerpt
+   - closed/judging: &#34;Judging in progress&#34;, jury, timeline to results
+   - results/archived: winners teaser (placeholder until Phase 21), next edition notify-me
+   Build each section as its own component and choose them via a config map, not nested ifs.
+4. Pages: Categories (list + detail with rules and prizes), Prizes, Jury, Fees &amp; Deadlines (auto-generated table from edition phases; fee amounts come in Phase 10 — show a placeholder slot), Rules, About, FAQ (grouped, searchable), Blog list + post, Contact, Terms, Privacy, Refund Policy, generic CMS page route.
+5. Model JuryMember (public profile, not the judge login): edition_id, name, country, title, bio (translatable), photo, website, sort_order, is_published. Admin CRUD. Phase 15 will link judge users to these.
+6. Model NotifyRequest: email, locale, source, confirmed_at, token. Double opt-in via email. Model NewsletterSubscriber with the same double opt-in and an unsubscribe link. (Mailables can be simple now; Phase 12 makes them editable.)
+7. Contact form: stored in DB, emailed to the support address, Turnstile protected, rate limited. Admin inbox list.
+8. Countdown component showing time in the visitor&#39;s timezone with the edition timezone in a tooltip.
+9. Sponsor strip and sponsors page: render only if sponsor data exists (models come in Phase 19); leave a clearly marked slot.
+
+Out of scope: user panel, entries, payments.
+
+Acceptance criteria:
+- [ ] Tests: home renders the right section set per phase, notify-me double opt-in, contact throttling
+- [ ] Every page has correct SEO meta
+- [ ] Looks correct at 360px, 768px and 1440px widths
+- [ ] All checks pass
+
+First give me a plan (component list and page list). Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৭ — ইউজার প্যানেল ও প্রোফাইল</h2>
+<pre><code class="language-text">Phase 7: User panel and profile
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–6 done (public site, auth, editions, categories, CMS).
+
+Goal: A photographer dashboard, profile, account settings and versioned terms acceptance.
+
+Requirements:
+1. UserLayout with sidebar/bottom-nav on mobile: Dashboard, My Entries, Cart, Payments, Results, Certificates, Profile, Settings. Unbuilt sections show a &#34;coming soon&#34; state.
+2. Model Profile (1:1 user): display_name, country, city, bio, website, instagram, avatar (medialibrary), date_of_birth (nullable, needed later for youth rules), phone (nullable). Profile completeness indicator.
+3. Dashboard: current edition name and phase, key deadlines with countdown, count of draft/unpaid/submitted entries (zeros for now), primary CTA based on phase.
+4. Account settings: change name/email (re-verification), password, optional 2FA for photographers, notification preferences (marketing emails, deadline reminders, results) stored as a JSON cast.
+5. Versioned terms: model TermsVersion (type: terms|privacy|rules, version, body translatable, published_at, requires_reacceptance bool) and TermsAcceptance (user_id, terms_version_id, ip, user_agent, accepted_at). Registration records acceptance of the current versions. Middleware `terms.accepted` forces logged-in users to accept any newly published version that requires re-acceptance before using the user panel. Admin CRUD for versions; the public Terms/Privacy pages show the latest published version with its date and a list of previous versions.
+6. Log profile and settings changes to activitylog.
+
+Out of scope: entries, cart, payments.
+
+Acceptance criteria:
+- [ ] Tests: profile update, email change re-verification, terms re-acceptance gate, notification preferences
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৮A — ডাইরেক্ট আপলোড</h2>
+<pre><code class="language-text">Phase 8A: Direct-to-storage multipart uploads
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–7 done. Category upload rules exist as the CategoryUploadRules value object (Phase 4).
+
+Goal: Photographers upload large image files directly from the browser to S3-compatible storage (Cloudflare R2), resumable, without file bytes passing through PHP.
+
+Requirements:
+1. Model Upload (uuid primary key): user_id, edition_id, category_id (nullable), disk, path, original_name, declared_mime, declared_size, status (enum: pending, uploaded, processing, ready, rejected, failed), s3_upload_id, sha256 (nullable), width, height, meta (json), rejection_reason, timestamps.
+2. API endpoints (auth + verified + edition accepting submissions, rate limited):
+   - POST create: validate declared size/mime against CategoryUploadRules, create Upload, start S3 multipart upload, return uploadId and key. Object key: originals/{edition_year}/{user_id}/{uuid}.{ext}
+   - POST sign-part: return a presigned URL for a part number (short expiry)
+   - GET list-parts: for resuming
+   - POST complete: complete the multipart upload, verify the object exists and its size matches, set status=uploaded, dispatch ProcessUpload (implemented in 8B — dispatch a stub job now)
+   - DELETE abort
+   Only the owner can act on an upload.
+3. Frontend: a reusable Vue component &lt;PhotoUploader&gt; using Uppy with @uppy/aws-s3 in multipart mode pointed at these endpoints. Shows per-file progress, pause/resume, retry, client-side pre-check of type/size/dimensions (read dimensions in the browser before upload), and emits the uploaded Upload IDs.
+4. Scheduled cleanup: abort S3 multipart uploads and delete Upload rows stuck in pending for over 24 hours; delete unattached ready uploads older than 30 days (configurable).
+5. Write docs/storage.md with the exact R2 bucket CORS JSON and lifecycle rule (abort incomplete multipart uploads) to configure manually, and local development instructions (MinIO via Docker, or R2 dev bucket).
+
+Out of scope: image processing (8B), entries (Phase 9).
+
+Acceptance criteria:
+- [ ] Feature tests with the S3 client mocked: create, sign, complete, abort, ownership enforcement, rule rejection, rate limit
+- [ ] Manual test: a 50MB JPEG uploads on a throttled connection and resumes after a page reload
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৮B — ইমেজ প্রসেসিং</h2>
+<pre><code class="language-text">Phase 8B: Image processing pipeline
+
+Context: Read CLAUDE.md and docs/plan.md. Phase 8A is done: direct multipart uploads create Upload records and dispatch a stub ProcessUpload job.
+
+Goal: Validate, analyse and generate derivatives for every uploaded image, on the `media` queue.
+
+Requirements:
+1. Implement ProcessUpload (queue: media, retries with backoff, timeout suitable for 100MB files). Steps:
+   a. Stream the original to a temp file.
+   b. Verify the real MIME type and decode the image; read true width/height. Reject (status=rejected with a human-readable reason) if it violates CategoryUploadRules. If color_mode is monochrome, run a greyscale check with a tolerance and flag (not reject) suspected colour images.
+   c. Compute sha256.
+   d. Read EXIF/XMP (camera make/model, lens, focal length, aperture, shutter, ISO, date taken, software, GPS present yes/no) into meta. Never expose GPS coordinates anywhere; store only a boolean.
+   e. Compute a 64-bit perceptual hash (dHash or pHash) and store it in an image_hashes table (upload_id, edition_id, user_id, phash as unsigned bigint, sha256).
+   f. Generate derivatives with EXIF stripped and sRGB conversion: `thumb` (400px long edge), `preview` (2400px, high quality, private disk — for judges), `public` (1600px with a configurable watermark, public disk). Keys use the upload uuid only, never the original filename.
+   g. Set status=ready and fire UploadProcessed.
+2. Duplicate detection service: exact match by sha256 and near match by Hamming distance (threshold in config) against uploads in the same edition. Results stored in an upload_duplicates table (upload_id, matched_upload_id, distance, same_user bool). Flag only; admins decide in Phase 13.
+3. Private access: a service generating short-lived signed URLs for private derivatives; ownership/role checked before signing.
+4. The &lt;PhotoUploader&gt; component polls or listens (simple polling is fine) until status is ready/rejected and shows the thumbnail or the rejection reason.
+5. Watermark settings in admin: image file, position, opacity, scale.
+
+Out of scope: entries and admin moderation UI.
+
+Acceptance criteria:
+- [ ] Tests with fixture images: valid JPEG, too small, wrong type disguised by extension, monochrome check, EXIF extraction with GPS stripped from derivatives, near-duplicate detection
+- [ ] No derivative filename contains the original filename
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ৯ — এন্ট্রি বিল্ডার ও কার্ট</h2>
+<pre><code class="language-text">Phase 9: Entry builder and cart
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–8B done: categories with rules, direct uploads with processing and duplicate flags.
+
+Goal: Photographers create single-image or series entries in categories and collect them in a cart for payment.
+
+Requirements:
+1. Enum EntryStatus: draft, in_cart, submitted, withdrawn, rejected, disqualified.
+2. Model Entry: edition_id, user_id, category_id, type (from category), code (unique anonymous public code, e.g. &#34;E27-7K3QX9&#34;, never derived from user data), title, statement (series only, translatable not needed), status, submitted_at, withdrawn_at, rejection_reason, ai_declaration (enum: none, ai_assisted_editing, generative — only allowed values per category.allows_ai_assisted), editing_declaration_accepted (bool), timestamps, soft deletes.
+3. Model EntryImage: entry_id, upload_id (unique), position, title, caption, location, taken_at (date, nullable). Series: position order matters; single: exactly one image.
+4. Rules (in an Action with tests): only when the edition acceptsSubmissions(); user email verified and profile country set; per-user limit per category counts in_cart + submitted; series image count within min/max; all uploads must be ready and owned by the user; an upload can be in only one entry.
+5. Setting on Edition: `entries_editable_after_submission` (metadata only until closed; images never replaceable after submission).
+6. Cart: model Cart (user_id, edition_id, status open|checked_out|abandoned) and CartItem (cart_id, entry_id). One open cart per user per edition. Adding an entry sets it to in_cart; removing returns it to draft. Pricing is NOT calculated here — expose a CartSummary DTO with item counts per category that Phase 10 will price.
+7. UI (UserLayout):
+   - &#34;New entry&#34; stepper: choose category (shows rules and remaining allowance) → upload/choose images with &lt;PhotoUploader&gt; → titles/captions/metadata, drag to reorder for series → declarations → save as draft or add to cart.
+   - My Entries: grouped by status, filters by category, edit/delete drafts, duplicate-flag notice if flagged against the user&#39;s own other upload.
+   - Cart page: list items with thumbnails, remove, &#34;Checkout&#34; button disabled with note &#34;payment coming next&#34;.
+8. Update the dashboard counts from Phase 7.
+
+Out of scope: prices, coupons, payment.
+
+Acceptance criteria:
+- [ ] Tests for every rule in item 4, cart add/remove state changes, entry code uniqueness, ownership
+- [ ] Series reorder persists
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১০ — প্রাইসিং ও কুপন</h2>
+<pre><code class="language-text">Phase 10: Pricing and coupons
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–9 done: entries and a cart with a CartSummary DTO.
+
+Goal: Calculate correct entry fees by date, currency and category, and apply coupons — as a pure, well-tested pricing engine.
+
+Requirements:
+1. Currencies: USD for international users, BDT for users whose country is BD (configurable map; user may switch if allowed by a setting). Money stored as integer minor units with a Money value object (add, subtract, percentage with defined rounding, format).
+2. Model FeeTier: edition_id, phase (early_bird|regular|late), pricing_model (per_entry | per_category_first_plus_additional | bundle), prices json per currency (e.g. first_entry, additional_entry, bundle_size, bundle_price), category_id nullable (null = default for all categories). The active tier is chosen by the edition&#39;s current phase.
+3. PriceCalculator service: input CartSummary + user + optional coupon code + moment in time; output PriceBreakdown DTO (currency, line items per category, subtotal, discount lines, total, applied tier, coupon, warnings). It must be deterministic and side-effect free.
+4. Model Coupon: code (case-insensitive unique), description, type (percent|fixed|free_entries), value, currency (for fixed), max_uses, max_uses_per_user, starts_at, ends_at, min_entries, category_ids (json, nullable), country_codes (json, nullable), audience (anyone|first_time|returning — returning = paid in a previous edition), combinable_with_early_bird (bool), is_active, edition_id. Model CouponRedemption (coupon_id, user_id, order_id, amount).
+5. Coupon validation returns clear, user-facing reasons for rejection. Redemption counts are only incremented when an order is paid (Phase 11), but reserve usage during a pending checkout to prevent over-use (with expiry).
+6. Fee waivers: a coupon type `free_entries` covering N entries; a 100% discount results in a zero total order that later completes without a gateway.
+7. Admin: fee tiers editor per edition, coupons CRUD, bulk-generate unique single-use codes (export CSV), redemption report.
+8. Cart page shows the live breakdown, coupon field, current tier and &#34;price rises in X days&#34; notice. Fees &amp; Deadlines public page fills its placeholder from FeeTier data.
+9. Extend CloneEdition to copy fee tiers (not coupons).
+
+Out of scope: payment gateways and order creation.
+
+Acceptance criteria:
+- [ ] Exhaustive unit tests of PriceCalculator: each pricing model, tier switching at exact boundary times, both currencies, every coupon rule and rejection reason, combinability with early bird, rounding, zero total
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১১A — অর্ডার, পেমেন্ট কোর ও SSLCommerz</h2>
+<pre><code class="language-text">Phase 11A: Orders, payment core and SSLCommerz
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–10 done: cart and a PriceCalculator producing a PriceBreakdown.
+
+Goal: A safe, gateway-agnostic checkout and the first gateway (SSLCommerz, sandbox).
+
+Requirements:
+1. Model Order: number (human-readable, sequential per year, e.g. PC27-000123), user_id, edition_id, cart_id, currency, subtotal, discount, total (minor units), status (pending, paid, failed, cancelled, expired, refunded, partially_refunded), price_snapshot (json of the PriceBreakdown), coupon_id, paid_at, expires_at. Model OrderItem (order_id, entry_id, amount). Model Payment (order_id, gateway, gateway_transaction_id unique per gateway, amount, currency, status, raw_request, raw_response, verified_at).
+2. Checkout Action: re-validate the cart and entries, recalculate price, lock the price into the order, reserve the coupon, set expiry (e.g. 60 minutes), then hand off to the chosen gateway. Zero-total orders are marked paid immediately via the same completion path.
+3. PaymentGateway interface: key(), supportsCurrency(), initiate(Order): GatewayRedirect, handleReturn(Request), handleWebhook(Request), verify(Payment), refund(Payment, Money). A GatewayManager resolves drivers from config and lists those available for the order currency.
+4. Implement SSLCommerzGateway (sandbox and live via env): session initiation, success/fail/cancel return URLs, IPN handler, and server-side validation API call before marking paid. Never trust the browser return alone.
+5. Order completion Action (single source of truth): inside a DB transaction with a row lock, idempotent on repeated calls — mark order paid, mark entries submitted with submitted_at, close the cart, record coupon redemption, fire OrderPaid. Duplicate IPNs/returns must not double-process.
+6. Reconciliation command every 10 minutes: verify pending payments older than 15 minutes with the gateway; expire unpaid orders past expires_at and release entries back to in_cart and coupon reservations.
+7. Checkout UI: payment method selection by currency, redirect, result pages (success, pending, failed with retry), payments history page in the user panel.
+8. All payment routes on the `payments` queue where async; log every gateway interaction (redact secrets).
+
+Out of scope: bKash, international gateway, refunds, invoices (Phase 11B).
+
+Acceptance criteria:
+- [ ] Tests with the HTTP client faked: success, fail, cancel, IPN before return, duplicate IPN, amount mismatch rejected, expired order, zero-total order
+- [ ] Manual test in SSLCommerz sandbox end to end
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১১B — bKash, আন্তর্জাতিক গেটওয়ে, রিফান্ড ও ইনভয়েস</h2>
+<pre><code class="language-text">Phase 11B: bKash, international gateway, refunds and invoices
+
+Context: Read CLAUDE.md and docs/plan.md. Phase 11A done: orders, PaymentGateway interface, GatewayManager, SSLCommerz, idempotent order completion, reconciliation.
+
+Goal: Complete the payment options and money-back flows.
+
+Requirements:
+1. BkashGateway (tokenized checkout, sandbox + live): grant/refresh token (cached), create payment, execute on callback, query payment status, refund API. BDT only.
+2. International gateway driver for [INTERNATIONAL_GATEWAY_NAME] using their official API docs: [paste link or notes]. USD. Implement the same interface including webhook signature verification. If I leave the name as a placeholder, instead create a documented skeleton driver with TODOs and a fake driver for local testing.
+3. Refunds: model Refund (payment_id, amount, reason, status, requested_by, gateway_refund_id, processed_at). Finance role can issue full or partial refunds from admin via the gateway&#39;s refund API; on full refund, entries become withdrawn; order status updates accordingly. Refund policy window from settings is shown as a warning, not enforced.
+4. Invoices: sequential invoice numbers per year, PDF generated on OrderPaid (queued) with organizer details from settings, line items, currency, payment method; downloadable from the user panel; credit note PDF for refunds.
+5. Emails (simple for now, editable in Phase 12): payment received with invoice attached, payment failed with retry link, refund processed.
+6. Admin: orders list with filters (status, gateway, currency, date, country), order detail with payments/refunds timeline and raw gateway logs (secrets redacted), manual &#34;verify with gateway&#34; button.
+
+Out of scope: financial reports (Phase 13).
+
+Acceptance criteria:
+- [ ] Tests (HTTP faked): bKash token refresh, execute, duplicate callback; international webhook signature valid/invalid; partial and full refund state changes; invoice numbering has no gaps under concurrency
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১২ — ইমেইল ও নোটিফিকেশন</h2>
+<pre><code class="language-text">Phase 12: Email templates and notifications
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–11B done; several simple mailables exist.
+
+Goal: Admin-editable email templates, scheduled reminders and reliable delivery.
+
+Requirements:
+1. Model EmailTemplate: key (unique), subject and body (translatable, Markdown with {{variables}}), description, available_variables (json), is_active. Seed templates for every email in the system so far plus: deadline reminders, abandoned cart, submission confirmation, edition announced, results published (used in Phase 18), verification request (Phase 17).
+2. A TemplateMailable base that renders a template by key with a safe variable replacer (no code execution), wrapped in a branded Markdown mail layout using BrandingSettings. Refactor all existing mailables to use it.
+3. Admin: edit templates with a variable list, live preview with sample data, &#34;send test to me&#34; button.
+4. Scheduled reminders (config-driven offsets, e.g. 7 days, 48 hours, 24 hours before the late phase ends and before each price increase), sent only to users who opted in and who have drafts or unpaid carts, or who entered a previous edition but not this one. Never send the same reminder twice to the same user (reminder_sends table).
+5. Abandoned cart: open cart with items and no paid order after 24 hours → one email.
+6. Edition announced: send to confirmed NotifyRequests and subscribers when phase becomes announced (listen to EditionPhaseChanged), batched and throttled.
+7. EmailLog table (user_id nullable, email, template_key, status, provider_message_id, sent_at). Handle bounces/complaints via a webhook endpoint for [SES / Postmark / Mailgun] and suppress future sends to those addresses.
+8. One-click unsubscribe (signed URL) per category (marketing, reminders), plus List-Unsubscribe headers. Transactional emails ignore marketing opt-out.
+9. All mail on the `mail` queue with a rate limiter matching the provider limit in config.
+
+Out of scope: newsletter campaigns (Phase 24).
+
+Acceptance criteria:
+- [ ] Tests: variable rendering and escaping, reminder targeting and de-duplication, suppression list, unsubscribe
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৩ — এডমিন: এন্ট্রি, ইউজার ও ফাইন্যান্স</h2>
+<pre><code class="language-text">Phase 13: Admin — entries, users and finance
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–12 done. Admin panel uses Admin-Kit (Blade, `admin::` namespace).
+
+Goal: Give staff everything they need to run the submission period.
+
+Requirements:
+1. Admin dashboard widgets for the active edition: entries by status, paid orders today/total, revenue by currency, entries per category, latest orders, duplicate flags pending review.
+2. Entries: server-side paginated table with filters (category, status, country, has duplicate flag, AI declaration, date), bulk actions; entry detail page with images (signed preview URLs), EXIF summary, duplicate matches side by side, order link, activity history.
+3. Moderation actions with permission checks and required reasons: reject (reason templates editable in settings), disqualify, restore, withdraw on user request. Each sends the appropriate template email and logs to activitylog. Rejected paid entries show a &#34;consider refund&#34; prompt linking to the order.
+4. Duplicate review queue: mark as &#34;not a duplicate&#34; or act on it.
+5. Users: list with search/filters (role, country, has entries, has paid), user detail (profile, entries, orders, emails sent, activity), role assignment (super-admin only for staff roles), block/unblock, resend verification. Impersonation for support/super-admin with a visible banner and full logging; cannot impersonate staff.
+6. Finance reports (finance role): revenue by day, currency, gateway, country, category, coupon; refunds; net revenue. Date range filter. CSV/XLSX exports generated on the queue and emailed/downloaded when ready.
+7. Activity log viewer with filters (causer, subject type, event, date).
+
+Out of scope: judging.
+
+Acceptance criteria:
+- [ ] Tests: permission checks on each action, moderation state changes and emails, impersonation restrictions, export job output
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৪ — লিগ্যাল ও কমপ্লায়েন্স</h2>
+<pre><code class="language-text">Phase 14: Legal and privacy compliance
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–13 done, including versioned terms (Phase 7).
+
+Goal: GDPR-level privacy features and safe handling of young entrants.
+
+Requirements:
+1. Cookie consent banner (necessary / analytics / marketing). Analytics scripts load only after consent. Consent stored and changeable from the footer.
+2. Data export: user requests from settings; queued job builds a ZIP (JSON of profile, entries, orders, consents, emails log + signed links to their original images valid 7 days); email when ready.
+3. Account deletion: user requests with password confirmation and a 14-day grace period (cancellable). On execution: if the user has no paid orders, delete everything including stored files; otherwise anonymize personal data while retaining financial records and entry records needed for published results, as described in the privacy policy. Document exactly what is kept in docs/privacy-data-map.md.
+4. Age handling: date of birth required before entering if any category is youth or if the edition has a minimum age setting. Enforce the edition&#39;s minimum age. For users under 18 (by DOB at the entry date), require guardian consent before checkout: guardian name and email, a confirmation link emailed to the guardian, stored with timestamp and IP. Youth categories only accept users within the configured age range.
+5. Data retention settings: purge non-selected originals N months after results (configurable, default off), purge logs older than N days.
+6. Admin: privacy requests list (exports, deletions) with status.
+
+Out of scope: legal text itself (written by the organiser).
+
+Acceptance criteria:
+- [ ] Tests: consent gating, export contents, deletion vs anonymization paths, guardian consent flow blocking checkout until confirmed, age range enforcement
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৫ — জাজিং সেটআপ</h2>
+<pre><code class="language-text">Phase 15: Judging setup
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–14 done. JuryMember public profiles exist (Phase 6); the `judge` role and /judge area middleware exist (Phase 2).
+
+Goal: Admins configure juries, rounds and assignments for blind judging.
+
+Requirements:
+1. Model Judge: user_id, edition_id, jury_member_id (nullable link to public profile), is_chair, is_active. Admin can invite a judge by email: creates or links a user with the judge role and sends an invitation to set a password and enable 2FA.
+2. Model JudgingRound: edition_id, category_id (nullable = all categories), name, stage (screening|longlist|shortlist|final), sequence, method (score|yes_no|rank), scale_min, scale_max, judges_per_entry (null = all judges), show_titles (bool), show_captions (bool), show_series_statement (bool), advance_rule (top_n|top_percent|min_score|manual) with advance_value, status (draft|open|closed|finalized), opens_at, closes_at.
+3. Round entries: the first round draws from submitted, non-rejected entries of its category; later rounds draw from entries advanced from the previous round (round_entries table: round_id, entry_id, advanced_from_round_id).
+4. Model RoundAssignment: round_id, judge_id, entry_id, unique. Assignment generator Action: all judges see all entries, or each entry to K judges with even load balancing and a deterministic seed. Re-runnable safely before the round opens.
+5. Conflicts of interest: model ConflictOfInterest (judge_id, edition_id, user_id nullable, entry_id nullable, reason, declared_by judge|admin). Judges must never be assigned conflicted entries; declaring a conflict after assignment removes the assignment and reassigns if K-mode.
+6. Admin UI: judges list and invitations, rounds per category with configuration, generate assignments, per-judge load table, open/close round, conflicts list.
+7. Judges receive an email when a round assigned to them opens.
+
+Out of scope: the judging interface (Phase 16) and aggregation (Phase 17).
+
+Acceptance criteria:
+- [ ] Tests: balanced K-assignment (every entry gets exactly K judges, loads differ by at most 1), conflicts respected, round state transitions, only submitted entries enter round 1
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৬ — জাজিং ইন্টারফেস</h2>
+<pre><code class="language-text">Phase 16: Judging interface
+
+Context: Read CLAUDE.md and docs/plan.md. Phase 15 done: judges, rounds, assignments, conflicts.
+
+Goal: A fast, distraction-free, strictly blind judging interface that works for hundreds of images per session.
+
+Requirements:
+1. JudgeLayout (dark, neutral grey background, no bright UI chrome). Pages: my rounds (with progress), round viewer, round summary.
+2. Blind data contract: a dedicated JudgeEntryResource returning ONLY: assignment id, entry code, category name, round config flags, image preview URLs (signed, short expiry, uuid-based keys), and title/captions/series statement only if the round allows. Never user id, name, country, email, original filename, EXIF, order or upload ids. Write a reusable test helper that asserts no forbidden keys exist anywhere in a JSON response and that no known user PII strings appear; use it on every judge endpoint.
+3. Viewer: one entry at a time, image fitted to screen, fullscreen (F), zoom to 100% with pan (Z), series view as a filmstrip plus grid, next/previous (arrow keys), score with number keys matching the round scale (or Y/N for yes_no), comment (C) in a side panel, flag for chair review (R), skip (S). Show an on-screen shortcut legend (?).
+4. Filters: unscored, scored, flagged, all. Jump to next unscored automatically after scoring (toggleable).
+5. Scoring API: upsert Score (round_id, judge_id, entry_id, value, comment, flagged, updated_at). Optimistic UI with a local retry queue; clear offline/saving indicator; no data loss on reload. Scores editable until the round is closed; locked afterwards.
+6. Preload the next 3 images; no layout shift. Must stay smooth with 800+ assignments (virtualized grid, paginated API).
+7. Ranking method (rank): drag-to-order interface for final rounds with a small number of entries.
+8. Chair view: chair sees flagged entries and the judges&#39; comments (still blind).
+9. Rate-limit and log judge API activity (counts, not image views individually).
+
+Out of scope: aggregation, advancement.
+
+Acceptance criteria:
+- [ ] Blind-contract tests pass on every judge endpoint
+- [ ] Judges cannot access assignments of other judges or closed/unopened rounds
+- [ ] Manual test: score 200 entries using only the keyboard
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৭ — স্কোর অ্যাগ্রিগেশন, অগ্রগতি ও যাচাই</h2>
+<pre><code class="language-text">Phase 17: Score aggregation, advancement and verification
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 15–16 done: rounds, assignments, blind scoring.
+
+Goal: Turn scores into rankings, move entries between rounds, and verify shortlisted work before awards.
+
+Requirements:
+1. ScoreAggregator service with configurable method per round: mean, sum, trimmed mean (drop highest and lowest when judges ≥ 4), and optional per-judge z-score normalization. Yes/no rounds count yes votes. Rank rounds use Borda count. Output a ranked list with score, judge count, missing-score count, flag count and tie groups.
+2. Admin round results page (non-blind for admins): ranked table with thumbnails, per-judge scores, ties highlighted, missing scores warning, cut line preview according to advance_rule, manual include/exclude with reason.
+3. Advance Action: creates round_entries for the next round from the selected set, closes and finalizes the current round, logs everything; blocked while scores are missing unless overridden with a reason.
+4. Verification: model VerificationRequest (entry_id, requested_items json: original_file|raw_file|unedited_sequence|model_release|other, message, due_at, status: requested|submitted|verified|failed|expired, admin_notes, decided_by, decided_at). Admin requests for one or many shortlisted entries; template email sent. User responds in the user panel by uploading files via the existing uploader (allow RAW MIME types and larger size for verification uploads, stored under verification/…, not processed into derivatives except a thumbnail when possible) plus notes.
+5. Admin verification review: submitted files alongside the entry image, EXIF comparison, decision. Failed → disqualify the entry with a reason and email. Expired requests are flagged for decision.
+6. Appeals: model Appeal (entry_id, user_id, reason, status, decision, decided_by). Users can appeal a disqualification once within N days; admins decide; logged.
+7. Export a round&#39;s results as CSV.
+
+Out of scope: awards and publishing results (Phase 18).
+
+Acceptance criteria:
+- [ ] Unit tests for every aggregation method including normalization and ties
+- [ ] Tests: advancement with missing scores blocked, verification lifecycle, disqualification removes the entry from later rounds, appeal once only
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৮ — রেজাল্ট, অ্যাওয়ার্ড ও সার্টিফিকেট</h2>
+<pre><code class="language-text">Phase 18: Results, awards and certificates
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–17 done: judging, aggregation, verification.
+
+Goal: Assign awards, publish results in one controlled moment, issue verifiable certificates and track prize payouts.
+
+Requirements:
+1. Enum ResultStage: not_selected, longlisted, shortlisted, finalist, honorable_mention, winner. Model EntryResult (entry_id unique, stage, rank nullable, computed from the rounds reached plus awards; admin can override with reason).
+2. Model Award: edition_id, prize_id, entry_id, citation (translatable, jury statement), sort_order. Admin assigns awards from finalists; one entry can hold multiple awards (e.g. category winner + sponsor award) if allowed by a setting.
+3. Publishing: results are embargoed until a publish action or a scheduled published_at on the edition. Before publishing, a checklist page: all rounds finalized, verifications resolved, every prize assigned, citations present. Publishing fires ResultsPublished and switches the edition phase to results.
+4. Results emails (queued, throttled): each entrant receives their personal result per entry (stage reached; show scores only if an edition setting allows). Winners get a separate congratulation template asking them to fill in payout details.
+5. User panel Results page: each entry with stage and award, share buttons (share cards come in Phase 24).
+6. Certificates: model Certificate (entry_id, type: participation|shortlist|finalist|honorable_mention|winner, code unique random, pdf_path, issued_at). Configurable template per type (background image, text positions, fonts, signature images) in admin with preview. Bulk generation on the queue after publishing. QR code on each certificate linking to /verify/{code}, a public page confirming name, edition, entry title, award and date. Participation certificates optional via setting.
+7. Prize payouts: model PrizePayout (award_id, method: wise|payoneer|bank_transfer|bkash|other, details encrypted cast, amount, currency, status: awaiting_details|details_received|processing|paid|failed, reference, paid_at, notes). User fills in details in the user panel; finance updates status; the user gets emails on status changes.
+
+Out of scope: public winners gallery (Phase 21).
+
+Acceptance criteria:
+- [ ] Tests: embargo (no result visible anywhere before publishing, including API and emails), publishing checklist blocks, certificate verification page, payout details encrypted at rest
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ১৯ — স্পন্সর</h2>
+<pre><code class="language-text">Phase 19: Sponsors
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–18 done. Prize has a sponsor_id column without a foreign key (Phase 4); public site has sponsor slots (Phase 6).
+
+Goal: Manage sponsors per edition, show them well, and measure their exposure.
+
+Requirements:
+1. Model Sponsor: name, slug, logo (light and dark versions via medialibrary), website, description (translatable), contact_name, contact_email. Model SponsorTier: edition_id, name (e.g. Title, Gold, Silver, Partner, Media Partner), rank, benefits (translatable). Pivot EditionSponsor: edition_id, sponsor_id, tier_id, placements (json: home_strip, footer, category_page, results_page, emails), is_visible, sort_order.
+2. Add the foreign key from prizes.sponsor_id to sponsors; sponsor awards show the sponsor logo on prize and award displays.
+3. Public: Sponsors page grouped by tier; sponsor strip components fill the Phase 6 slots according to placements; sponsor logos in email layout when placement includes emails.
+4. Tracking: outbound clicks via /go/s/{sponsor}/{placement} redirect (logs aggregated counts per day per placement; no personal data); impressions counted per placement per day using a cheap aggregated counter (Redis, flushed daily to DB).
+5. Sponsor-viewer role: a restricted dashboard showing only their own sponsor&#39;s impressions, clicks, and a downloadable PDF report per edition.
+6. Extend CloneEdition to optionally copy tiers and sponsor assignments.
+
+Acceptance criteria:
+- [ ] Tests: placement visibility, click redirect and counting, sponsor-viewer sees only their own data
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২০ — হার্ডেনিং ও ডিপ্লয়মেন্ট</h2>
+<pre><code class="language-text">Phase 20: Hardening, observability and deployment
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–19 done. Target production: [VPS provider] with [Forge / Ploi / manual] on Ubuntu, Cloudflare in front, R2 for storage, [mail provider].
+
+Goal: Production readiness for the submission deadline rush.
+
+Requirements:
+1. Security: security headers middleware including a Content-Security-Policy compatible with Vite assets and our uploader; HSTS; secure cookies; trusted proxies for Cloudflare; review every route for auth, authorization and rate limits and produce docs/security-review.md listing them.
+2. Observability: Sentry for Laravel and Vue (with release tracking, PII scrubbing), a /health endpoint (DB, Redis, queue lag, storage), Horizon metrics and long-wait notifications.
+3. Backups: spatie/laravel-backup daily DB backups to a separate bucket, 30-day retention, monitoring and failure notifications; document and script a restore test.
+4. Performance: database index review (write a migration for missing indexes based on actual queries of heavy pages), cache config/routes/views/events in deploy, OPcache settings, Redis-backed Inertia shared data caching where safe.
+5. Deployment: zero-downtime deploy script (or Forge/Ploi deploy script), Supervisor config for Horizon, cron for the scheduler, queue worker counts per queue sized for deadline load, Nginx config with client_max_body_size appropriate (uploads bypass PHP but verification notes/forms don&#39;t).
+6. Load test: k6 scripts in tests/load simulating deadline night — register/login, create entry, multipart upload of a 30MB file to a staging bucket, checkout to a fake gateway. Document how to run and target numbers.
+7. docs/runbook.md: deploy, rollback, scaling up before deadline, rotating gateway keys, handling a gateway outage (switching methods off from settings), restoring backup, extending a deadline safely.
+8. Admin setting to temporarily disable any payment method and to show a site-wide banner.
+
+Acceptance criteria:
+- [ ] CSP does not break any page (check browser console on every page type)
+- [ ] Restore from backup tested on staging
+- [ ] Load test results recorded in docs/load-test-results.md
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২১ — বিজয়ী গ্যালারি, আর্কাইভ ও প্রেস কিট</h2>
+<pre><code class="language-text">Phase 21: Winners gallery, archive and press kit
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–20 done; results and awards exist (Phase 18).
+
+Goal: A beautiful permanent showcase of every edition&#39;s results, and a press area.
+
+Requirements:
+1. Public routes: /winners (latest published edition), /winners/{year}, /winners/{year}/{category}, /winners/{year}/entry/{entry-code}. Only published results are ever visible.
+2. Gallery: masonry/justified grid of awarded and finalist entries using public watermarked derivatives (configurable: winners unwatermarked at larger size), lightbox with keyboard navigation, award badge, citation, photographer name, country and short bio (only if the photographer&#39;s profile setting allows public display; add that setting to the profile, default on with clear wording).
+3. Series entries display as a sequence with the statement.
+4. Archive page listing all past editions with cover image, jury and winners count.
+5. Dynamic Open Graph images per winning entry page.
+6. Press: model PressAsset (edition_id, title, description, file, credit line, license note). Press page with release texts (CMS posts tagged press) and asset list; high-resolution award image downloads require a simple press registration (name, outlet, email) approved by staff, then time-limited signed download links.
+7. Home page results/archived sections from Phase 6 now show real winners.
+
+Acceptance criteria:
+- [ ] Tests: embargo still enforced, profile visibility respected, press downloads require approval
+- [ ] Lighthouse performance 90+ on the gallery page (mobile)
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২২ — পিপলস চয়েস ভোটিং</h2>
+<pre><code class="language-text">Phase 22: People&#39;s Choice public voting
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–21 done.
+
+Goal: A public vote on a selected pool of entries that is hard to manipulate.
+
+Requirements:
+1. Model PublicVotingRound: edition_id, name, pool (shortlisted|finalists|manual selection), opens_at, closes_at, votes_per_voter (default 1 per category), show_live_counts (default false), status. To protect blind judging, voting can only open after the relevant judging rounds are finalized (enforce).
+2. Voting page: grid of pool entries (title + image; photographer names hidden until results unless a setting allows), entry detail with a vote button.
+3. Vote flow: voter enters email + Turnstile → confirmation link by email → vote counted only after confirmation. Store email hash, IP hash and user-agent hash (salted), never plain IP. One vote per email per category per round.
+4. Anti-fraud: block disposable email domains (maintained list in config), rate limits per IP, flag clusters (many confirmed votes from the same IP hash or subnet, bursts in short windows, repeated user-agent), admin review screen to void flagged votes with reason; all actions logged.
+5. Results: computed from confirmed, non-voided votes; admin assigns the People&#39;s Choice prize from the ranking (reusing Award).
+6. Entrants in the pool get an email with a share link to their entry&#39;s voting page.
+
+Acceptance criteria:
+- [ ] Tests: unconfirmed votes not counted, duplicate vote prevention, disposable domains blocked, voiding recalculates results, cannot open before judging finalized
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২৩ — রিপোর্ট ও অ্যানালিটিক্স</h2>
+<pre><code class="language-text">Phase 23: Reports and analytics
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–22 done.
+
+Goal: Insight dashboards for running and improving each edition.
+
+Requirements:
+1. Nightly command building aggregate tables (daily_edition_stats) so dashboards never scan raw tables live: registrations, entries created, entries paid, revenue per currency, orders, refunds, per country, per category, per coupon.
+2. Admin analytics page (reports.view permission) with charts: cumulative paid entries by day for this edition vs previous editions aligned by &#34;days before deadline&#34;, entries by country (table + map), funnel (registered → verified → draft → cart → paid), revenue by currency and gateway, coupon performance (uses, discount given, revenue generated), average entries per paying user, returning entrant rate.
+3. Marketing attribution: capture UTM parameters and referrer at first visit (cookie, consent-aware) and attach to the user at registration; report registrations and revenue by source/campaign.
+4. Sponsor report PDF extended with edition totals (visitors, entries, countries) for context.
+5. Export any report as CSV.
+
+Acceptance criteria:
+- [ ] Tests for aggregate calculations against seeded data
+- [ ] Dashboard loads in under 1 second with 50k entries seeded
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>ফেজ ২৪ — মার্কেটিং টুল</h2>
+<pre><code class="language-text">Phase 24: Marketing tools
+
+Context: Read CLAUDE.md and docs/plan.md. Phases 1–23 done; email templates, suppression and unsubscribe exist (Phase 12); UTM capture exists (Phase 23).
+
+Goal: Grow participation each year using our own audience.
+
+Requirements:
+1. Newsletter campaigns: model Campaign (subject, body Markdown, segment, scheduled_at, status, stats). Segments: all confirmed subscribers, previous-edition entrants who haven&#39;t entered this edition, users with unpaid carts, by country, by category entered. Preview, test send, schedule, throttled queued sending, respects marketing opt-outs and suppression list. Basic stats: sent, bounced, unsubscribed (open tracking optional, off by default).
+2. Referrals: every user gets a referral code/link. A referred new user gets a configurable discount coupon; when their order is paid, the referrer gets a reward coupon. Prevent self-referral (same email domain + same IP hash heuristics, and same payment identity where available). Referral stats in the user panel.
+3. Ambassadors: role ambassador with a personal code, their own landing page (/a/{code}) with photo and quote, dashboard with registrations and paid entries attributed to them.
+4. Share cards: dynamic images (1080×1080 and 1200×630) for &#34;I entered [Contest] [Year]&#34;, &#34;Shortlisted&#34;, &#34;Winner&#34;, generated on the queue using the entry&#39;s public derivative and branding; shown in the user panel with download and share buttons. Never generate &#34;shortlisted&#34;/&#34;winner&#34; cards before results are published.
+
+Acceptance criteria:
+- [ ] Tests: segment queries, opt-out respected, referral reward only after paid, self-referral blocked, share cards respect embargo
+- [ ] All checks pass
+
+First give me a plan. Wait for my OK before writing code.
+</code></pre>
+<hr>
+<h2>প্রতিটি ফেজ শেষে নিজের চেকলিস্ট</h2>
+<ul>
+<li><input disabled="" type="checkbox"> <code>composer test</code>, <code>composer lint</code>, <code>composer analyse</code> সবুজ</li>
+<li><input disabled="" type="checkbox"> ব্রাউজারে নতুন ফিচার হাতে চালিয়ে দেখেছি (মোবাইল সাইজেও)</li>
+<li><input disabled="" type="checkbox"> পেমেন্ট বা জাজিং কোড হলে লাইন ধরে পড়েছি</li>
+<li><input disabled="" type="checkbox"> <code>.env.example</code>-এ নতুন ভেরিয়েবল যোগ হয়েছে</li>
+<li><input disabled="" type="checkbox"> <code>git commit -m &quot;Phase N: ...&quot;</code> এবং push</li>
+</ul>
+<p>ফেজ চলাকালীন কিছু ভুল হলে একই সেশনে লিখুন: <em>&quot;The acceptance criterion X fails because Y. Fix only that, don't refactor anything else.&quot;</em></p>
+
+</body></html>
