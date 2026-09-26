@@ -3,8 +3,10 @@
 namespace App\Actions\Editions;
 
 use App\Enums\EditionPhase;
+use App\Models\Category;
 use App\Models\Edition;
 use App\Models\EditionPhaseWindow;
+use App\Models\Prize;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,6 +14,7 @@ use Illuminate\Validation\ValidationException;
  * Creates next year's draft edition from an existing one: settings are copied
  * and phase windows shifted by one year, keeping the same local wall-clock time
  * in the edition's timezone (so DST differences don't drift the times).
+ * Categories (with cover images) and prizes are copied too.
  */
 class CloneEdition
 {
@@ -59,13 +62,50 @@ class CloneEdition
 
     /**
      * EXTENSION POINT: each later phase copies its own per-edition data here.
-     *  - Phase 4: categories and prizes
+     *  - Phase 4: categories and prizes (done)
      *  - Phase 10: fee tiers (not coupons)
      *  - Phase 19: sponsor tiers and sponsor assignments (optional)
      */
     protected function copyRelatedRecords(Edition $source, Edition $clone): void
     {
-        //
+        $categoryMap = $this->copyCategories($source, $clone);
+        $this->copyPrizes($source, $clone, $categoryMap);
+    }
+
+    /**
+     * @return array<int, int> source category id => cloned category id
+     */
+    private function copyCategories(Edition $source, Edition $clone): array
+    {
+        $map = [];
+
+        foreach ($source->categories()->with('media')->get() as $category) {
+            /** @var Category $category */
+            $copy = $category->replicate(['edition_id', 'slug']);
+            $copy->edition_id = $clone->id;
+            $copy->slug = $category->slug; // same slug, new edition scope
+            $copy->save();
+
+            $category->getFirstMedia(Category::COVER)?->copy($copy, Category::COVER);
+
+            $map[$category->id] = $copy->id;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<int, int>  $categoryMap
+     */
+    private function copyPrizes(Edition $source, Edition $clone, array $categoryMap): void
+    {
+        foreach ($source->prizes()->get() as $prize) {
+            /** @var Prize $prize */
+            $copy = $prize->replicate(['edition_id', 'category_id']);
+            $copy->edition_id = $clone->id;
+            $copy->category_id = $prize->category_id === null ? null : $categoryMap[$prize->category_id];
+            $copy->save();
+        }
     }
 
     private function nameFor(Edition $source, int $year): string

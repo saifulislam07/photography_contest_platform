@@ -92,6 +92,22 @@ class Edition extends Model
     }
 
     /**
+     * @return HasMany<Category, $this>
+     */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Prize, $this>
+     */
+    public function prizes(): HasMany
+    {
+        return $this->hasMany(Prize::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function forcedBy(): BelongsTo

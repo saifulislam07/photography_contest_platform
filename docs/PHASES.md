@@ -68,9 +68,17 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: tests now serialize the array cache (`CACHE_ARRAY_SERIALIZE`) — Laravel 13 refuses to unserialize cached objects, which crashed the site in the real app but not in tests.
 
 ## Phase 4 — Categories, rules and prizes
-- [ ] CategoryType/ColorMode enums, Category, Prize, CategoryUploadRules VO
-- [ ] Admin CRUD + drag sort + HTML sanitising; clone extension; public read service
-- [ ] AC: validation, clone, sanitisation tests; all checks pass
+- [x] 1. `CategoryType` (single, series) and `ColorMode` (any, monochrome) enums
+- [x] 2. `Category`: translatable name/description/rules, slug unique per edition, entry + file rules, AI/youth flags, cover image (medialibrary, conversions on the `media` queue), sort order, active flag
+- [x] 3. `Prize`: category or overall, translatable title/description, rank, cash in minor units + currency, `sponsor_id` column (FK in Phase 19), sort order
+- [x] 4. `CategoryUploadRules` value object (MIME, size, long edge, image count, `toArray()` for the browser) — unit tested
+- [x] 5. Admin under `/admin/editions/{edition}/…` (scoped bindings): categories CRUD with drag-to-sort (SortableJS), prizes CRUD grouped by category; HTML sanitized on every save by `App\Services\HtmlSanitizer` (symfony/html-sanitizer, allow-list)
+- [x] 6. `CloneEdition` copies categories (with translations and cover) and prizes, remapping category ids
+- [x] 7. `PublicCategories` service: active categories of the current edition with prizes by rank, overall prizes, lookup by slug
+- [x] AC: tests — series needs min/max (and max ≥ min), clone copies categories and prizes, sanitization strips scripts/handlers/`javascript:` (174 tests total)
+- [x] AC: all checks pass
+- Note: prizes use the `categories.*` permissions (the matrix has no separate prizes area).
+- Note: rich text is a plain HTML textarea until Phase 5 adds the self-hosted editor.
 
 ## Phase 5 — CMS, site settings and SEO
 - [ ] Localisation setup, settings classes + admin forms

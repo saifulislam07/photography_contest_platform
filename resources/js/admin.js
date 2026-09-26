@@ -1,4 +1,5 @@
 // Admin panel helpers (plain JS; the admin is Blade, not Inertia).
+import Sortable from 'sortablejs';
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -71,7 +72,41 @@ function bindZonedInputs(root = document) {
     });
 }
 
+// <ul data-sortable-url="..."><li data-id="1"><button data-drag-handle>… → POST {"ids": [...]} on drop.
+function bindSortables(root = document) {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    root.querySelectorAll('[data-sortable-url]').forEach((list) => {
+        const status = list.parentElement.querySelector('[data-sortable-status]');
+        const setStatus = (text) => status && (status.textContent = text);
+
+        Sortable.create(list, {
+            handle: '[data-drag-handle]',
+            animation: 150,
+            onEnd: async () => {
+                const ids = [...list.querySelectorAll(':scope > [data-id]')].map((el) => Number(el.dataset.id));
+                setStatus('Saving order…');
+                try {
+                    const response = await fetch(list.dataset.sortableUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: JSON.stringify({ ids }),
+                    });
+                    setStatus(response.ok ? 'Order saved.' : 'Could not save the order. Reload and try again.');
+                } catch {
+                    setStatus('Could not save the order. Check your connection.');
+                }
+            },
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     renderLocalTimes();
     bindZonedInputs();
+    bindSortables();
 });

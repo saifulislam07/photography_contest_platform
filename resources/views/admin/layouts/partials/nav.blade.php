@@ -7,7 +7,15 @@
 <a href="{{ route('admin.dashboard') }}" class="{{ $item('admin.dashboard') }}">Dashboard</a>
 
 @can('editions.view')
-    <a href="{{ route('admin.editions.index') }}" class="{{ $item('admin.editions.*') }}">Editions</a>
+    <a href="{{ route('admin.editions.index') }}" class="{{ $item('admin.editions.index') }}">Editions</a>
 @endcan
+
+@if ($current = current_edition())
+    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">{{ $current->name }}</p>
+    @can('categories.view')
+        <a href="{{ route('admin.editions.categories.index', $current->id) }}" class="{{ $item('admin.editions.categories.*') }}">Categories</a>
+        <a href="{{ route('admin.editions.prizes.index', $current->id) }}" class="{{ $item('admin.editions.prizes.*') }}">Prizes</a>
+    @endcan
+@endif
 
 {{-- Later phases add their menu items here. --}}

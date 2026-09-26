@@ -88,6 +88,10 @@
         <div class="space-y-6">
             <x-admin::card title="Actions">
                 <div class="space-y-3">
+                    @can('categories.view')
+                        <x-admin::button variant="secondary" class="w-full" :href="route('admin.editions.categories.index', $edition)">Categories</x-admin::button>
+                        <x-admin::button variant="secondary" class="w-full" :href="route('admin.editions.prizes.index', $edition)">Prizes</x-admin::button>
+                    @endcan
                     @can('editions.update')
                         <x-admin::button variant="secondary" class="w-full" :href="route('admin.editions.edit', $edition)">Edit details &amp; settings</x-admin::button>
                     @endcan

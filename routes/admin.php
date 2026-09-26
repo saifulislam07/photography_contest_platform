@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
+use App\Http\Controllers\Admin\PrizeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,4 +39,23 @@ Route::post('editions/{edition}/activate', [EditionStateController::class, 'acti
 Route::middleware('can:editions.force-phase')->group(function () {
     Route::post('editions/{edition}/force-phase', [EditionStateController::class, 'force'])->name('editions.force-phase');
     Route::delete('editions/{edition}/force-phase', [EditionStateController::class, 'clearForce'])->name('editions.clear-phase');
+});
+
+// Categories and prizes of an edition. Scoped bindings: a category/prize of another edition is a 404.
+// Prizes share the categories.* permissions.
+Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(function () {
+    Route::get('categories', [CategoryController::class, 'index'])->middleware('can:categories.view')->name('categories.index');
+    Route::get('categories/create', [CategoryController::class, 'create'])->middleware('can:categories.create')->name('categories.create');
+    Route::post('categories', [CategoryController::class, 'store'])->middleware('can:categories.create')->name('categories.store');
+    Route::post('categories/reorder', [CategoryController::class, 'reorder'])->middleware('can:categories.update')->name('categories.reorder');
+    Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->middleware('can:categories.update')->name('categories.edit');
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->middleware('can:categories.update')->name('categories.update');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->middleware('can:categories.delete')->name('categories.destroy');
+
+    Route::get('prizes', [PrizeController::class, 'index'])->middleware('can:categories.view')->name('prizes.index');
+    Route::get('prizes/create', [PrizeController::class, 'create'])->middleware('can:categories.create')->name('prizes.create');
+    Route::post('prizes', [PrizeController::class, 'store'])->middleware('can:categories.create')->name('prizes.store');
+    Route::get('prizes/{prize}/edit', [PrizeController::class, 'edit'])->middleware('can:categories.update')->name('prizes.edit');
+    Route::put('prizes/{prize}', [PrizeController::class, 'update'])->middleware('can:categories.update')->name('prizes.update');
+    Route::delete('prizes/{prize}', [PrizeController::class, 'destroy'])->middleware('can:categories.delete')->name('prizes.destroy');
 });
