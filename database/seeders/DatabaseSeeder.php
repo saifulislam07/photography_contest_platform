@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call([RolesAndPermissionsSeeder::class, CmsPagesSeeder::class]);
 
         User::factory()->withRole(Role::Photographer)->create([
             'name' => 'Test Photographer',

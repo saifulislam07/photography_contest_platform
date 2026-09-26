@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Settings\BrandingSettings;
+use App\Settings\GeneralSettings;
+use App\Settings\SeoSettings;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Site-wide settings (spatie/laravel-settings): general, SEO and branding.
+ */
+class SettingsController extends Controller
+{
+    public function editGeneral(GeneralSettings $settings): View
+    {
+        return view('admin::settings.general', ['settings' => $settings, 'networks' => GeneralSettings::SOCIAL_NETWORKS]);
+    }
+
+    public function updateGeneral(Request $request, GeneralSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'site_name' => ['required', 'string', 'max:120'],
+            'tagline' => ['nullable', 'string', 'max:200'],
+            'support_email' => ['required', 'email', 'max:255'],
+            'press_email' => ['nullable', 'email', 'max:255'],
+            'social_links' => ['array'],
+            'social_links.*' => ['nullable', 'url:https', 'max:255'],
+        ]);
+
+        $settings->site_name = $data['site_name'];
+        $settings->tagline = $data['tagline'] ?? null;
+        $settings->support_email = $data['support_email'];
+        $settings->press_email = $data['press_email'] ?? null;
+        $settings->social_links = array_intersect_key(
+            array_filter($data['social_links'] ?? [], fn ($url) => filled($url)),
+            GeneralSettings::SOCIAL_NETWORKS,
+        );
+        $settings->save();
+
+        $this->log('general');
+
+        return back()->with('status', 'General settings saved.');
+    }
+
+    public function editSeo(SeoSettings $settings): View
+    {
+        return view('admin::settings.seo', ['settings' => $settings]);
+    }
+
+    public function updateSeo(Request $request, SeoSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'title_suffix' => ['nullable', 'string', 'max:120'],
+            'default_description' => ['nullable', 'string', 'max:300'],
+            'default_og_image' => ['nullable', 'image', 'mimes:jpeg,png', 'max:5120'],
+            'remove_default_og_image' => ['boolean'],
+        ]);
+
+        $settings->title_suffix = (string) ($data['title_suffix'] ?? '');
+        $settings->default_description = $data['default_description'] ?? null;
+        $settings->default_og_image = $this->replaceFile(
+            $settings->default_og_image, $request->file('default_og_image'), $request->boolean('remove_default_og_image'), 'seo'
+        );
+        $settings->save();
+
+        $this->log('seo');
+
+        return back()->with('status', 'SEO settings saved.');
+    }
+
+    public function editBranding(BrandingSettings $settings): View
+    {
+        return view('admin::settings.branding', ['settings' => $settings]);
+    }
+
+    public function updateBranding(Request $request, BrandingSettings $settings): RedirectResponse
+    {
+        $hex = ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'];
+
+        $data = $request->validate([
+            // No SVG: it can carry scripts.
+            'logo' => ['nullable', 'image', 'mimes:png,webp,jpeg', 'max:2048'],
+            'favicon' => ['nullable', 'file', 'mimes:png,ico', 'max:512'],
+            'remove_logo' => ['boolean'],
+            'remove_favicon' => ['boolean'],
+            'primary_color' => $hex,
+            'primary_dark_color' => $hex,
+            'ink_color' => $hex,
+        ]);
+
+        $settings->logo = $this->replaceFile($settings->logo, $request->file('logo'), $request->boolean('remove_logo'), 'branding');
+        $settings->favicon = $this->replaceFile($settings->favicon, $request->file('favicon'), $request->boolean('remove_favicon'), 'branding');
+        $settings->primary_color = strtoupper($data['primary_color']);
+        $settings->primary_dark_color = strtoupper($data['primary_dark_color']);
+        $settings->ink_color = strtoupper($data['ink_color']);
+        $settings->save();
+
+        $this->log('branding');
+
+        return back()->with('status', 'Branding saved.');
+    }
+
+    /**
+     * Store a new upload on the public disk (deleting the old file), or remove it.
+     */
+    private function replaceFile(?string $current, ?UploadedFile $upload, bool $remove, string $directory): ?string
+    {
+        $disk = Storage::disk('public');
+
+        if ($upload !== null || $remove) {
+            if ($current !== null) {
+                $disk->delete($current);
+            }
+
+            return $upload?->store($directory, 'public') ?: null;
+        }
+
+        return $current;
+    }
+
+    private function log(string $group): void
+    {
+        activity('settings')->event('updated')->withProperties(['group' => $group])->log("Updated {$group} settings");
+    }
+}

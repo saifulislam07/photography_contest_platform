@@ -1,8 +1,10 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import Seo from '@/Components/Seo.vue';
 </script>
 
 <template>
+    <Seo />
     <div class="flex min-h-screen flex-col">
         <header class="border-b border-line bg-white">
             <slot name="header">
@@ -10,7 +12,7 @@ import { Link } from '@inertiajs/vue3';
                     <Link :href="route('home')" class="font-serif text-xl font-bold">
                         {{ $page.props.app.name }}
                     </Link>
-                    <span class="text-sm text-muted">My account</span>
+                    <span class="text-sm text-muted">{{ $t('My account') }}</span>
                 </div>
             </slot>
         </header>

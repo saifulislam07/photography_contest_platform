@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\HtmlSanitizer;
+use App\Models\Concerns\SanitizesHtmlTranslations;
 use Database\Factories\PrizeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,23 +20,19 @@ use Spatie\Translatable\HasTranslations;
 class Prize extends Model
 {
     /** @use HasFactory<PrizeFactory> */
-    use HasFactory, HasTranslations, LogsActivity;
+    use HasFactory, HasTranslations, LogsActivity, SanitizesHtmlTranslations;
 
     /** @var list<string> */
     public array $translatable = ['title', 'description'];
 
+    protected function sanitizedHtmlAttributes(): array
+    {
+        return ['description'];
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Prize $prize) {
-            if ($prize->isDirty('description')) {
-                $sanitizer = app(HtmlSanitizer::class);
-
-                $prize->setTranslations('description', array_filter(array_map(
-                    fn ($html) => $sanitizer->sanitize(is_string($html) ? $html : null),
-                    $prize->getTranslations('description'),
-                )));
-            }
-
             if ($prize->cash_amount === null) {
                 $prize->currency = null;
             }

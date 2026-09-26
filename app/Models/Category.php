@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Data\CategoryUploadRules;
 use App\Enums\CategoryType;
 use App\Enums\ColorMode;
-use App\Services\HtmlSanitizer;
+use App\Models\Concerns\SanitizesHtmlTranslations;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,30 +38,21 @@ use Spatie\Translatable\HasTranslations;
 class Category extends Model implements HasMedia
 {
     /** @use HasFactory<CategoryFactory> */
-    use HasFactory, HasSlug, HasTranslations, InteractsWithMedia, LogsActivity;
+    use HasFactory, HasSlug, HasTranslations, InteractsWithMedia, LogsActivity, SanitizesHtmlTranslations;
 
     public const COVER = 'cover';
 
     /** @var list<string> */
     public array $translatable = ['name', 'description', 'rules'];
 
-    /** @var list<string> Translatable HTML attributes, sanitized on every save. */
-    public const HTML_ATTRIBUTES = ['description', 'rules'];
+    protected function sanitizedHtmlAttributes(): array
+    {
+        return ['description', 'rules'];
+    }
 
     protected static function booted(): void
     {
         static::saving(function (Category $category) {
-            $sanitizer = app(HtmlSanitizer::class);
-
-            foreach (self::HTML_ATTRIBUTES as $attribute) {
-                if ($category->isDirty($attribute)) {
-                    $category->setTranslations($attribute, array_filter(array_map(
-                        fn ($html) => $sanitizer->sanitize(is_string($html) ? $html : null),
-                        $category->getTranslations($attribute),
-                    )));
-                }
-            }
-
             if ($category->type === CategoryType::Single) {
                 $category->series_min_images = null;
                 $category->series_max_images = null;

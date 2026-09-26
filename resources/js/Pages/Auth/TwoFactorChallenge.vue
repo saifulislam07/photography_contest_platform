@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
 import AuthCard from '@/Components/AuthCard.vue';
 import InputError from '@/Components/InputError.vue';
@@ -30,8 +30,6 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Two-factor authentication" />
-
     <AuthCard
         title="Two-factor authentication"
         :subtitle="
@@ -42,7 +40,7 @@ function submit() {
     >
         <form class="space-y-4" novalidate @submit.prevent="submit">
             <div v-if="!useRecovery">
-                <InputLabel for="code" value="Code" />
+                <InputLabel for="code" :value="$t('Code')" />
                 <TextInput
                     id="code"
                     ref="codeInput"
@@ -56,17 +54,17 @@ function submit() {
             </div>
 
             <div v-else>
-                <InputLabel for="recovery_code" value="Recovery code" />
+                <InputLabel for="recovery_code" :value="$t('Recovery code')" />
                 <TextInput id="recovery_code" ref="recoveryInput" v-model="form.recovery_code" type="text" autocomplete="one-time-code" />
                 <InputError :message="form.errors.recovery_code" />
             </div>
 
-            <PrimaryButton :disabled="form.processing">Log in</PrimaryButton>
+            <PrimaryButton :disabled="form.processing">{{ $t('Log in') }}</PrimaryButton>
         </form>
 
         <p class="mt-6 text-center text-sm">
             <button type="button" class="text-muted underline hover:text-ink" @click="toggle">
-                {{ useRecovery ? 'Use an authentication code' : 'Use a recovery code' }}
+                {{ $t(useRecovery ? 'Use an authentication code' : 'Use a recovery code') }}
             </button>
         </p>
     </AuthCard>

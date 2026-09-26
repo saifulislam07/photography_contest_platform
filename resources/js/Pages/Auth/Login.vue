@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AuthCard from '@/Components/AuthCard.vue';
 import Divider from '@/Components/Divider.vue';
@@ -38,8 +38,6 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Log in" />
-
     <AuthCard title="Log in" subtitle="Welcome back. Log in to manage your entries.">
         <StatusMessage :message="status" />
 
@@ -48,20 +46,20 @@ function submit() {
 
         <form class="space-y-4" novalidate @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
+                <InputLabel for="email" :value="$t('Email')" />
                 <TextInput id="email" v-model="form.email" type="email" autocomplete="username" autofocus required />
                 <InputError :message="form.errors.email" />
             </div>
 
             <div>
                 <div class="flex items-center justify-between">
-                    <InputLabel for="password" value="Password" />
+                    <InputLabel for="password" :value="$t('Password')" />
                     <Link
                         v-if="canResetPassword"
                         :href="route('password.request')"
                         class="mb-1 text-sm text-muted underline hover:text-ink"
                     >
-                        Forgot password?
+                        {{ $t('Forgot password?') }}
                     </Link>
                 </div>
                 <TextInput id="password" v-model="form.password" type="password" autocomplete="current-password" required />
@@ -70,7 +68,7 @@ function submit() {
 
             <label class="flex items-center gap-2 text-sm">
                 <input v-model="form.remember" type="checkbox" class="rounded border-line text-accent" />
-                Remember me
+                {{ $t('Remember me') }}
             </label>
 
             <div v-if="turnstileRequired">
@@ -78,12 +76,12 @@ function submit() {
                 <InputError :message="form.errors['cf-turnstile-response']" />
             </div>
 
-            <PrimaryButton :disabled="form.processing">Log in</PrimaryButton>
+            <PrimaryButton :disabled="form.processing">{{ $t('Log in') }}</PrimaryButton>
         </form>
 
         <p class="mt-6 text-center text-sm text-muted">
-            New here?
-            <Link :href="route('register')" class="font-medium text-ink underline">Create an account</Link>
+            {{ $t('New here?') }}
+            <Link :href="route('register')" class="font-medium text-ink underline">{{ $t('Create an account') }}</Link>
         </p>
     </AuthCard>
 </template>

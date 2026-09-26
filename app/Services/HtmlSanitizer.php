@@ -18,6 +18,7 @@ class HtmlSanitizer
     {
         $config = (new HtmlSanitizerConfig)
             ->allowElement('p')
+            ->allowElement('div') // Trix uses <div> for paragraphs
             ->allowElement('br')
             ->allowElement('strong')
             ->allowElement('b')
@@ -25,6 +26,8 @@ class HtmlSanitizer
             ->allowElement('i')
             ->allowElement('u')
             ->allowElement('s')
+            ->allowElement('del')
+            ->allowElement('h1')
             ->allowElement('h2')
             ->allowElement('h3')
             ->allowElement('h4')
@@ -32,10 +35,16 @@ class HtmlSanitizer
             ->allowElement('ol')
             ->allowElement('li')
             ->allowElement('blockquote')
+            ->allowElement('pre')
             ->allowElement('hr')
             ->allowElement('a', ['href', 'title'])
+            ->allowElement('figure')
+            ->allowElement('figcaption')
+            ->allowElement('img', ['src', 'alt', 'width', 'height'])
             ->allowLinkSchemes(['https', 'http', 'mailto'])
             ->allowRelativeLinks()
+            ->allowMediaSchemes(['https', 'http'])
+            ->allowRelativeMedias()
             ->forceAttribute('a', 'rel', 'noopener noreferrer')
             ->withMaxInputLength(200_000);
 

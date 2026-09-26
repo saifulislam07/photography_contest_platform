@@ -22,6 +22,8 @@ class TwoFactorSetupController extends Controller
         $enabled = $user->two_factor_secret !== null;
         $confirmed = $user->hasConfirmedTwoFactor();
 
+        seo()->title(__('Two-factor authentication'))->noindex();
+
         return Inertia::render('Auth/TwoFactorSetup', [
             'required' => $user->requiresTwoFactor(),
             'enabled' => $enabled,

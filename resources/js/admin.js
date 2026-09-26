@@ -1,5 +1,44 @@
 // Admin panel helpers (plain JS; the admin is Blade, not Inertia).
 import Sortable from 'sortablejs';
+import 'trix';
+import 'trix/dist/trix.css';
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+// Rich text editor: only images, uploaded to medialibrary through our endpoint.
+document.addEventListener('trix-file-accept', (event) => {
+    if (!IMAGE_TYPES.includes(event.file.type) || event.file.size > MAX_IMAGE_BYTES) {
+        event.preventDefault();
+        alert('Only JPEG, PNG, WebP or GIF images up to 10 MB can be inserted.');
+    }
+});
+
+document.addEventListener('trix-attachment-add', async (event) => {
+    const { attachment } = event;
+    if (!attachment.file) return;
+
+    const uploadUrl = event.target.dataset.uploadUrl;
+    const form = new FormData();
+    form.append('file', attachment.file);
+
+    try {
+        const response = await fetch(uploadUrl, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+            },
+            body: form,
+        });
+        if (!response.ok) throw new Error(`Upload failed (${response.status})`);
+        const { url, href } = await response.json();
+        attachment.setAttributes({ url, href });
+    } catch (error) {
+        attachment.remove();
+        alert(error.message);
+    }
+});
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 

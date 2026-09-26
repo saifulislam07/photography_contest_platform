@@ -47,7 +47,8 @@ it('sanitizes category HTML on every save, in every locale', function () {
 
     expect($fresh->getTranslation('description', 'en'))->toBe('<p>Nice</p>')
         ->and($fresh->getTranslation('description', 'bn'))->toBe('<p>বাংলা</p>')
-        ->and($fresh->getTranslation('rules', 'en'))->toBe('<p>Rule</p>');
+        // Images are allowed (rich text editor), but never their event handlers.
+        ->and($fresh->getTranslation('rules', 'en'))->toStartWith('<p>Rule</p>')->not->toContain('onerror')->not->toContain('alert');
 });
 
 it('sanitizes prize descriptions on save', function () {

@@ -11,5 +11,8 @@ Artisan::command('inspire', function () {
 // Phase engine: move editions between phases as their dates pass.
 Schedule::command('editions:sync-phase')->everyMinute()->withoutOverlapping()->onOneServer();
 
+// SEO: rebuild sitemap.xml nightly.
+Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();
+
 // Horizon metrics graphs.
 Schedule::command('horizon:snapshot')->everyFiveMinutes();

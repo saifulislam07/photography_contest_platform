@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CmsPageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
+use App\Http\Controllers\Admin\EditorImageController;
+use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
+use App\Http\Controllers\Admin\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,6 +44,49 @@ Route::post('editions/{edition}/activate', [EditionStateController::class, 'acti
 Route::middleware('can:editions.force-phase')->group(function () {
     Route::post('editions/{edition}/force-phase', [EditionStateController::class, 'force'])->name('editions.force-phase');
     Route::delete('editions/{edition}/force-phase', [EditionStateController::class, 'clearForce'])->name('editions.clear-phase');
+});
+
+// Site settings
+Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->group(function () {
+    Route::get('general', [SettingsController::class, 'editGeneral'])->name('general');
+    Route::put('general', [SettingsController::class, 'updateGeneral'])->middleware('can:settings.update')->name('general.update');
+    Route::get('seo', [SettingsController::class, 'editSeo'])->name('seo');
+    Route::put('seo', [SettingsController::class, 'updateSeo'])->middleware('can:settings.update')->name('seo.update');
+    Route::get('branding', [SettingsController::class, 'editBranding'])->name('branding');
+    Route::put('branding', [SettingsController::class, 'updateBranding'])->middleware('can:settings.update')->name('branding.update');
+});
+
+// CMS: pages, posts, FAQs, editor image uploads
+Route::middleware('can:cms.view')->group(function () {
+    Route::get('pages', [CmsPageController::class, 'index'])->name('pages.index');
+    Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+    Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+});
+
+Route::middleware('can:cms.create')->group(function () {
+    Route::get('pages/create', [CmsPageController::class, 'create'])->name('pages.create');
+    Route::post('pages', [CmsPageController::class, 'store'])->name('pages.store');
+    Route::get('posts/create', [PostController::class, 'create'])->name('posts.create');
+    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::get('faqs/create', [FaqController::class, 'create'])->name('faqs.create');
+    Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
+    Route::post('editor-images', [EditorImageController::class, 'store'])->middleware('throttle:30,1')->name('editor-images.store');
+});
+
+Route::middleware('can:cms.update')->group(function () {
+    Route::get('pages/{page}/edit', [CmsPageController::class, 'edit'])->name('pages.edit');
+    Route::put('pages/{page}', [CmsPageController::class, 'update'])->name('pages.update');
+    Route::get('posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
+    Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update');
+    Route::post('faqs/reorder', [FaqController::class, 'reorder'])->name('faqs.reorder');
+    Route::get('faqs/{faq}/edit', [FaqController::class, 'edit'])->name('faqs.edit');
+    Route::put('faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
+});
+
+Route::middleware('can:cms.delete')->group(function () {
+    Route::delete('pages/{page}', [CmsPageController::class, 'destroy'])->name('pages.destroy');
+    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+    Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
 });
 
 // Categories and prizes of an edition. Scoped bindings: a category/prize of another edition is a 404.

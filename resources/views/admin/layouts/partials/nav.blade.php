@@ -18,4 +18,16 @@
     @endcan
 @endif
 
+@can('cms.view')
+    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">Content</p>
+    <a href="{{ route('admin.pages.index') }}" class="{{ $item('admin.pages.*') }}">Pages</a>
+    <a href="{{ route('admin.posts.index') }}" class="{{ $item('admin.posts.*') }}">News</a>
+    <a href="{{ route('admin.faqs.index') }}" class="{{ $item('admin.faqs.*') }}">FAQ</a>
+@endcan
+
+@can('settings.view')
+    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">System</p>
+    <a href="{{ route('admin.settings.general') }}" class="{{ $item('admin.settings.*') }}">Settings</a>
+@endcan
+
 {{-- Later phases add their menu items here. --}}

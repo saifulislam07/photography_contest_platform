@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\CmsNavigation;
+use App\Services\UiTranslations;
+use App\Settings\BrandingSettings;
+use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,8 +41,11 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'app' => [
-                'name' => config('app.name'),
+            'app' => fn () => [
+                'name' => app(GeneralSettings::class)->site_name,
+                'tagline' => app(GeneralSettings::class)->tagline,
+                'logoUrl' => app(BrandingSettings::class)->logoUrl(),
+                'socialLinks' => app(GeneralSettings::class)->socialLinks(),
             ],
             'auth' => [
                 'user' => fn () => $request->user()?->only('id', 'name', 'email', 'country'),
@@ -54,6 +61,12 @@ class HandleInertiaRequests extends Middleware
             ],
             // Active edition, its phase and the next phase change (ISO UTC + the edition timezone).
             'edition' => fn () => current_edition()?->toArray(),
+            // Resolved after the controller ran, so seo()->title(...) calls are included.
+            'seo' => fn () => seo()->resolve()->toArray(),
+            'locale' => fn () => app()->getLocale(),
+            'locales' => fn () => config('contest.locales'),
+            'translations' => fn () => app(UiTranslations::class)->for(app()->getLocale()),
+            'footerPages' => fn () => app(CmsNavigation::class)->footerPages(),
         ];
     }
 }

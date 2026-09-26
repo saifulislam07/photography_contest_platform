@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import AuthCard from '@/Components/AuthCard.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -26,24 +26,22 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Reset password" />
-
     <AuthCard title="Choose a new password">
         <form class="space-y-4" novalidate @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
+                <InputLabel for="email" :value="$t('Email')" />
                 <TextInput id="email" v-model="form.email" type="email" autocomplete="username" required />
                 <InputError :message="form.errors.email" />
             </div>
 
             <div>
-                <InputLabel for="password" value="New password" />
+                <InputLabel for="password" :value="$t('New password')" />
                 <TextInput id="password" v-model="form.password" type="password" autocomplete="new-password" autofocus required />
                 <InputError :message="form.errors.password" />
             </div>
 
             <div>
-                <InputLabel for="password_confirmation" value="Confirm new password" />
+                <InputLabel for="password_confirmation" :value="$t('Confirm new password')" />
                 <TextInput
                     id="password_confirmation"
                     v-model="form.password_confirmation"
@@ -53,7 +51,7 @@ function submit() {
                 />
             </div>
 
-            <PrimaryButton :disabled="form.processing">Reset password</PrimaryButton>
+            <PrimaryButton :disabled="form.processing">{{ $t('Reset password') }}</PrimaryButton>
         </form>
     </AuthCard>
 </template>

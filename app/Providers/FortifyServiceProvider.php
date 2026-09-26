@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 
@@ -39,32 +40,44 @@ class FortifyServiceProvider extends ServiceProvider
 
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('Auth/Login', [
+        Fortify::loginView(fn (Request $request) => $this->render('Log in', 'Auth/Login', [
             'status' => $request->session()->get('status'),
             'canResetPassword' => true,
             'turnstileRequired' => app(LoginFailureTracker::class)->requiresChallenge($request->ip()),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('Auth/Register', [
+        Fortify::registerView(fn () => $this->render('Create your account', 'Auth/Register', [
             'countries' => config('countries'),
         ]));
 
-        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('Auth/ForgotPassword', [
+        Fortify::requestPasswordResetLinkView(fn (Request $request) => $this->render('Forgot your password?', 'Auth/ForgotPassword', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Auth/ResetPassword', [
+        Fortify::resetPasswordView(fn (Request $request) => $this->render('Choose a new password', 'Auth/ResetPassword', [
             'email' => $request->input('email'),
             'token' => $request->route('token'),
         ]));
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('Auth/VerifyEmail', [
+        Fortify::verifyEmailView(fn (Request $request) => $this->render('Verify your email', 'Auth/VerifyEmail', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('Auth/ConfirmPassword'));
+        Fortify::confirmPasswordView(fn () => $this->render('Confirm your password', 'Auth/ConfirmPassword'));
 
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('Auth/TwoFactorChallenge'));
+        Fortify::twoFactorChallengeView(fn () => $this->render('Two-factor authentication', 'Auth/TwoFactorChallenge'));
+    }
+
+    /**
+     * Auth pages carry a title and are never indexed.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    private function render(string $title, string $component, array $props = []): Response
+    {
+        seo()->title(__($title))->noindex();
+
+        return Inertia::render($component, $props);
     }
 
     private function configureRateLimiting(): void

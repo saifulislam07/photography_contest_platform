@@ -81,10 +81,17 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: rich text is a plain HTML textarea until Phase 5 adds the self-hosted editor.
 
 ## Phase 5 — CMS, site settings and SEO
-- [ ] Localisation setup, settings classes + admin forms
-- [ ] Page, Post, Faq models + admin CRUD with self-hosted editor
-- [ ] SEO component + SeoData DTO, sitemap, robots.txt
-- [ ] AC: settings, publishing, sitemap, robots tests; all checks pass
+- [x] 1. Localisation: enabled locales in `config/contest.php`, `SetLocale` middleware (?lang, session, Accept-Language), `lang/{locale}.json` shared to Vue as `$t()`, DB content via spatie/translatable, `<LocaleSwitcher>` hidden while one locale; existing Vue strings wrapped in `$t()`
+- [x] 2. Settings (spatie/laravel-settings): `GeneralSettings`, `SeoSettings`, `BrandingSettings` (colours → CSS variables) with admin forms and uploads (no SVG)
+- [x] 3. `Page` (translatable title/body/meta, template, OG image, published, footer, order) served at `/{slug}` via route fallback; seeded About, Rules, Fees & Deadlines, Terms, Privacy, Refund Policy, Contact
+- [x] 4. `Post` (draft / scheduled / published, cover, author, meta) and `Faq` (question, answer, group, order)
+- [x] 5. Admin CRUD for pages, posts, FAQs (drag-sort) with self-hosted Trix editor (npm) and image upload into medialibrary; HTML sanitized on save
+- [x] 6. SEO: `SeoData` DTO + `seo()` manager on every Inertia response, `<Seo>` Vue component, server-rendered head tags in the Blade root — trade-off and recommendation in `docs/seo.md`
+- [x] 7. `sitemap:generate` daily at 03:00; dynamic `/robots.txt` blocking everything outside production
+- [x] AC: tests — settings save/load, page publishing visibility (incl. staff preview), sitemap has published items only, robots blocks non-production (226 tests)
+- [x] AC: all checks pass
+- Note: the settings cache stays off (serialized objects vs Laravel 13 cache hardening).
+- Note: `TrimStrings` skips `title_suffix` so its leading separator space survives.
 
 ## Phase 6 — Public website
 - [ ] Phase-aware home sections via config map, all public pages

@@ -62,7 +62,7 @@ function onKeydown(event) {
             :aria-expanded="open"
             @click="toggle"
         >
-            <span :class="selectedName ? 'text-ink' : 'text-muted'">{{ selectedName || 'Select your country' }}</span>
+            <span :class="selectedName ? 'text-ink' : 'text-muted'">{{ selectedName || $t('Select your country') }}</span>
             <span aria-hidden="true" class="text-muted">&#9662;</span>
         </button>
 
@@ -71,8 +71,8 @@ function onKeydown(event) {
                 ref="search"
                 v-model="query"
                 type="text"
-                placeholder="Search countries..."
-                aria-label="Search countries"
+                :placeholder="$t('Search countries...')"
+                :aria-label="$t('Search countries')"
                 class="w-full border-b border-line px-3 py-2 text-sm focus:outline-none"
                 @keydown="onKeydown"
                 @input="active = 0"
@@ -90,7 +90,7 @@ function onKeydown(event) {
                 >
                     {{ option.name }}
                 </li>
-                <li v-if="!options.length" class="px-3 py-2 text-muted">No matches</li>
+                <li v-if="!options.length" class="px-3 py-2 text-muted">{{ $t('No matches') }}</li>
             </ul>
         </div>
     </div>

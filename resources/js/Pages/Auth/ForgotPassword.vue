@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AuthCard from '@/Components/AuthCard.vue';
 import InputError from '@/Components/InputError.vue';
@@ -22,14 +22,12 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Forgot password" />
-
     <AuthCard title="Forgot your password?" subtitle="Enter your email and we'll send you a reset link.">
         <StatusMessage :message="status" />
 
         <form class="space-y-4" novalidate @submit.prevent="submit">
             <div>
-                <InputLabel for="email" value="Email" />
+                <InputLabel for="email" :value="$t('Email')" />
                 <TextInput id="email" v-model="form.email" type="email" autocomplete="username" autofocus required />
                 <InputError :message="form.errors.email" />
             </div>
@@ -39,11 +37,11 @@ function submit() {
                 <InputError :message="form.errors['cf-turnstile-response']" />
             </div>
 
-            <PrimaryButton :disabled="form.processing">Email reset link</PrimaryButton>
+            <PrimaryButton :disabled="form.processing">{{ $t('Email reset link') }}</PrimaryButton>
         </form>
 
         <p class="mt-6 text-center text-sm">
-            <Link :href="route('login')" class="text-muted underline hover:text-ink">Back to log in</Link>
+            <Link :href="route('login')" class="text-muted underline hover:text-ink">{{ $t('Back to log in') }}</Link>
         </p>
     </AuthCard>
 </template>

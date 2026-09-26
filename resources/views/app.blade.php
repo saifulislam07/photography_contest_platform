@@ -1,9 +1,15 @@
+@php($branding = app(\App\Settings\BrandingSettings::class))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title inertia>{{ config('app.name') }}</title>
+        @include('partials.seo-head')
+        @if ($favicon = $branding->faviconUrl())
+            <link rel="icon" href="{{ $favicon }}">
+        @endif
+        {{-- Brand colours from the admin override the Tailwind theme tokens. --}}
+        <style>:root{@foreach ($branding->cssVariables() as $var => $value){{ $var }}:{{ $value }};@endforeach}</style>
         @routes
         @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead

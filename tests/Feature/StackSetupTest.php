@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Jobs\QueueHealthCheck;
 use App\Models\User;
+use App\Settings\GeneralSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -13,7 +14,7 @@ it('renders the Vue home page through Inertia', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Public/Home')
-            ->where('app.name', config('app.name'))
+            ->where('app.name', app(GeneralSettings::class)->site_name)
         );
 });
 
