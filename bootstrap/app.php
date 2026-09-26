@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminArea;
+use App\Http\Middleware\EnsureJudgeArea;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireTwoFactor;
+use App\Http\Middleware\VerifyTurnstile;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,10 +18,29 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::middleware('web')
+            Route::middleware(['web', 'auth', 'verified', 'admin.area', 'two-factor.required'])
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
+
+            Route::middleware(['web', 'auth', 'verified', 'judge.area', 'two-factor.required'])
+                ->prefix('judge')
+                ->name('judge.')
+                ->group(base_path('routes/judge.php'));
+
+            // Fortify registers its own routes; add bot protection and throttling to them.
+            $fortifyExtras = [
+                'register.store' => ['throttle:register', 'turnstile'],
+                'login.store' => ['turnstile:after-failures'],
+                'password.email' => ['throttle:password-email', 'turnstile'],
+            ];
+
+            $routes = Route::getRoutes();
+            $routes->refreshNameLookups();
+
+            foreach ($fortifyExtras as $name => $middleware) {
+                $routes->getByName($name)?->middleware($middleware);
+            }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -25,6 +48,15 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->alias([
+            'admin.area' => EnsureAdminArea::class,
+            'judge.area' => EnsureJudgeArea::class,
+            'two-factor.required' => RequireTwoFactor::class,
+            'turnstile' => VerifyTurnstile::class,
+        ]);
+
+        $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -37,13 +37,21 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: CI workflow file is valid (YAML lint; first run on GitHub Actions)
 
 ## Phase 2 — Authentication, roles and permissions
-- [ ] Fortify + Inertia auth pages, registration with country + terms
-- [ ] Google login (Socialite) + social_accounts
-- [ ] Turnstile rule
-- [ ] Roles/permissions seeder, `admin.area` / `judge.area`, Gate::before super-admin
-- [ ] Mandatory 2FA for staff & judges, rate limits, auth activity log
-- [ ] `app:create-super-admin`, Horizon gate wired
-- [ ] AC: feature tests, photographer 403 on /admin & /judge, all checks pass
+- [x] 1. Fortify (headless) + Inertia pages: register, login, logout, email verification, forgot/reset, confirm password, 2FA challenge
+- [x] 2. Registration: name, email, password, country (searchable select, `config/countries.php`, 249 ISO codes), terms checkbox (`terms_accepted_at`)
+- [x] 3. Google login (Socialite) → `social_accounts`; links only when both Google and local email are verified; 2FA users still get the challenge
+- [x] 4. Turnstile rule + `turnstile` middleware on register, forgot password, and login after 3 failed attempts per IP; skipped when `TURNSTILE_ENABLED=false`
+- [x] 5. Roles + permission matrix (`config/roles.php`, 47 permissions) seeded by `RolesAndPermissionsSeeder`; new users get `photographer`
+- [x] 6. `admin.area` (staff roles), `judge.area` (judge + super-admin), `Gate::before` super-admin bypass
+- [x] 7. Mandatory 2FA for staff and judges (`two-factor.required` → `/user/two-factor-setup`)
+- [x] 8. Rate limits on login, 2FA, registration, forgot password; login/logout/failed/2FA/verify/reset events in the `auth` activity log
+- [x] 9. `php artisan app:create-super-admin`
+- [x] 10. Horizon gate → super-admin
+- [x] AC: feature tests — registration, verification, login, Google linking (mocked), role access to /admin and /judge, 2FA enforcement (63 tests)
+- [x] AC: a photographer gets 403 on /admin and /judge
+- [x] AC: test, lint, analyse pass
+- Note: Google sign-ups have no terms acceptance yet — the Phase 7 `terms.accepted` middleware must catch them.
+- Note: sponsor-viewer is not a staff role, so it has no /admin access; Phase 19 decides where its dashboard lives.
 
 ## Phase 3 — Editions and phase engine
 - [ ] EditionPhase enum, Edition, EditionPhaseWindow, CurrentEdition service + shared props

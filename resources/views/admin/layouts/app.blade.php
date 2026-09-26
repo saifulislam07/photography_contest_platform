@@ -21,7 +21,14 @@
         <div class="flex min-w-0 flex-1 flex-col">
             <header class="flex items-center justify-between border-b border-line bg-white px-6 py-4">
                 <h1 class="text-lg font-semibold">@yield('title', 'Dashboard')</h1>
-                @yield('header-actions')
+                <div class="flex items-center gap-4 text-sm">
+                    @yield('header-actions')
+                    <span class="text-gray-500">{{ auth()->user()?->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="text-gray-600 hover:text-accent">Log out</button>
+                    </form>
+                </div>
             </header>
 
             <main class="flex-1 p-6">

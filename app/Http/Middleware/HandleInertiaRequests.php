@@ -40,6 +40,18 @@ class HandleInertiaRequests extends Middleware
             'app' => [
                 'name' => config('app.name'),
             ],
+            'auth' => [
+                'user' => fn () => $request->user()?->only('id', 'name', 'email', 'country'),
+                'isStaff' => fn () => (bool) $request->user()?->isStaff(),
+                'isJudge' => fn () => (bool) $request->user()?->isJudge(),
+            ],
+            'turnstile' => [
+                'enabled' => (bool) config('services.turnstile.enabled'),
+                'siteKey' => config('services.turnstile.site_key'),
+            ],
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+            ],
             // Phase 3 adds the current edition and phase here.
         ];
     }

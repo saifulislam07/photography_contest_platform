@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Listeners\AuthActivitySubscriber;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +34,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Admin panel views live in resources/views/admin and are addressed as admin::view.
         View::addNamespace('admin', resource_path('views/admin'));
+
+        // Super-admins pass every gate and policy check.
+        Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
+
+        Password::defaults(fn () => $this->app->isProduction()
+            ? Password::min(10)->letters()->numbers()->uncompromised()
+            : Password::min(8));
+
+        Event::subscribe(AuthActivitySubscriber::class);
     }
 }

@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\Role;
 use App\Jobs\QueueHealthCheck;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -16,7 +18,9 @@ it('renders the Vue home page through Inertia', function () {
 });
 
 it('renders the admin dashboard from the admin:: namespace', function () {
-    $this->get(route('admin.dashboard'))
+    $admin = User::factory()->withRole(Role::SuperAdmin)->withTwoFactor()->create();
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))
         ->assertOk()
         ->assertViewIs('admin::dashboard.index')
         ->assertSee('Dashboard');

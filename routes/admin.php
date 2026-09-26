@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 /*
 | Admin routes — loaded from bootstrap/app.php with the `web` middleware,
 | the `/admin` prefix and the `admin.` name prefix.
-| Phase 2 adds the `auth` and `admin.area` middleware to this group.
+| Middleware: web, auth, verified, admin.area, two-factor.required.
 */
 
 Route::get('/', DashboardController::class)->name('dashboard');

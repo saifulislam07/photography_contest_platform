@@ -11,6 +11,25 @@ import { Link } from '@inertiajs/vue3';
                         {{ $page.props.app.name }}
                     </Link>
                     <!-- Phase 6: main nav + phase-aware CTA -->
+                    <nav class="flex items-center gap-4 text-sm">
+                        <template v-if="$page.props.auth.user">
+                            <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hover:text-accent">Admin</a>
+                            <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hover:text-accent">
+                                Judging
+                            </Link>
+                            <span class="hidden text-muted sm:inline">{{ $page.props.auth.user.name }}</span>
+                            <Link :href="route('logout')" method="post" as="button" class="hover:text-accent">Log out</Link>
+                        </template>
+                        <template v-else>
+                            <Link :href="route('login')" class="hover:text-accent">Log in</Link>
+                            <Link
+                                :href="route('register')"
+                                class="rounded-md bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-dark"
+                            >
+                                Register
+                            </Link>
+                        </template>
+                    </nav>
                 </div>
             </slot>
         </header>

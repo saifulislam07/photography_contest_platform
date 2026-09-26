@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Horizon\Horizon;
 use Laravel\Horizon\HorizonApplicationServiceProvider;
@@ -27,8 +28,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      */
     protected function gate(): void
     {
-        // Placeholder: nobody gets in outside local until Phase 2 wires this to
-        // the `super-admin` role (Horizon itself always allows the local env).
-        Gate::define('viewHorizon', fn ($user = null): bool => false);
+        // Only super-admins (Horizon itself always allows the local environment).
+        Gate::define('viewHorizon', fn (?User $user = null): bool => $user?->isSuperAdmin() ?? false);
     }
 }

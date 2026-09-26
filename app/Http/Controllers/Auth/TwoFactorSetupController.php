@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The page staff and judges are sent to until two-factor authentication is
+ * confirmed. The enable/confirm actions themselves are Fortify's endpoints.
+ */
+class TwoFactorSetupController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $enabled = $user->two_factor_secret !== null;
+        $confirmed = $user->hasConfirmedTwoFactor();
+
+        return Inertia::render('Auth/TwoFactorSetup', [
+            'required' => $user->requiresTwoFactor(),
+            'enabled' => $enabled,
+            'confirmed' => $confirmed,
+            'qrCodeSvg' => $enabled && ! $confirmed ? $user->twoFactorQrCodeSvg() : null,
+            'setupKey' => $enabled && ! $confirmed ? decrypt($user->two_factor_secret) : null,
+            'recoveryCodes' => $confirmed && $request->session()->get('status') === 'two-factor-authentication-confirmed'
+                ? $user->recoveryCodes()
+                : null,
+            'continueUrl' => $request->session()->get('url.intended', route('home')),
+        ]);
+    }
+}
