@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CmsPageController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
 use App\Http\Controllers\Admin\EditorImageController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -87,6 +89,24 @@ Route::middleware('can:cms.delete')->group(function () {
     Route::delete('pages/{page}', [CmsPageController::class, 'destroy'])->name('pages.destroy');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
+});
+
+// Contact form inbox
+Route::middleware('can:cms.view')->group(function () {
+    Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+    Route::get('contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact-messages.show');
+    Route::post('contact-messages/{contactMessage}/handled', [ContactMessageController::class, 'toggleHandled'])->middleware('can:cms.update')->name('contact-messages.handled');
+});
+
+// Public jury profiles of an edition (judging.* permissions).
+Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(function () {
+    Route::get('jury', [JuryMemberController::class, 'index'])->middleware('can:judging.view')->name('jury.index');
+    Route::get('jury/create', [JuryMemberController::class, 'create'])->middleware('can:judging.manage')->name('jury.create');
+    Route::post('jury', [JuryMemberController::class, 'store'])->middleware('can:judging.manage')->name('jury.store');
+    Route::post('jury/reorder', [JuryMemberController::class, 'reorder'])->middleware('can:judging.manage')->name('jury.reorder');
+    Route::get('jury/{juryMember}/edit', [JuryMemberController::class, 'edit'])->middleware('can:judging.manage')->name('jury.edit');
+    Route::put('jury/{juryMember}', [JuryMemberController::class, 'update'])->middleware('can:judging.manage')->name('jury.update');
+    Route::delete('jury/{juryMember}', [JuryMemberController::class, 'destroy'])->middleware('can:judging.manage')->name('jury.destroy');
 });
 
 // Categories and prizes of an edition. Scoped bindings: a category/prize of another edition is a 404.

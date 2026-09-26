@@ -26,6 +26,7 @@ class GenerateSitemap extends Command
         'jury' => 0.7,
         'fees' => 0.8,
         'faq' => 0.6,
+        'contact' => 0.4,
         'blog.index' => 0.6,
         'winners.index' => 0.8,
         'sponsors' => 0.5,
@@ -41,7 +42,10 @@ class GenerateSitemap extends Command
             }
         }
 
-        Page::query()->published()->orderBy('id')->each(
+        // A route may own a page's slug (e.g. /contact, /fees-and-deadlines use the page as their intro).
+        $routeOwned = ['contact', 'fees-and-deadlines'];
+
+        Page::query()->published()->whereNotIn('slug', $routeOwned)->orderBy('id')->each(
             fn (Page $page) => $sitemap->add(Url::create($page->url())->setLastModificationDate($page->updated_at ?? now())->setPriority(0.5))
         );
 
@@ -51,11 +55,8 @@ class GenerateSitemap extends Command
             )
         );
 
-        // Phase 6 registers the category detail route.
-        if (Route::has('categories.show')) {
-            foreach ($categories->categories() as $category) {
-                $sitemap->add(Url::create(route('categories.show', $category->slug))->setPriority(0.7));
-            }
+        foreach ($categories->categories() as $category) {
+            $sitemap->add(Url::create(route('categories.show', $category->slug))->setPriority(0.7));
         }
 
         $path = $this->option('path') ?: public_path('sitemap.xml');

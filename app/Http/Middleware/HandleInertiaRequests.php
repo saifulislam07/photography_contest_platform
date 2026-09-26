@@ -67,6 +67,8 @@ class HandleInertiaRequests extends Middleware
             'locales' => fn () => config('contest.locales'),
             'translations' => fn () => app(UiTranslations::class)->for(app()->getLocale()),
             'footerPages' => fn () => app(CmsNavigation::class)->footerPages(),
+            // SPONSORS SLOT: Phase 19 fills this (per placement); <SponsorStrip> renders nothing while empty.
+            'sponsors' => fn () => [],
         ];
     }
 }

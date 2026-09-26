@@ -108,6 +108,14 @@ class Edition extends Model
     }
 
     /**
+     * @return HasMany<JuryMember, $this>
+     */
+    public function juryMembers(): HasMany
+    {
+        return $this->hasMany(JuryMember::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function forcedBy(): BelongsTo

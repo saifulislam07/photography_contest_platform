@@ -16,6 +16,9 @@
         <a href="{{ route('admin.editions.categories.index', $current->id) }}" class="{{ $item('admin.editions.categories.*') }}">Categories</a>
         <a href="{{ route('admin.editions.prizes.index', $current->id) }}" class="{{ $item('admin.editions.prizes.*') }}">Prizes</a>
     @endcan
+    @can('judging.view')
+        <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $item('admin.editions.jury.*') }}">Jury</a>
+    @endcan
 @endif
 
 @can('cms.view')
@@ -23,6 +26,7 @@
     <a href="{{ route('admin.pages.index') }}" class="{{ $item('admin.pages.*') }}">Pages</a>
     <a href="{{ route('admin.posts.index') }}" class="{{ $item('admin.posts.*') }}">News</a>
     <a href="{{ route('admin.faqs.index') }}" class="{{ $item('admin.faqs.*') }}">FAQ</a>
+    <a href="{{ route('admin.contact-messages.index') }}" class="{{ $item('admin.contact-messages.*') }}">Contact inbox</a>
 @endcan
 
 @can('settings.view')
