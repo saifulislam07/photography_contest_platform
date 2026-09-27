@@ -18,7 +18,7 @@ it('seeds a fresh install (migrate:fresh --seed), also with a stale permission c
     $this->seed(DatabaseSeeder::class);
 
     expect(Role::findByName('super-admin')->permissions()->count())->toBeGreaterThan(10)
-        ->and(User::where('email', 'test@example.com')->first()?->hasRole('photographer'))->toBeTrue()
+        ->and(User::where('email', 'admin@gmail.com')->first()?->isSuperAdmin())->toBeTrue()
         ->and(Page::count())->toBeGreaterThan(0);
 
     // Running it again is safe for roles and pages.

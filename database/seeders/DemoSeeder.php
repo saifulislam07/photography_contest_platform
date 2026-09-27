@@ -138,6 +138,8 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Accounts and photographers…');
         $this->staff();
+        // Your own logins from credentials.txt, next to the demo accounts.
+        $this->call(LocalAccountsSeeder::class);
         $this->photographers($this->photographerCount);
 
         $this->command->info('Entries and carts (demo photos into the uploads disk)…');

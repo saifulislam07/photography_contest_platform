@@ -26,3 +26,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /public/sitemap.xml
+
+# Local login accounts (see credentials.example.txt)
+/credentials.txt
