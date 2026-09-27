@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\Account\CartController;
 use App\Http\Controllers\Account\ComingSoonController;
 use App\Http\Controllers\Account\DashboardController;
+use App\Http\Controllers\Account\EntryController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
-use App\Http\Controllers\Account\UploadPlaygroundController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
@@ -60,10 +61,20 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
         Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
-        // LOCAL ONLY: manual test bench for <PhotoUploader> until the entry builder (Phase 9).
-        if (app()->environment('local')) {
-            Route::get('uploads/test', UploadPlaygroundController::class)->name('uploads.playground');
-        }
+
+        // Entry builder and My Entries
+        Route::get('entries', [EntryController::class, 'index'])->name('entries.index');
+        Route::get('entries/new', [EntryController::class, 'create'])->name('entries.create');
+        Route::post('entries', [EntryController::class, 'store'])->middleware('throttle:30,1')->name('entries.store');
+        Route::get('entries/{entry}/edit', [EntryController::class, 'edit'])->name('entries.edit');
+        Route::put('entries/{entry}', [EntryController::class, 'update'])->middleware('throttle:60,1')->name('entries.update');
+        Route::delete('entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
+        Route::get('entries/uploads/{category}', [EntryController::class, 'available'])->name('entries.available');
+
+        // Cart (pricing: Phase 10, checkout: Phase 11)
+        Route::get('cart', [CartController::class, 'show'])->name('cart');
+        Route::post('cart/{entry}', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.add');
+        Route::delete('cart/{entry}', [CartController::class, 'destroy'])->name('cart.remove');
 
         // Later phases replace these placeholders with real pages.
         Route::get('{section}', ComingSoonController::class)

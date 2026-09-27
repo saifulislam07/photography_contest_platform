@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -67,6 +68,16 @@ class Upload extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * The entry image using this upload, if any (an upload is used once).
+     *
+     * @return HasOne<EntryImage, $this>
+     */
+    public function entryImage(): HasOne
+    {
+        return $this->hasOne(EntryImage::class);
     }
 
     /**

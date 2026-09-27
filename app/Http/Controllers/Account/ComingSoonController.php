@@ -13,8 +13,6 @@ class ComingSoonController extends Controller
 {
     /** section => [title, phase that builds it] */
     public const SECTIONS = [
-        'entries' => ['My Entries', 9],
-        'cart' => ['Cart', 9],
         'payments' => ['Payments', 11],
         'results' => ['Results', 18],
         'certificates' => ['Certificates', 18],

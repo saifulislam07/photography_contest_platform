@@ -154,8 +154,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] Screenshots reviewed at 360 / 768 / 1440; all checks pass
 
 ## Phase 9 — Entry builder and cart
-- [ ] Entry, EntryImage, rules Action, Cart/CartItem, CartSummary, stepper UI, My Entries, Cart page
-- [ ] AC: rule tests, cart state tests, code uniqueness, series reorder
+- [x] Entry, EntryImage, rules Action, Cart/CartItem, CartSummary, stepper UI, My Entries, Cart page
+- [x] AC: rule tests, cart state tests, code uniqueness, series reorder
 
 ## Phase 10 — Pricing and coupons
 - [ ] Money VO, FeeTier, PriceCalculator, Coupon + reservations, admin, cart breakdown

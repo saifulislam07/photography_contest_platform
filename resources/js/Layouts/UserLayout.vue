@@ -14,8 +14,8 @@ onBeforeUnmount(stopListening);
 // icon: SVG path (24x24, stroke)
 const items = [
     { label: 'Dashboard', route: 'account.dashboard', icon: 'M3 12l9-8 9 8M5 10v10h14V10', primary: true },
-    { label: 'My Entries', route: 'account.section', params: 'entries', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5', primary: true },
-    { label: 'Cart', route: 'account.section', params: 'cart', icon: 'M3 4h2l2 12h11l2-8H6M9 20h.01M17 20h.01', primary: true },
+    { label: 'My Entries', route: 'account.entries.index', match: 'account.entries.*', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5', primary: true },
+    { label: 'Cart', route: 'account.cart', icon: 'M3 4h2l2 12h11l2-8H6M9 20h.01M17 20h.01', primary: true },
     { label: 'Payments', route: 'account.section', params: 'payments', icon: 'M3 7h18v10H3zM3 11h18' },
     { label: 'Results', route: 'account.section', params: 'results', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z' },
     { label: 'Certificates', route: 'account.section', params: 'certificates', icon: 'M6 3h12v18l-6-4-6 4z' },
@@ -30,6 +30,10 @@ const statusMessages = {
     'notifications-updated': 'Your email preferences were saved.',
     'two-factor-authentication-disabled': 'Two-factor authentication is now off.',
     'verification-link-sent': 'A new verification link has been sent to your email address.',
+    'entry-saved': 'Your entry was saved.',
+    'entry-deleted': 'The draft was deleted.',
+    'entry-added-to-cart': 'The entry is in your cart.',
+    'entry-removed-from-cart': 'The entry was moved back to your drafts.',
 };
 const flash = computed(() => {
     const status = page.props.flash.status;
@@ -37,7 +41,7 @@ const flash = computed(() => {
 });
 
 const href = (item) => (item.params ? route(item.route, item.params) : route(item.route));
-const isActive = (item) => (item.params ? route().current(item.route, item.params) : route().current(item.route));
+const isActive = (item) => (item.params ? route().current(item.route, item.params) : route().current(item.match ?? item.route));
 const primary = items.filter((item) => item.primary);
 const secondary = items.filter((item) => !item.primary);
 const moreActive = computed(() => secondary.some(isActive));

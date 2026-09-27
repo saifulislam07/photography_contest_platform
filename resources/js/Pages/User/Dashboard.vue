@@ -17,11 +17,11 @@ const page = usePage();
 const edition = computed(() => page.props.edition);
 const resend = useForm({});
 
-// Dashboard call-to-action per phase (entries become real in Phase 9).
+// Dashboard call-to-action per phase.
 const cta = computed(() => {
     const phase = edition.value?.phase ?? 'draft';
-    if (['early_bird', 'regular', 'late'].includes(phase)) return { label: 'Create an entry', href: route('account.section', 'entries') };
-    if (['closed', 'judging'].includes(phase)) return { label: 'View my entries', href: route('account.section', 'entries') };
+    if (['early_bird', 'regular', 'late'].includes(phase)) return { label: 'Create an entry', href: route('account.entries.create') };
+    if (['closed', 'judging'].includes(phase)) return { label: 'View my entries', href: route('account.entries.index') };
     if (['results', 'archived'].includes(phase)) return { label: 'See my results', href: route('account.section', 'results') };
     return { label: 'Complete your profile', href: route('account.profile') };
 });
@@ -61,10 +61,15 @@ const stats = computed(() => [
             </section>
 
             <section class="grid grid-cols-3 gap-3 sm:gap-4" :aria-label="$t('My entries')">
-                <div v-for="stat in stats" :key="stat.key" class="rounded-xl border border-line bg-white p-3 sm:p-5">
+                <Link
+                    v-for="stat in stats"
+                    :key="stat.key"
+                    :href="stat.key === 'unpaid' ? route('account.cart') : route('account.entries.index')"
+                    class="rounded-xl border border-line bg-white p-3 transition hover:border-ink sm:p-5"
+                >
                     <p class="text-xs text-muted sm:text-sm">{{ $t(stat.label) }}</p>
                     <p class="mt-1 font-serif text-3xl font-bold">{{ entryCounts[stat.key] }}</p>
-                </div>
+                </Link>
             </section>
 
             <div class="grid gap-6 lg:grid-cols-2">

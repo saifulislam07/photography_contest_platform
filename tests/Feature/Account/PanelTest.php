@@ -48,7 +48,7 @@ it('shows coming-soon pages for sections built later', function (string $section
         ->get(route('account.section', $section))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('User/ComingSoon')->where('section', $section));
-})->with(['entries', 'cart', 'payments', 'results', 'certificates']);
+})->with(['payments', 'results', 'certificates']);
 
 it('marks panel pages noindex', function () {
     app()->detectEnvironment(fn () => 'production');

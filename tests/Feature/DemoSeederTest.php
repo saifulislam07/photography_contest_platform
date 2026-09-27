@@ -1,16 +1,25 @@
 <?php
 
+use App\Enums\EntryStatus;
+use App\Enums\UploadStatus;
+use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Edition;
+use App\Models\Entry;
+use App\Models\EntryImage;
 use App\Models\JuryMember;
 use App\Models\Post;
+use App\Models\Upload;
 use App\Models\User;
+use App\Services\Uploads\UploadFiles;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 it('seeds a complete, browsable demo site', function () {
     Storage::fake('public');
+    Storage::fake('s3_private');
+    Storage::fake('s3_public');
 
     // Never hit the network: every "download" returns a small JPEG.
     ob_start();
@@ -24,6 +33,7 @@ it('seeds a complete, browsable demo site', function () {
         $seeder->subscriberCount = 10;
         $seeder->notifyCount = 5;
         $seeder->messageCount = 3;
+        $seeder->entrantCount = 3;
         $seeder->imageCacheDir = storage_path('framework/testing/demo-images');
 
         return $seeder;
@@ -37,6 +47,16 @@ it('seeds a complete, browsable demo site', function () {
         ->and(JuryMember::count())->toBeGreaterThan(0)
         ->and(Post::count())->toBeGreaterThan(5)
         ->and(User::where('email', DemoSeeder::ADMIN_EMAIL)->first()?->isSuperAdmin())->toBeTrue();
+
+    // Entries with processed images (derivatives on the uploads disks) and open carts.
+    $demo = User::where('email', DemoSeeder::PHOTOGRAPHER_EMAIL)->firstOrFail();
+    $series = Entry::where('user_id', $demo->id)->where('type', 'series')->where('status', EntryStatus::InCart)->firstOrFail();
+
+    expect(Entry::where('user_id', $demo->id)->count())->toBe(4)
+        ->and($series->images()->count())->toBe(5)
+        ->and(Cart::where('user_id', $demo->id)->sole()->items()->count())->toBe(2)
+        ->and(Upload::where('status', UploadStatus::Ready)->count())->toBe(EntryImage::count());
+    Storage::disk('s3_private')->assertExists(UploadFiles::derivativeKeys($series->images()->first()->upload_id)['thumb']);
 
     $this->get('/')->assertOk();
     $this->get('/categories')->assertOk();

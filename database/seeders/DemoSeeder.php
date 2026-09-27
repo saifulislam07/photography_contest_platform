@@ -6,11 +6,14 @@ use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
 use App\Enums\CategoryType;
 use App\Enums\ColorMode;
+use App\Enums\EntryStatus;
 use App\Enums\Role;
 use App\Enums\TermsType;
+use App\Enums\UploadStatus;
 use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Edition;
+use App\Models\Entry;
 use App\Models\Faq;
 use App\Models\JuryMember;
 use App\Models\NewsletterSubscriber;
@@ -20,8 +23,13 @@ use App\Models\Post;
 use App\Models\Prize;
 use App\Models\Profile;
 use App\Models\TermsVersion;
+use App\Models\Upload;
 use App\Models\User;
+use App\Services\Entries\CartService;
+use App\Services\Entries\EntryCodeGenerator;
+use App\Services\StorageHealth;
 use App\Services\TermsService;
+use App\Services\Uploads\UploadFiles;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use Carbon\CarbonImmutable;
@@ -96,6 +104,9 @@ class DemoSeeder extends Seeder
     /** Where downloaded photos are cached (default storage/app/demo-images). */
     public ?string $imageCacheDir = null;
 
+    /** Photographers (besides the demo photographer) who get demo entries. */
+    public int $entrantCount = 40;
+
     public function run(): void
     {
         if (app()->isProduction()) {
@@ -122,6 +133,9 @@ class DemoSeeder extends Seeder
         $this->command->info('Accounts and photographers…');
         $this->staff();
         $this->photographers($this->photographerCount);
+
+        $this->command->info('Entries and carts (demo photos into the uploads disk)…');
+        $this->entries($current);
 
         $this->command->info('Content…');
         $this->pages();
@@ -458,6 +472,124 @@ class DemoSeeder extends Seeder
         // Every demo user has accepted the current versions (so the panel is not gated).
         $terms = app(TermsService::class);
         User::query()->each(fn (User $user) => $terms->accept($user, $versions));
+    }
+
+    /**
+     * Demo entries for the current edition: processed uploads with real derivatives
+     * written to the uploads disks, so thumbnails work. Needs reachable storage —
+     * for a local demo set UPLOADS_DISK=local and UPLOADS_PUBLIC_DISK=public.
+     */
+    private function entries(Edition $edition): void
+    {
+        $disk = (string) config('uploads.disk');
+        $probe = app(StorageHealth::class)->probe($disk);
+
+        if (! $probe['ok']) {
+            $this->command->warn("  Skipped: the uploads disk \"{$disk}\" is not reachable ({$probe['message']}).");
+            $this->command->warn('  For a local demo set UPLOADS_DISK=local and UPLOADS_PUBLIC_DISK=public, then run the seeder again.');
+
+            return;
+        }
+
+        $categories = $edition->categories()->get()->keyBy(fn (Category $category): string => (string) $category->getTranslation('name', 'en'));
+        $photographer = User::query()->where('email', self::PHOTOGRAPHER_EMAIL)->firstOrFail();
+
+        // The demo photographer: one of each state, including a series.
+        $this->demoEntry($photographer, $categories['Street'], EntryStatus::InCart, 1, 'Crossing, 7 a.m.');
+        $this->demoEntry($photographer, $categories['Landscape'], EntryStatus::Draft, 1, 'Before the storm');
+        $this->demoEntry($photographer, $categories['Photo Story'], EntryStatus::InCart, 5, 'The last ferry');
+        $this->demoEntry($photographer, $categories['Documentary'], EntryStatus::Draft, 3, 'River people');
+
+        $entrants = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->whereNotNull('email_verified_at')
+            ->inRandomOrder()->limit($this->entrantCount)->get();
+        $faker = fake();
+
+        foreach ($entrants as $entrant) {
+            foreach ($categories->random(random_int(1, 3)) as $category) {
+                $series = $category->type === CategoryType::Series;
+                $this->demoEntry(
+                    $entrant,
+                    $category,
+                    $faker->randomElement([EntryStatus::Draft, EntryStatus::InCart, EntryStatus::InCart]),
+                    $series ? random_int((int) $category->series_min_images, (int) $category->series_max_images) : 1,
+                    ucfirst($faker->words(random_int(2, 4), true)),
+                );
+            }
+        }
+    }
+
+    private function demoEntry(User $user, Category $category, EntryStatus $status, int $images, string $title): void
+    {
+        $entry = new Entry(['title' => $title, 'ai_declaration' => 'none', 'editing_declaration_accepted' => $status !== EntryStatus::Draft]);
+        $entry->forceFill([
+            'edition_id' => $category->edition_id,
+            'user_id' => $user->id,
+            'category_id' => $category->id,
+            'type' => $category->type,
+            'code' => app(EntryCodeGenerator::class)->generate($category->edition()->firstOrFail()),
+            'status' => $status,
+            'statement' => $category->type === CategoryType::Series ? fake()->paragraph(3) : null,
+        ])->save();
+
+        for ($position = 1; $position <= $images; $position++) {
+            $entry->images()->create([
+                'upload_id' => $this->demoUpload($user, $category)->id,
+                'position' => $position,
+                'title' => $images > 1 ? ucfirst(fake()->words(3, true)) : $title,
+                'caption' => fake()->sentence(12),
+                'location' => fake()->city().', '.fake()->country(),
+                'taken_at' => fake()->dateTimeBetween('-2 years', '-1 week')->format('Y-m-d'),
+            ]);
+        }
+
+        if ($status === EntryStatus::InCart) {
+            app(CartService::class)->openOrCreate($user, $category->edition_id)->items()->create(['entry_id' => $entry->id]);
+        }
+    }
+
+    /**
+     * A "processed" upload: original and derivatives are real JPEGs made from the
+     * cached demo photos (picked from 60 variants, so photos repeat across entries).
+     */
+    private function demoUpload(User $user, Category $category): Upload
+    {
+        $source = $this->images->photo('entry-'.random_int(1, 60), 1600, 1067);
+        $image = imagecreatefromjpeg($source) ?: throw new RuntimeException("Unreadable demo image {$source}");
+        [$width, $height] = [imagesx($image), imagesy($image)];
+
+        $upload = new Upload([
+            'user_id' => $user->id,
+            'edition_id' => $category->edition_id,
+            'category_id' => $category->id,
+            'disk' => (string) config('uploads.disk'),
+            'path' => '',
+            'original_name' => 'IMG_'.random_int(1000, 9999).'.jpg',
+            'declared_mime' => 'image/jpeg',
+            'declared_size' => (int) filesize($source),
+        ]);
+        $upload->id = (string) Str::uuid();
+        $upload->path = Upload::originalKey((int) $category->edition()->value('year'), $user->id, $upload->id, 'jpg');
+        $upload->forceFill([
+            'status' => UploadStatus::Ready,
+            'width' => $width,
+            'height' => $height,
+            'sha256' => hash_file('sha256', $source),
+            'attached_at' => now(),
+            'meta' => ['real_mime' => 'image/jpeg', 'camera' => 'Demo camera', 'gps_present' => false],
+        ])->save();
+
+        Storage::disk($upload->disk)->put($upload->path, (string) file_get_contents($source));
+
+        $keys = UploadFiles::derivativeKeys($upload->id);
+        foreach (['thumb' => 400, 'preview' => 1600, 'public' => 1200] as $kind => $longEdge) {
+            $scaled = imagescale($image, $longEdge) ?: $image;
+            ob_start();
+            imagejpeg($scaled, null, 82);
+            Storage::disk(UploadFiles::diskFor($kind))->put($keys[$kind], (string) ob_get_clean());
+        }
+
+        return $upload;
     }
 
     private function audience(): void
