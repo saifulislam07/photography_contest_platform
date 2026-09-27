@@ -1,6 +1,6 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import AuthCard from '@/Components/AuthCard.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -13,6 +13,9 @@ const recoveryInput = ref(null);
 
 const form = useForm({ code: '', recovery_code: '' });
 
+// People sometimes paste the setup key (letters) instead of the 6-digit code.
+const looksLikeKey = computed(() => /[a-z]/i.test(form.code) && form.code.replace(/\s/g, '').length >= 12);
+
 async function toggle() {
     useRecovery.value = !useRecovery.value;
     form.clearErrors();
@@ -22,6 +25,8 @@ async function toggle() {
 }
 
 function submit() {
+    if (!useRecovery.value && looksLikeKey.value) return;
+
     form.transform((data) => (useRecovery.value ? { recovery_code: data.recovery_code } : { code: data.code }))
         .post(route('two-factor.login.store'), {
             onFinish: () => form.reset(),
@@ -48,9 +53,14 @@ function submit() {
                     type="text"
                     inputmode="numeric"
                     autocomplete="one-time-code"
+                    maxlength="32"
+                    placeholder="123456"
                     autofocus
                 />
-                <InputError :message="form.errors.code" />
+                <p v-if="looksLikeKey" class="mt-2 border-l-2 border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+                    {{ $t('That looks like the setup key. Add it to your authenticator app, then type the 6-digit code the app shows here.') }}
+                </p>
+                <InputError v-else :message="form.errors.code" />
             </div>
 
             <div v-else>
