@@ -11,6 +11,9 @@ Artisan::command('inspire', function () {
 // Phase engine: move editions between phases as their dates pass.
 Schedule::command('editions:sync-phase')->everyMinute()->withoutOverlapping()->onOneServer();
 
+// Uploads: abort stale multipart uploads, delete unused originals.
+Schedule::command('uploads:cleanup')->hourly()->withoutOverlapping()->onOneServer();
+
 // SEO: rebuild sitemap.xml nightly.
 Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();
 

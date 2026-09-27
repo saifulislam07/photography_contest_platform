@@ -21,6 +21,9 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@uppy/aws-s3": "^5.1.0",
+        "@uppy/core": "^5.2.0",
+        "@uppy/golden-retriever": "^5.2.1",
         "sortablejs": "^1.15.7",
         "trix": "^2.1.19"
     }

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAdminArea;
 use App\Http\Middleware\EnsureJudgeArea;
+use App\Http\Middleware\EnsureSubmissionsOpen;
 use App\Http\Middleware\EnsureTermsAccepted;
 use App\Http\Middleware\EnsureTwoFactorCanBeDisabled;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -61,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'two-factor.required' => RequireTwoFactor::class,
             'turnstile' => VerifyTurnstile::class,
             'terms.accepted' => EnsureTermsAccepted::class,
+            'submissions.open' => EnsureSubmissionsOpen::class,
         ]);
 
         $middleware->redirectUsersTo('/');

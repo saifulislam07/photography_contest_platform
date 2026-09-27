@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Listeners\AuthActivitySubscriber;
 use App\Models\User;
+use App\Services\Uploads\MultipartStorage;
+use App\Services\Uploads\S3MultipartStorage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -22,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Resolved lazily so a missing bucket config only matters when uploading.
+        $this->app->bind(MultipartStorage::class, fn () => new S3MultipartStorage((string) config('uploads.disk')));
     }
 
     /**
@@ -59,6 +62,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 3)->by('contact:'.$request->ip()),
             Limit::perDay(20)->by('contact-day:'.$request->ip()),
         ]);
+
+        // Upload API: starting/completing uploads, and the (much more frequent) part signing.
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by('uploads:'.($request->user()->id ?? $request->ip())));
+        RateLimiter::for('upload-parts', fn (Request $request) => Limit::perMinute(1200)->by('upload-parts:'.($request->user()->id ?? $request->ip())));
 
         // Notify-me and newsletter sign-ups.
         RateLimiter::for('subscribe', fn (Request $request) => [

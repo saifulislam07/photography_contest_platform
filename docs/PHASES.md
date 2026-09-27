@@ -122,8 +122,17 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: logins now land on `/account` (Fortify home).
 
 ## Phase 8A — Direct-to-storage multipart uploads
-- [ ] Upload model, multipart endpoints, `<PhotoUploader>` (Uppy), cleanup, docs/storage.md
-- [ ] AC: mocked S3 tests; manual 50MB resumable upload
+- [x] 1. `Upload` (UUID key, status enum, `attached_at` for Phase 9); keys `originals/{year}/{user}/{uuid}.{ext}` — never the file name
+- [x] 2. API (`auth` + `verified` + `submissions.open`, rate limited, owner-only → 404): create (checks `CategoryUploadRules`, per-user pending cap), sign part (15 min), list parts, complete (verifies stored size = declared, queues stub `ProcessUpload` on `media`), abort; `MultipartStorage` interface with `S3MultipartStorage` and `FakeMultipartStorage`
+- [x] 3. `<PhotoUploader>`: Uppy **5** + `@uppy/aws-s3` multipart against our endpoints, per-file progress, pause/resume, retry, remove, browser pre-check of type/size/long edge, v-model of Upload ids, Golden Retriever resume after reload (IndexedDB store sized from the category limit)
+- [x] 4. `uploads:cleanup` hourly: abort pending > 24 h, delete unattached ready > 30 days and rejected/failed > 7 days (configurable)
+- [x] 5. `docs/storage.md`: R2 CORS JSON (exposes `ETag`), lifecycle rule, retention settings, local dev (R2 dev bucket or SeaweedFS)
+- [x] AC: tests with mocked S3 — create, sign, list, complete, abort, ownership, rule rejection, size mismatch, rate limit, cleanup (364 tests)
+- [x] AC: manual test automated in headless Chrome against a real S3 API (SeaweedFS): 50 MB JPEG on a 3 MB/s throttle, page reloaded at 36 % → resumed at 42 % with 0 new creates, 1 ListParts, finished; stored size = declared
+- [x] AC: all checks pass
+- Note: Uppy pinned to 5.x — Uppy 6's aws-s3 plugin signs in the browser and creates/completes uploads directly, which would bypass our server-side rule checks and size verification.
+- Note: MinIO's community server is archived (downloads return 410); docs recommend an R2 dev bucket or SeaweedFS.
+- Note: `/account/uploads/test` is a LOCAL-ONLY test bench; Phase 9 removes it.
 
 ## Phase 8B — Image processing pipeline
 - [ ] ProcessUpload job, EXIF, pHash, derivatives, duplicates, signed URLs, watermark settings

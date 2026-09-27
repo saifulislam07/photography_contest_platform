@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
+use App\Http\Controllers\Account\UploadPlaygroundController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PublicPagesController;
 use App\Http\Controllers\Site\SubscriptionController;
+use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
 // Public website
@@ -57,12 +59,30 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
         Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
+        // LOCAL ONLY: manual test bench for <PhotoUploader> until the entry builder (Phase 9).
+        if (app()->environment('local')) {
+            Route::get('uploads/test', UploadPlaygroundController::class)->name('uploads.playground');
+        }
+
         // Later phases replace these placeholders with real pages.
         Route::get('{section}', ComingSoonController::class)
             ->whereIn('section', array_keys(ComingSoonController::SECTIONS))
             ->name('section');
     });
 });
+
+// Direct-to-storage uploads (JSON API for <PhotoUploader>).
+Route::middleware(['auth', 'verified'])->prefix('uploads')->name('uploads.')->group(function () {
+    Route::middleware('submissions.open')->group(function () {
+        Route::post('/', [UploadController::class, 'store'])->middleware('throttle:uploads')->name('store');
+        Route::post('{upload}/parts', [UploadController::class, 'signPart'])->middleware('throttle:upload-parts')->name('parts.sign');
+        Route::get('{upload}/parts', [UploadController::class, 'listParts'])->middleware('throttle:upload-parts')->name('parts.index');
+        Route::post('{upload}/complete', [UploadController::class, 'complete'])->middleware('throttle:uploads')->name('complete');
+    });
+    // Abort and status polling keep working after entries close.
+    Route::delete('{upload}', [UploadController::class, 'destroy'])->middleware('throttle:uploads')->name('destroy');
+    Route::get('{upload}', [UploadController::class, 'show'])->middleware('throttle:upload-parts')->name('show');
+})->whereUuid('upload');
 
 Route::get('robots.txt', RobotsController::class)->name('robots');
 
