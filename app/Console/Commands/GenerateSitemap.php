@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Page;
 use App\Models\Post;
+use App\Models\TermsVersion;
 use App\Services\PublicCategories;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -43,7 +44,17 @@ class GenerateSitemap extends Command
         }
 
         // A route may own a page's slug (e.g. /contact, /fees-and-deadlines use the page as their intro).
-        $routeOwned = ['contact', 'fees-and-deadlines'];
+        $routeOwned = ['contact', 'fees-and-deadlines', 'terms', 'privacy', 'rules'];
+
+        // Legal texts (versioned, or their CMS fallback) live on their own routes.
+        foreach (['terms', 'privacy', 'rules'] as $type) {
+            $exists = TermsVersion::query()->published()->where('type', $type)->exists()
+                || Page::query()->published()->where('slug', $type)->exists();
+
+            if ($exists) {
+                $sitemap->add(Url::create(route('legal.show', $type))->setPriority(0.3));
+            }
+        }
 
         Page::query()->published()->whereNotIn('slug', $routeOwned)->orderBy('id')->each(
             fn (Page $page) => $sitemap->add(Url::create($page->url())->setLastModificationDate($page->updated_at ?? now())->setPriority(0.5))

@@ -57,6 +57,7 @@ const isActive = (item) => route().current(item.match);
 
                     <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                         <template v-if="$page.props.auth.user">
+                            <Link :href="route('account.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('My account') }}</Link>
                             <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Admin') }}</a>
                             <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Judging') }}</Link>
                             <Link :href="route('logout')" method="post" as="button" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Log out') }}</Link>
@@ -89,7 +90,10 @@ const isActive = (item) => route().current(item.match);
                             <Link :href="route(item.route)" class="block py-3" :class="isActive(item) ? 'font-semibold text-accent' : ''">{{ $t(item.label) }}</Link>
                         </li>
                         <li v-if="!$page.props.auth.user"><Link :href="route('login')" class="block py-3">{{ $t('Log in') }}</Link></li>
-                        <li v-else><Link :href="route('logout')" method="post" as="button" class="block w-full py-3 text-left">{{ $t('Log out') }}</Link></li>
+                        <template v-else>
+                            <li><Link :href="route('account.dashboard')" class="block py-3">{{ $t('My account') }}</Link></li>
+                            <li><Link :href="route('logout')" method="post" as="button" class="block w-full py-3 text-left">{{ $t('Log out') }}</Link></li>
+                        </template>
                     </ul>
                 </nav>
             </slot>

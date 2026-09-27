@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Account\ComingSoonController;
+use App\Http\Controllers\Account\DashboardController;
+use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\SettingsController;
+use App\Http\Controllers\Account\TermsAcceptanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
@@ -7,6 +12,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\Site\ContactController;
+use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PublicPagesController;
 use App\Http\Controllers\Site\SubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +37,32 @@ Route::post('newsletter', [SubscriptionController::class, 'subscribeNewsletter']
 Route::get('newsletter/confirm/{token}', [SubscriptionController::class, 'confirmNewsletter'])->middleware('throttle:20,1')->name('newsletter.confirm');
 Route::get('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'showUnsubscribe'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'unsubscribe'])->middleware('signed')->name('newsletter.unsubscribe.store');
+
+// Versioned legal texts (fall back to the CMS page with the same slug until a version is published).
+Route::get('{type}', [LegalController::class, 'show'])->whereIn('type', ['terms', 'privacy', 'rules'])->name('legal.show');
+Route::get('{type}/versions/{version}', [LegalController::class, 'version'])
+    ->whereIn('type', ['terms', 'privacy', 'rules'])
+    ->where('version', '[A-Za-z0-9._-]+')
+    ->name('legal.version');
+
+// User panel
+Route::middleware('auth')->prefix('account')->name('account.')->group(function () {
+    // Outside terms.accepted: this is where that middleware sends people.
+    Route::get('terms', [TermsAcceptanceController::class, 'show'])->name('terms');
+    Route::post('terms', [TermsAcceptanceController::class, 'store'])->name('terms.accept');
+
+    Route::middleware('terms.accepted')->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload
+        Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
+        Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
+        // Later phases replace these placeholders with real pages.
+        Route::get('{section}', ComingSoonController::class)
+            ->whereIn('section', array_keys(ComingSoonController::SECTIONS))
+            ->name('section');
+    });
+});
 
 Route::get('robots.txt', RobotsController::class)->name('robots');
 

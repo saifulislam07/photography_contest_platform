@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureAdminArea;
 use App\Http\Middleware\EnsureJudgeArea;
+use App\Http\Middleware\EnsureTermsAccepted;
+use App\Http\Middleware\EnsureTwoFactorCanBeDisabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SetLocale;
@@ -34,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 'register.store' => ['throttle:register', 'turnstile'],
                 'login.store' => ['turnstile:after-failures'],
                 'password.email' => ['throttle:password-email', 'turnstile'],
+                // 2FA is mandatory for staff and judges; only photographers may turn it off.
+                'two-factor.disable' => [EnsureTwoFactorCanBeDisabled::class],
             ];
 
             $routes = Route::getRoutes();
@@ -56,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'judge.area' => EnsureJudgeArea::class,
             'two-factor.required' => RequireTwoFactor::class,
             'turnstile' => VerifyTurnstile::class,
+            'terms.accepted' => EnsureTermsAccepted::class,
         ]);
 
         $middleware->redirectUsersTo('/');

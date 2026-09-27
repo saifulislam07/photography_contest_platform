@@ -26,6 +26,7 @@
     <a href="{{ route('admin.pages.index') }}" class="{{ $item('admin.pages.*') }}">Pages</a>
     <a href="{{ route('admin.posts.index') }}" class="{{ $item('admin.posts.*') }}">News</a>
     <a href="{{ route('admin.faqs.index') }}" class="{{ $item('admin.faqs.*') }}">FAQ</a>
+    <a href="{{ route('admin.terms.index') }}" class="{{ $item('admin.terms.*') }}">Terms &amp; policies</a>
     <a href="{{ route('admin.contact-messages.index') }}" class="{{ $item('admin.contact-messages.*') }}">Contact inbox</a>
 @endcan
 

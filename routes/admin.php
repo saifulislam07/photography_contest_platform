@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\TermsVersionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -90,6 +91,21 @@ Route::middleware('can:cms.delete')->group(function () {
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
 });
+
+// Versioned terms / privacy / rules
+Route::middleware('can:cms.view')->group(function () {
+    Route::get('terms', [TermsVersionController::class, 'index'])->name('terms.index');
+});
+Route::middleware('can:cms.create')->group(function () {
+    Route::get('terms/create', [TermsVersionController::class, 'create'])->name('terms.create');
+    Route::post('terms', [TermsVersionController::class, 'store'])->name('terms.store');
+});
+Route::middleware('can:cms.update')->group(function () {
+    Route::get('terms/{term}/edit', [TermsVersionController::class, 'edit'])->name('terms.edit');
+    Route::put('terms/{term}', [TermsVersionController::class, 'update'])->name('terms.update');
+    Route::post('terms/{term}/publish', [TermsVersionController::class, 'publish'])->name('terms.publish');
+});
+Route::delete('terms/{term}', [TermsVersionController::class, 'destroy'])->middleware('can:cms.delete')->name('terms.destroy');
 
 // Contact form inbox
 Route::middleware('can:cms.view')->group(function () {

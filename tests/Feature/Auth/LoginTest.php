@@ -15,7 +15,7 @@ it('logs a user in and records the activity', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-        ->assertRedirect('/');
+        ->assertRedirect(route('account.dashboard'));
 
     $this->assertAuthenticatedAs($user);
     // Exactly once: guards against the subscriber being registered twice (explicit + discovery).

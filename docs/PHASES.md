@@ -110,9 +110,16 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: fixed a production-build bug — Rolldown bundled `@inertiajs/vue3` twice, so Vue pages crashed in the browser (present since Inertia pages existed; `npm run dev` hid it). `vite.config.js` now groups Inertia/Vue into one chunk and CI runs `npm run check:bundle`.
 
 ## Phase 7 — User panel and profile
-- [ ] UserLayout nav, Profile, dashboard, account settings
-- [ ] Versioned terms + `terms.accepted` middleware
-- [ ] AC: profile, email re-verification, terms gate, preferences tests
+- [x] 1. UserLayout: sidebar on desktop, bottom nav (+ "More") on mobile — Dashboard, My Entries, Cart, Payments, Results, Certificates, Profile, Settings; unbuilt sections show "coming soon" (`/account/{section}`)
+- [x] 2. `Profile` (1:1): display name, city, bio, website, Instagram (normalised), avatar (medialibrary), date of birth, phone; completeness indicator + checklist
+- [x] 3. Dashboard: edition + phase, countdown, key dates, entry counts (zeros; ENTRIES SLOT for Phase 9/11A), phase-based CTA, verify-email and profile nudges
+- [x] 4. Settings: name/email (email change → unverified + new link), password (current password required), optional 2FA for photographers (staff/judges cannot disable), notification preferences (marketing, reminders, results) as JSON with defaults
+- [x] 5. `TermsVersion` (immutable once published) + `TermsAcceptance` (IP, user agent); registration accepts all current versions; `terms.accepted` gates the user panel (also catches Google sign-ups); admin drafts → publish; public `/terms`, `/privacy`, `/rules` show the latest version with date and history (CMS page fallback)
+- [x] 6. Profile, account, password, preferences and terms changes logged to activitylog (DOB/phone values never logged)
+- [x] AC: tests — profile update, email re-verification, terms re-acceptance gate, notification preferences (334 tests)
+- [x] AC: all checks pass; panel pages browser-checked (no console errors, no overflow at 360/768/1440)
+- Note: `country` stays on `users` (registration field, used by Phase 9 rules); the profile form edits it there.
+- Note: logins now land on `/account` (Fortify home).
 
 ## Phase 8A — Direct-to-storage multipart uploads
 - [ ] Upload model, multipart endpoints, `<PhotoUploader>` (Uppy), cleanup, docs/storage.md

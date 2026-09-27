@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\TermsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -50,6 +51,9 @@ class CreateNewUser implements CreatesNewUsers
             ]);
 
             $user->assignRole(Role::Photographer->value);
+
+            // The "accept the terms" checkbox covers every currently published legal text.
+            app(TermsService::class)->accept($user, app(TermsService::class)->current()->values());
 
             return $user;
         });

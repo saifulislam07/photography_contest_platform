@@ -82,8 +82,12 @@ function submit() {
                 <label class="flex items-start gap-2 text-sm">
                     <input v-model="form.terms" type="checkbox" class="mt-0.5 rounded border-line text-accent" />
                     <span>
-                        {{ $t('I accept the terms and conditions and the privacy policy.') }}
-                        <!-- Phase 5/7 link the published Terms and Privacy pages here. -->
+                        {{ $t('I accept the') }}
+                        <a :href="route('legal.show', 'terms')" target="_blank" rel="noopener" class="underline">{{ $t('terms and conditions') }}</a>,
+                        {{ $t('the') }}
+                        <a :href="route('legal.show', 'rules')" target="_blank" rel="noopener" class="underline">{{ $t('contest rules') }}</a>
+                        {{ $t('and the') }}
+                        <a :href="route('legal.show', 'privacy')" target="_blank" rel="noopener" class="underline">{{ $t('privacy policy') }}</a>.
                     </span>
                 </label>
                 <InputError :message="form.errors.terms" />

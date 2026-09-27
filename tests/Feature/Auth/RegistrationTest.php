@@ -33,7 +33,7 @@ it('renders the registration page with the country list', function () {
 it('registers a photographer and sends a verification email', function () {
     Notification::fake();
 
-    $this->post(route('register.store'), registrationData())->assertRedirect('/');
+    $this->post(route('register.store'), registrationData())->assertRedirect(route('account.dashboard'));
 
     $user = User::sole();
 

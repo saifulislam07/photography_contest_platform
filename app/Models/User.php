@@ -9,11 +9,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property array<string, bool>|null $notification_preferences
+ */
 #[Fillable(['name', 'email', 'password', 'country', 'terms_accepted_at'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements MustVerifyEmail
@@ -32,8 +36,57 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'notification_preferences' => 'array',
             'password' => 'hashed',
         ];
+    }
+
+    /** Email categories a user can opt in/out of. Transactional emails ignore these. */
+    public const NOTIFICATION_DEFAULTS = [
+        'marketing' => false,
+        'reminders' => true,
+        'results' => true,
+    ];
+
+    /**
+     * Stored preferences merged over the defaults.
+     *
+     * @return array<string, bool>
+     */
+    public function notificationPreferences(): array
+    {
+        $stored = is_array($this->notification_preferences) ? $this->notification_preferences : [];
+
+        return array_map('boolval', array_merge(self::NOTIFICATION_DEFAULTS, array_intersect_key($stored, self::NOTIFICATION_DEFAULTS)));
+    }
+
+    public function wantsNotification(string $category): bool
+    {
+        return $this->notificationPreferences()[$category] ?? false;
+    }
+
+    /**
+     * @return HasOne<Profile, $this>
+     */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * The profile, created on first use.
+     */
+    public function profileOrCreate(): Profile
+    {
+        return $this->profile()->firstOrCreate([]);
+    }
+
+    /**
+     * @return HasMany<TermsAcceptance, $this>
+     */
+    public function termsAcceptances(): HasMany
+    {
+        return $this->hasMany(TermsAcceptance::class);
     }
 
     /**
