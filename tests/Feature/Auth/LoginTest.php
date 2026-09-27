@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use PragmaRX\Google2FA\Google2FA;
 use Spatie\Activitylog\Models\Activity;
 
 it('renders the login page', function () {
@@ -20,6 +22,41 @@ it('logs a user in and records the activity', function () {
     $this->assertAuthenticatedAs($user);
     // Exactly once: guards against the subscriber being registered twice (explicit + discovery).
     expect(Activity::where('event', 'login')->where('causer_id', $user->id)->count())->toBe(1);
+});
+
+it('sends staff to the admin after login', function () {
+    $admin = User::factory()->withRole(Role::SuperAdmin)->withTwoFactor()->create();
+
+    // Staff with 2FA go through the challenge first; its success lands in the admin.
+    $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+
+    $code = (new Google2FA)->getCurrentOtp(decrypt($admin->two_factor_secret));
+    $this->post(route('two-factor.login.store'), ['code' => $code])->assertRedirect(route('admin.dashboard'));
+});
+
+it('sends new staff without 2FA to the admin, which then asks for 2FA setup', function () {
+    $admin = User::factory()->withRole(Role::SuperAdmin)->create();
+
+    $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('admin.dashboard'));
+});
+
+it('makes the Inertia login form do a full page load into the admin', function () {
+    $admin = User::factory()->withRole(Role::SuperAdmin)->create();
+
+    $this->withHeaders(['X-Inertia' => 'true'])
+        ->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', route('admin.dashboard'));
+});
+
+it('keeps the page a user was heading to', function () {
+    $admin = User::factory()->withRole(Role::SuperAdmin)->create();
+
+    $this->withSession(['url.intended' => route('prizes')])
+        ->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('prizes'));
 });
 
 it('rejects a wrong password and logs the failed attempt', function () {

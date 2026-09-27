@@ -53,7 +53,7 @@ it('challenges users with 2FA at login', function () {
 
     $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));
 
-    $this->post(route('two-factor.login.store'), ['code' => $code])->assertRedirect(route('account.dashboard'));
+    $this->post(route('two-factor.login.store'), ['code' => $code])->assertRedirect(route('admin.dashboard'));
 
     $this->assertAuthenticatedAs($user);
 });

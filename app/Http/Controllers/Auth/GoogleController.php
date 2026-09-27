@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\LoginWithGoogle;
 use App\Exceptions\SocialLoginException;
 use App\Http\Controllers\Controller;
+use App\Http\Responses\LoginResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Laravel\Fortify\Fortify;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 use Throwable;
@@ -42,6 +42,6 @@ class GoogleController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(Fortify::redirects('login'));
+        return redirect()->intended(LoginResponse::homeFor($user));
     }
 }

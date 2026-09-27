@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\LoginResponse;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,12 +44,6 @@ class TwoFactorSetupController extends Controller
      */
     private function continueUrl(Request $request, User $user): string
     {
-        $fallback = match (true) {
-            $user->isStaff() => route('admin.dashboard'),
-            $user->isJudge() => route('judge.dashboard'),
-            default => route('account.dashboard'),
-        };
-
-        return $request->session()->get('url.intended', $fallback);
+        return $request->session()->get('url.intended', LoginResponse::homeFor($user));
     }
 }
