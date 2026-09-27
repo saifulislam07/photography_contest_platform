@@ -9,6 +9,7 @@ use App\Models\JuryMember;
 use App\Models\Page;
 use App\Models\Prize;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -74,6 +75,24 @@ it('404s for hidden categories and categories of other editions', function () {
     $this->get(route('categories.show', $hidden->slug))->assertNotFound();
     $this->get(route('categories.show', $foreign->slug))->assertNotFound();
 });
+
+it('renders branded pages for common HTTP errors', function (int $status, string $title) {
+    Route::get("/_test/errors/{$status}", fn () => abort($status));
+
+    $this->get("/_test/errors/{$status}")
+        ->assertStatus($status)
+        ->assertSee($title)
+        ->assertSee('Return to')
+        ->assertSee('HTTP')
+        ->assertSee((string) $status);
+})->with([
+    'forbidden' => [403, 'This area is reserved'],
+    'not found' => [404, 'This frame is missing'],
+    'session expired' => [419, 'Your session has expired'],
+    'rate limited' => [429, 'A brief pause between shots'],
+    'server error' => [500, 'The darkroom needs a moment'],
+    'unavailable' => [503, 'The gallery is taking a pause'],
+]);
 
 it('lists only published jury members of the current edition', function () {
     JuryMember::factory()->for($this->edition)->create(['name' => 'Visible Judge', 'country' => 'BD']);

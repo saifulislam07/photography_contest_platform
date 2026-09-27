@@ -4,6 +4,7 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
 @source '../js/**/*.vue';
 
 /* Design tokens — see docs/design.md (editorial, light). Brand colours are overridden from the admin. */
