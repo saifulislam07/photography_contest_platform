@@ -55,10 +55,13 @@ function confirm() {
         <div v-else-if="!confirmed">
             <p class="text-sm text-muted">{{ $t('Scan this QR code with your authenticator app, then enter the 6-digit code it shows.') }}</p>
             <div class="mt-4 flex justify-center rounded-md border border-line bg-white p-4" v-html="qrCodeSvg" />
-            <p class="mt-3 text-center text-xs text-muted">
-                {{ $t("Can't scan? Enter this key manually:") }}
-                <code class="font-mono text-ink break-all">{{ setupKey }}</code>
-            </p>
+            <div class="mt-3 text-center text-xs text-muted">
+                <p>{{ $t("Can't scan? Add it manually as a time-based key:") }}</p>
+                <!-- Grouped for easier typing; spaces are ignored by authenticator apps. -->
+                <code class="mt-2 inline-block bg-stone px-3 py-1.5 font-mono text-base tracking-widest text-ink select-all">{{ setupKey?.match(/.{1,4}/g)?.join(' ') }}</code>
+                <p class="mt-2">{{ $t('Letters A–Z and digits 2–7 only: an “O” is always the letter O, never zero.') }}</p>
+                <p class="mt-1">{{ $t('Code rejected? Make sure your phone sets its time automatically.') }}</p>
+            </div>
 
             <form class="mt-6 space-y-4" novalidate @submit.prevent="confirm">
                 <div>
