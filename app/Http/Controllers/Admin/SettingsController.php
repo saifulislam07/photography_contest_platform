@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Settings\AnalyticsSettings;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\SeoSettings;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
- * Site-wide settings (spatie/laravel-settings): general, SEO and branding.
+ * Site-wide settings (spatie/laravel-settings): general, SEO, branding, watermark
+ * and analytics. Mail, storage and sitemap have their own controllers.
  */
 class SettingsController extends Controller
 {
@@ -62,10 +64,16 @@ class SettingsController extends Controller
             'default_description' => ['nullable', 'string', 'max:300'],
             'default_og_image' => ['nullable', 'image', 'mimes:jpeg,png', 'max:5120'],
             'remove_default_og_image' => ['boolean'],
+            'google_site_verification' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]+$/'],
+            'bing_site_verification' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9_\-]+$/'],
+        ], [
+            '*.regex' => 'Paste only the token from the content attribute, not the whole meta tag.',
         ]);
 
         $settings->title_suffix = (string) ($data['title_suffix'] ?? '');
         $settings->default_description = $data['default_description'] ?? null;
+        $settings->google_site_verification = $data['google_site_verification'] ?? null;
+        $settings->bing_site_verification = $data['bing_site_verification'] ?? null;
         $settings->default_og_image = $this->replaceFile(
             $settings->default_og_image, $request->file('default_og_image'), $request->boolean('remove_default_og_image'), 'seo'
         );
@@ -89,6 +97,8 @@ class SettingsController extends Controller
             // No SVG: it can carry scripts.
             'logo' => ['nullable', 'image', 'mimes:png,webp,jpeg', 'max:2048'],
             'favicon' => ['nullable', 'file', 'mimes:png,ico', 'max:512'],
+            'hero_image' => ['nullable', 'image', 'mimes:jpeg,webp', 'max:8192', 'dimensions:min_width=1600'],
+            'remove_hero_image' => ['boolean'],
             'remove_logo' => ['boolean'],
             'remove_favicon' => ['boolean'],
             'primary_color' => $hex,
@@ -98,6 +108,7 @@ class SettingsController extends Controller
 
         $settings->logo = $this->replaceFile($settings->logo, $request->file('logo'), $request->boolean('remove_logo'), 'branding');
         $settings->favicon = $this->replaceFile($settings->favicon, $request->file('favicon'), $request->boolean('remove_favicon'), 'branding');
+        $settings->hero_image = $this->replaceFile($settings->hero_image, $request->file('hero_image'), $request->boolean('remove_hero_image'), 'branding');
         $settings->primary_color = strtoupper($data['primary_color']);
         $settings->primary_dark_color = strtoupper($data['primary_dark_color']);
         $settings->ink_color = strtoupper($data['ink_color']);
@@ -133,6 +144,29 @@ class SettingsController extends Controller
         $this->log('watermark');
 
         return back()->with('status', 'Watermark saved. It applies to images processed from now on.');
+    }
+
+    public function editAnalytics(AnalyticsSettings $settings): View
+    {
+        return view('admin::settings.analytics', ['settings' => $settings]);
+    }
+
+    public function updateAnalytics(Request $request, AnalyticsSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'ga_measurement_id' => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{4,20}$/'],
+            'require_consent' => ['boolean'],
+        ], [
+            'ga_measurement_id.regex' => 'Use the GA4 measurement ID, e.g. G-AB12CD34EF.',
+        ]);
+
+        $settings->ga_measurement_id = $data['ga_measurement_id'] ?? null;
+        $settings->require_consent = $request->boolean('require_consent');
+        $settings->save();
+
+        $this->log('analytics');
+
+        return back()->with('status', 'Analytics settings saved.');
     }
 
     /**

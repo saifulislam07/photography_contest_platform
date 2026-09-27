@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\JuryMember;
 use App\Models\Page;
 use App\Models\Prize;
+use App\Settings\BrandingSettings;
 use Carbon\CarbonImmutable;
 
 /**
@@ -65,6 +66,38 @@ class PublicSite
             'cover' => $cover ? ['src' => $cover->getUrl('card'), 'large' => $cover->getUrl('hero')] : null,
             'prizes' => $category->prizes->map(fn (Prize $prize) => $this->prize($prize))->values()->all(),
         ];
+    }
+
+    /**
+     * The home hero photo: the one set under Branding, else the first category cover.
+     */
+    public function heroImage(): ?string
+    {
+        return app(BrandingSettings::class)->heroImageUrl()
+            ?? collect($this->categories())->first(fn ($category) => $category['cover'] !== null)['cover']['large'] ?? null;
+    }
+
+    /**
+     * Key figures for the hero strip (entries in the current edition only).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function highlights(): array
+    {
+        $edition = $this->currentEdition->get();
+
+        if ($edition === null) {
+            return [];
+        }
+
+        $prizeFund = (int) Prize::query()->where('edition_id', $edition->id)->where('currency', $edition->currency)->sum('cash_amount');
+        $juryCount = JuryMember::query()->where('edition_id', $edition->id)->published()->count();
+
+        return array_values(array_filter([
+            ['value' => (string) count($this->categories()), 'label' => __('Categories')],
+            $prizeFund > 0 ? ['value' => $edition->currency.' '.number_format($prizeFund / 100), 'label' => __('In prizes')] : null,
+            $juryCount > 0 ? ['value' => (string) $juryCount, 'label' => __('Jury members')] : null,
+        ]));
     }
 
     /**

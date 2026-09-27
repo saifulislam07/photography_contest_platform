@@ -5,7 +5,7 @@
 <div>
     <input type="hidden" name="{{ $name }}" value="0">
     <label class="flex items-start gap-2 text-sm text-gray-700">
-        <input type="checkbox" name="{{ $name }}" value="1" class="mt-0.5 rounded border-gray-300" @checked(old($dotted, $checked))>
+        <input type="checkbox" name="{{ $name }}" value="1" class="mt-0.5 size-4 rounded border-gray-300 accent-[var(--color-accent)]" @checked(old($dotted, $checked))>
         <span>
             {{ $label }}
             @if ($hint)

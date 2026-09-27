@@ -87,6 +87,9 @@ class Prize extends Model
             return null;
         }
 
-        return $this->currency.' '.number_format($this->cash_amount / 100, 2);
+        // Whole amounts without decimals ("USD 1,000"), otherwise two ("USD 1,000.50").
+        $decimals = $this->cash_amount % 100 === 0 ? 0 : 2;
+
+        return $this->currency.' '.number_format($this->cash_amount / 100, $decimals);
     }
 }

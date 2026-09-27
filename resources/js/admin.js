@@ -2,6 +2,7 @@
 import Sortable from 'sortablejs';
 import 'trix';
 import 'trix/dist/trix.css';
+import { initAdminUi, notify } from './admin/ui';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -10,7 +11,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 document.addEventListener('trix-file-accept', (event) => {
     if (!IMAGE_TYPES.includes(event.file.type) || event.file.size > MAX_IMAGE_BYTES) {
         event.preventDefault();
-        alert('Only JPEG, PNG, WebP or GIF images up to 10 MB can be inserted.');
+        notify('Only JPEG, PNG, WebP or GIF images up to 10 MB can be inserted.', 'error');
     }
 });
 
@@ -36,7 +37,7 @@ document.addEventListener('trix-attachment-add', async (event) => {
         attachment.setAttributes({ url, href });
     } catch (error) {
         attachment.remove();
-        alert(error.message);
+        notify(error.message, 'error');
     }
 });
 
@@ -145,6 +146,7 @@ function bindSortables(root = document) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    initAdminUi();
     renderLocalTimes();
     bindZonedInputs();
     bindSortables();

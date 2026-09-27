@@ -1,0 +1,499 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Actions\Editions\ActivateEdition;
+use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Enums\CategoryType;
+use App\Enums\ColorMode;
+use App\Enums\Role;
+use App\Enums\TermsType;
+use App\Models\Category;
+use App\Models\ContactMessage;
+use App\Models\Edition;
+use App\Models\Faq;
+use App\Models\JuryMember;
+use App\Models\NewsletterSubscriber;
+use App\Models\NotifyRequest;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Prize;
+use App\Models\Profile;
+use App\Models\TermsVersion;
+use App\Models\User;
+use App\Services\TermsService;
+use App\Settings\BrandingSettings;
+use App\Settings\GeneralSettings;
+use Carbon\CarbonImmutable;
+use Database\Seeders\Support\DemoImages;
+use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Spatie\Activitylog\Support\ActivityLogStatus;
+use Spatie\Permission\Models\Role as RoleModel;
+
+/**
+ * A realistic, populated site for demos and design work:
+ *
+ *   php artisan migrate:fresh --seeder=DemoSeeder
+ *
+ * Photos are real (Lorem Picsum / Pravatar) and cached in storage/app/demo-images.
+ * Later phases extend this seeder with entries, orders, judging and results.
+ */
+class DemoSeeder extends Seeder
+{
+    /** Printed at the end so people can log in. */
+    public const ADMIN_EMAIL = 'admin@example.test';
+
+    public const PHOTOGRAPHER_EMAIL = 'photographer@example.test';
+
+    /** Base32 TOTP secret of the demo staff accounts (add it to an authenticator app). */
+    public const DEMO_2FA_SECRET = 'JBSWY3DPEHPK3PXP';
+
+    private DemoImages $images;
+
+    /** Hand-picked Lorem Picsum photo per category (subject matches the category). */
+    public const COVER_PHOTOS = [
+        'Street' => 22, 'Nature & Wildlife' => 15, 'Landscape' => 29, 'Portrait' => 64, 'Documentary' => 45,
+        'Architecture' => 193, 'Travel' => 164, 'Black & White' => 58, 'Photo Story' => 177, 'Youth' => 103,
+    ];
+
+    /** Pravatar portraits (adult, single person) by the gender of the generated name. */
+    private const JURY_PORTRAITS = [
+        'female' => [5, 9, 16, 23, 26, 27, 32, 36, 45, 47, 48, 49],
+        'male' => [11, 12, 13, 17, 51, 53, 56, 59, 63, 68, 69, 70],
+    ];
+
+    /** Home page hero photo. */
+    public const HERO_PHOTO = 110;
+
+    /** @var list<array{0: string, 1: CategoryType, 2: ColorMode, 3: bool, 4: string}> name, type, colour, youth, blurb */
+    private const CATEGORIES = [
+        ['Street', CategoryType::Single, ColorMode::Any, false, 'Unposed moments of public life — the decisive instant on a crowded pavement, a gesture, a shadow, a joke the city tells only once.'],
+        ['Nature & Wildlife', CategoryType::Single, ColorMode::Any, false, 'Animals in their habitat and the natural world at every scale, photographed ethically and without disturbance.'],
+        ['Landscape', CategoryType::Single, ColorMode::Any, false, 'Mountains, coasts, deltas and the quiet land in between — light, weather and place at their most expressive.'],
+        ['Portrait', CategoryType::Single, ColorMode::Any, false, 'People seen with empathy: formal or candid, studio or street, a single frame that tells who someone is.'],
+        ['Documentary', CategoryType::Series, ColorMode::Any, false, 'A story told in 4 to 8 images: an issue, a community or a moment in history, told with honesty and depth.'],
+        ['Architecture', CategoryType::Single, ColorMode::Any, false, 'Buildings, interiors and urban form — lines, rhythm and the way people shape and inhabit space.'],
+        ['Travel', CategoryType::Single, ColorMode::Any, false, 'The feeling of a place and its people — culture, festivals, food and everyday life far from home.'],
+        ['Black & White', CategoryType::Single, ColorMode::Monochrome, false, 'Any subject, in monochrome only. Tone, texture and contrast carry the picture.'],
+        ['Photo Story', CategoryType::Series, ColorMode::Any, false, 'Personal projects told in sequence: 4 to 8 images with a short statement.'],
+        ['Youth', CategoryType::Single, ColorMode::Any, true, 'For photographers aged 13 to 19 — any subject, any camera, including phones.'],
+    ];
+
+    /** Data volumes; the smoke test lowers them. */
+    public int $photographerCount = 500;
+
+    public int $subscriberCount = 1200;
+
+    public int $notifyCount = 300;
+
+    public int $messageCount = 40;
+
+    /** Where downloaded photos are cached (default storage/app/demo-images). */
+    public ?string $imageCacheDir = null;
+
+    public function run(): void
+    {
+        if (app()->isProduction()) {
+            throw new RuntimeException('The DemoSeeder must never run in production.');
+        }
+
+        app(ActivityLogStatus::class)->disable();
+        // Generate image conversions now instead of queueing them.
+        config(['media-library.queue_conversions_by_default' => false]);
+
+        $this->images = new DemoImages($this->imageCacheDir);
+        $this->call([RolesAndPermissionsSeeder::class, CmsPagesSeeder::class]);
+
+        $this->command->info('Settings…');
+        $this->settings();
+
+        $this->command->info('Editions, categories, prizes and jury (downloads photos on first run)…');
+        $year = (int) now()->format('Y');
+        $current = $this->edition($year + 1, 'current');
+        $this->edition($year, 'previous');
+        $this->edition($year - 1, 'archived');
+        app(ActivateEdition::class)->handle($current);
+
+        $this->command->info('Accounts and photographers…');
+        $this->staff();
+        $this->photographers($this->photographerCount);
+
+        $this->command->info('Content…');
+        $this->pages();
+        $this->posts();
+        $this->faqs();
+        $this->terms();
+        $this->audience();
+
+        app(ActivityLogStatus::class)->enable();
+
+        $this->command->newLine();
+        $this->command->table(['Login', 'Password', 'Notes'], [
+            [self::ADMIN_EMAIL, 'password', '2FA secret '.self::DEMO_2FA_SECRET.' (add to an authenticator app)'],
+            [self::PHOTOGRAPHER_EMAIL, 'password', 'photographer, no 2FA'],
+        ]);
+    }
+
+    private function settings(): void
+    {
+        $general = app(GeneralSettings::class);
+        $general->site_name = 'International Photography Awards';
+        $general->tagline = 'Celebrating the world’s most compelling photography';
+        $general->support_email = 'support@example.test';
+        $general->press_email = 'press@example.test';
+        $general->social_links = [
+            'instagram' => 'https://instagram.com/example',
+            'facebook' => 'https://facebook.com/example',
+            'youtube' => 'https://youtube.com/@example',
+        ];
+        $general->save();
+
+        $branding = app(BrandingSettings::class);
+        $branding->primary_color = '#B3261E';
+        $branding->primary_dark_color = '#8C1D18';
+        $branding->ink_color = '#1A1A1A';
+        $branding->hero_image = Storage::disk('public')->putFileAs('branding', new File($this->images->photoById(self::HERO_PHOTO, 2400, 1600)), 'demo-hero.jpg') ?: null;
+        $branding->save();
+    }
+
+    /**
+     * @param  'current'|'previous'|'archived'  $kind
+     */
+    private function edition(int $year, string $kind): Edition
+    {
+        $edition = Edition::create([
+            'name' => "International Photography Awards {$year}",
+            'year' => $year,
+            'timezone' => 'Asia/Dhaka',
+            'default_currency' => 'USD',
+            'settings' => ['entries_editable_after_submission' => true, 'minimum_age' => 13, 'participation_certificates' => true],
+        ]);
+
+        // Timelines relative to today, so the demo always shows the same phases.
+        $now = CarbonImmutable::now('Asia/Dhaka')->startOfDay();
+        $offsets = match ($kind) {
+            // Currently in early bird.
+            'current' => ['announced' => -60, 'early_bird' => -20, 'regular' => 25, 'late' => 70, 'closed' => 100, 'judging' => 105, 'results' => 160, 'archived' => 400],
+            // Results published a month ago.
+            'previous' => ['announced' => -330, 'early_bird' => -300, 'regular' => -250, 'late' => -200, 'closed' => -170, 'judging' => -165, 'results' => -30, 'archived' => 200],
+            'archived' => ['announced' => -700, 'early_bird' => -670, 'regular' => -620, 'late' => -570, 'closed' => -540, 'judging' => -535, 'results' => -400, 'archived' => -200],
+        };
+        app(SaveEditionPhaseWindows::class)->handle($edition, array_map(
+            fn (int $days) => $now->addDays($days)->format('Y-m-d H:i'),
+            $offsets,
+        ));
+
+        $this->categoriesAndPrizes($edition);
+        $this->jury($edition, $kind === 'current' ? 8 : 6, $year);
+
+        return $edition->refresh();
+    }
+
+    private function categoriesAndPrizes(Edition $edition): void
+    {
+        foreach (self::CATEGORIES as $order => [$name, $type, $colour, $youth, $blurb]) {
+            $isSeries = $type === CategoryType::Series;
+            $category = new Category([
+                'name' => ['en' => $name],
+                'type' => $type,
+                'description' => ['en' => "<p>{$blurb}</p>"],
+                'rules' => ['en' => $this->categoryRules($type, $colour, $youth)],
+                'max_entries_per_user' => $isSeries ? 2 : 6,
+                'series_min_images' => $isSeries ? 4 : null,
+                'series_max_images' => $isSeries ? 8 : null,
+                'allowed_mimes' => ['image/jpeg'],
+                'min_long_edge_px' => $youth ? 1600 : 2400,
+                'max_long_edge_px' => null,
+                'max_file_mb' => 60,
+                'color_mode' => $colour,
+                'allows_ai_assisted' => false,
+                'is_youth' => $youth,
+                'sort_order' => $order + 1,
+                'is_active' => true,
+            ]);
+            $category->edition_id = $edition->id;
+            $category->save();
+
+            $category->addMedia($this->images->photoById(self::COVER_PHOTOS[$name]))
+                ->preservingOriginal()
+                ->toMediaCollection(Category::COVER);
+
+            foreach ([[1, 'First Place', 100_000], [2, 'Second Place', 50_000], [3, 'Third Place', 25_000]] as [$rank, $title, $cash]) {
+                $prize = new Prize(['category_id' => $category->id, 'title' => ['en' => "{$name} — {$title}"], 'rank' => $rank, 'cash_amount' => $cash, 'currency' => 'USD']);
+                $prize->edition_id = $edition->id;
+                $prize->save();
+            }
+        }
+
+        foreach ([
+            [1, 'Photographer of the Year', 1_000_000, '<p>The overall winner, chosen from all category winners, receives the grand prize, a trophy and a solo exhibition.</p>'],
+            [2, 'Series of the Year', 500_000, '<p>For the strongest story told across several images, from the Documentary and Photo Story categories.</p>'],
+            [3, 'Emerging Talent Award', 250_000, '<p>For a photographer under 30 whose work shows exceptional promise.</p>'],
+        ] as [$rank, $title, $cash, $description]) {
+            $prize = new Prize(['title' => ['en' => $title], 'rank' => $rank, 'cash_amount' => $cash, 'currency' => 'USD', 'description' => ['en' => $description]]);
+            $prize->edition_id = $edition->id;
+            $prize->save();
+        }
+    }
+
+    private function categoryRules(CategoryType $type, ColorMode $colour, bool $youth): string
+    {
+        $items = [
+            'Images must be your own work and taken within the last three years.',
+            'Standard adjustments (exposure, contrast, colour, cropping, dust removal) are allowed.',
+            'Adding, removing or moving elements is not allowed. Composites and generative AI are not accepted.',
+            'Upload JPEG files with a long edge of at least '.($youth ? '1600' : '2400').' px, up to 60 MB.',
+        ];
+        if ($type === CategoryType::Series) {
+            $items[] = 'Submit 4 to 8 images in the order they should be viewed, with a statement of up to 200 words.';
+        }
+        if ($colour === ColorMode::Monochrome) {
+            $items[] = 'Black-and-white only. Toning is allowed if it is applied evenly to the whole image.';
+        }
+        if ($youth) {
+            $items[] = 'Open to entrants aged 13–19 on the closing date. Under-18s need a parent’s or guardian’s consent.';
+        }
+
+        return '<ul>'.implode('', array_map(fn ($item) => "<li>{$item}</li>", $items)).'</ul>';
+    }
+
+    private function jury(Edition $edition, int $count, int $year): void
+    {
+        $titles = ['Documentary photographer', 'Picture editor, national daily', 'Curator, museum of photography', 'Wildlife photographer', 'Photojournalist', 'Director, photo festival', 'Fine-art photographer', 'Photo editor, travel magazine'];
+        $countries = ['BD', 'GB', 'US', 'IN', 'FR', 'JP', 'ZA', 'BR', 'DE', 'KE'];
+        $faker = fake();
+        $faker->seed($year);
+
+        for ($i = 0; $i < $count; $i++) {
+            // Alternate women and men; names match the (hand-picked) portraits.
+            $gender = $i % 2 === 0 ? 'female' : 'male';
+            $portraits = self::JURY_PORTRAITS[$gender];
+            $portrait = $portraits[(intdiv($i, 2) + $year) % count($portraits)];
+
+            $member = new JuryMember([
+                'name' => $faker->firstName($gender).' '.$faker->lastName(),
+                'country' => $countries[($i + $year) % count($countries)],
+                'title' => ['en' => $titles[$i % count($titles)]],
+                'bio' => ['en' => '<p>'.$faker->paragraph(4).'</p><p>'.$faker->paragraph(3).'</p>'],
+                'website' => 'https://example.com/'.Str::slug($faker->lastName()),
+                'sort_order' => $i + 1,
+                'is_published' => true,
+            ]);
+            $member->edition_id = $edition->id;
+            $member->save();
+
+            $member->addMedia($this->images->portrait($portrait))->preservingOriginal()->toMediaCollection(JuryMember::PHOTO);
+        }
+    }
+
+    private function staff(): void
+    {
+        $staff = [
+            [self::ADMIN_EMAIL, 'Demo Admin', Role::SuperAdmin],
+            ['manager@example.test', 'Demo Contest Manager', Role::ContestManager],
+            ['finance@example.test', 'Demo Finance', Role::Finance],
+            ['support@example.test', 'Demo Support', Role::Support],
+        ];
+
+        foreach ($staff as [$email, $name, $role]) {
+            $user = User::factory()->create(['email' => $email, 'name' => $name, 'country' => 'BD']);
+            $user->forceFill([
+                'two_factor_secret' => encrypt(self::DEMO_2FA_SECRET),
+                'two_factor_recovery_codes' => encrypt((string) json_encode(['demo-recovery-1', 'demo-recovery-2'])),
+                'two_factor_confirmed_at' => now(),
+            ])->save();
+            $user->assignRole($role->value);
+        }
+
+        $photographer = User::factory()->create(['email' => self::PHOTOGRAPHER_EMAIL, 'name' => 'Ayesha Rahman', 'country' => 'BD']);
+        $photographer->assignRole(Role::Photographer->value);
+        $photographer->profileOrCreate()->fill([
+            'display_name' => 'Ayesha Rahman', 'city' => 'Dhaka', 'bio' => 'Street and documentary photographer based in Dhaka.',
+            'website' => 'https://example.com/ayesha', 'instagram' => 'ayesha.rahman', 'date_of_birth' => '1994-03-12',
+        ])->save();
+        $photographer->profileOrCreate()->addMedia($this->images->portrait(47))->preservingOriginal()->toMediaCollection(Profile::AVATAR);
+    }
+
+    private function photographers(int $count): void
+    {
+        $roleId = RoleModel::findByName(Role::Photographer->value)->id;
+        $countries = array_keys(config('countries'));
+        $weighted = [...array_fill(0, 25, 'BD'), ...array_fill(0, 12, 'IN'), ...array_fill(0, 8, 'US'), ...array_fill(0, 6, 'GB'), ...array_fill(0, 3, 'DE'), ...$countries];
+        $faker = fake();
+
+        foreach (array_chunk(range(1, $count), 100) as $chunk) {
+            $users = User::factory()->count(count($chunk))->sequence(fn () => [
+                'country' => $weighted[array_rand($weighted)],
+                // Skewed towards recent sign-ups so the dashboard chart has a realistic shape.
+                'created_at' => now()->subMinutes((int) (1_000_000 * (random_int(0, 1000) / 1000) ** 2.5)),
+                'email_verified_at' => random_int(1, 10) > 1 ? now() : null,
+            ])->create();
+
+            DB::table('model_has_roles')->insert($users->map(fn (User $user) => [
+                'role_id' => $roleId, 'model_type' => $user->getMorphClass(), 'model_id' => $user->id,
+            ])->all());
+
+            DB::table('profiles')->insert($users->map(fn (User $user) => [
+                'user_id' => $user->id,
+                'display_name' => random_int(0, 3) ? $user->name : null,
+                'city' => $faker->city(),
+                'bio' => random_int(0, 2) ? $faker->sentence(14) : null,
+                'website' => random_int(0, 3) ? null : 'https://example.com/'.Str::slug($user->name),
+                'instagram' => random_int(0, 2) ? Str::limit(Str::slug($user->name, '.'), 28, '') : null,
+                'date_of_birth' => $faker->dateTimeBetween('-65 years', '-16 years')->format('Y-m-d'),
+                'created_at' => $user->created_at,
+                'updated_at' => $user->created_at,
+            ])->all());
+        }
+
+        // Portraits for a few dozen profiles.
+        User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->with('profile')->limit(40)->get()
+            ->each(fn (User $user, int $i) => $user->profile?->addMedia($this->images->portrait($i + 1))->preservingOriginal()->toMediaCollection(Profile::AVATAR));
+    }
+
+    private function pages(): void
+    {
+        $bodies = [
+            'about' => '<h2>Our mission</h2><p>The International Photography Awards celebrate photographers who show the world with honesty, skill and imagination. Since our first edition we have received entries from more than 140 countries.</p><h2>How it works</h2><p>Entries are judged blind by an international jury of photographers, editors and curators. Every image is seen without the photographer’s name, country or any personal detail.</p><h2>Our partners</h2><p>The awards are supported by photography organisations, publishers and brands who share our commitment to visual storytelling.</p>',
+            'rules' => '<h2>1. Eligibility</h2><p>The competition is open to photographers of all levels worldwide, aged 13 or over. Employees of the organiser and their families may not enter.</p><h2>2. Entries</h2><p>Each category sets its own limits on the number of entries, images per series and file requirements.</p><h2>3. Authenticity</h2><p>Images must be your own work. Shortlisted entrants will be asked for original or RAW files.</p><h2>4. Judging</h2><p>Judging is blind. The jury’s decisions are final, subject to the appeals process.</p>',
+            'contact' => '<p>Questions about entering, payments or results? Most answers are in our FAQ. If you still need help, send us a message and we will reply within two working days.</p>',
+            'fees-and-deadlines' => '<p>Enter early to pay less. Entry fees rise at the end of the early-bird and regular periods. All deadlines are 23:59 in Dhaka time (GMT+6).</p>',
+        ];
+
+        foreach ($bodies as $slug => $body) {
+            Page::query()->where('slug', $slug)->first()?->update(['body' => ['en' => $body]]);
+        }
+    }
+
+    private function posts(): void
+    {
+        $faker = fake();
+        $titles = [
+            'Entries open for the new edition', 'Meet this year’s jury', 'Five tips for a stronger series', 'Behind the winning image',
+            'How our blind judging works', 'Announcing the Youth category', 'Shortlist announced', 'Winners exhibition opens in Dhaka',
+            'Interview: Photographer of the Year', 'Why we ask for RAW files', 'Our partners for this edition', 'Early-bird deadline approaching',
+            'A decade of documentary photography', 'Editing your images for competition', 'Winners gallery now online', 'Photo walk with the jury',
+            'What the jury looks for in street photography', 'New prize: Emerging Talent Award',
+        ];
+
+        $author = User::query()->where('email', self::ADMIN_EMAIL)->value('id');
+
+        foreach ($titles as $i => $title) {
+            $post = new Post([
+                'title' => ['en' => $title],
+                'excerpt' => ['en' => $faker->sentence(22)],
+                'body' => ['en' => '<p>'.implode('</p><p>', $faker->paragraphs(5)).'</p><h2>'.$faker->sentence(4).'</h2><p>'.implode('</p><p>', $faker->paragraphs(3)).'</p>'],
+                'published_at' => match (true) {
+                    $i === 0 => now()->addDays(5),      // scheduled
+                    $i === 1 => null,                   // draft
+                    default => now()->subDays(($i - 1) * 9 + random_int(0, 5)),
+                },
+            ]);
+            $post->author_id = $author;
+            $post->save();
+            $post->addMedia($this->images->photo('post-'.($i + 1)))->preservingOriginal()->toMediaCollection(Post::COVER);
+        }
+    }
+
+    private function faqs(): void
+    {
+        $faqs = [
+            'Entering' => [
+                ['Who can enter?', 'Anyone aged 13 or over, anywhere in the world — amateurs and professionals alike.'],
+                ['How many images can I submit?', 'Each category sets its own limit, shown on the category page. You can enter as many categories as you like.'],
+                ['Can I enter the same image in two categories?', 'No. Each image can only be entered once per edition.'],
+                ['Can I edit my entry after submitting?', 'You can change titles and captions until the entry deadline. Images cannot be replaced after submission.'],
+            ],
+            'Fees & payments' => [
+                ['How much does it cost to enter?', 'Fees depend on when you enter — early-bird entries are cheapest. See Fees & Deadlines for the current prices.'],
+                ['Which payment methods do you accept?', 'International cards, and bKash or local cards through SSLCommerz for entrants in Bangladesh.'],
+                ['Can I get a refund?', 'Please see our Refund Policy. Fees for entries that were judged are not refundable.'],
+            ],
+            'Judging' => [
+                ['How is judging done?', 'Judging is blind: the jury never sees your name, country or any personal information.'],
+                ['Will I be asked for my original files?', 'Shortlisted entrants are asked to provide original or RAW files to verify authenticity.'],
+                ['Can AI-generated images be entered?', 'No. Generative AI and composites are not accepted in any category.'],
+            ],
+            'Results & prizes' => [
+                ['When are the results announced?', 'Results are published on the date shown in the timeline. Every entrant receives an email with their result.'],
+                ['How are prizes paid?', 'Cash prizes are paid by bank transfer, Wise or Payoneer after the results are published.'],
+                ['Do I keep the copyright?', 'Yes. You keep full copyright; we only ask for a limited licence to promote the awards.'],
+            ],
+            'Technical' => [
+                ['What file format should I upload?', 'JPEG, with a long edge of at least 2400 px (1600 px for Youth) and up to 60 MB.'],
+                ['My upload stopped — do I need to start again?', 'No. Uploads resume where they stopped, even after closing the page.'],
+            ],
+        ];
+
+        $order = 1;
+        foreach ($faqs as $group => $items) {
+            foreach ($items as [$question, $answer]) {
+                Faq::create(['question' => ['en' => $question], 'answer' => ['en' => "<p>{$answer}</p>"], 'group' => ['en' => $group], 'sort_order' => $order++, 'is_published' => true]);
+            }
+        }
+    }
+
+    private function terms(): void
+    {
+        $texts = [
+            [TermsType::Terms, '<h2>1. About these terms</h2><p>These terms govern your use of the website and your participation in the awards.</p><h2>2. Your account</h2><p>You are responsible for keeping your login details safe.</p><h2>3. Licence</h2><p>You keep copyright in your images and grant us a limited licence to promote the awards.</p>'],
+            [TermsType::Privacy, '<h2>What we collect</h2><p>Your name, email, country and the images you enter.</p><h2>How we use it</h2><p>To run the competition, contact you and — only with your consent — send you news.</p><h2>Your rights</h2><p>You can download or delete your data at any time from your account.</p>'],
+            [TermsType::Rules, '<h2>Eligibility</h2><p>Open worldwide to photographers aged 13 or over.</p><h2>Authenticity</h2><p>Images must be your own work. No composites or generative AI.</p><h2>Judging</h2><p>Judging is blind and the jury’s decision is final.</p>'],
+        ];
+
+        $versions = [];
+        foreach ($texts as [$type, $body]) {
+            $version = new TermsVersion(['type' => $type, 'version' => '1.0', 'body' => ['en' => $body], 'summary' => ['en' => 'First published version.']]);
+            $version->published_at = now()->subMonths(6);
+            $version->save();
+            $versions[] = $version;
+        }
+
+        // Every demo user has accepted the current versions (so the panel is not gated).
+        $terms = app(TermsService::class);
+        User::query()->each(fn (User $user) => $terms->accept($user, $versions));
+    }
+
+    private function audience(): void
+    {
+        $faker = fake();
+
+        foreach (range(1, $this->subscriberCount) as $i) {
+            $subscriber = new NewsletterSubscriber(['email' => "reader{$i}@example.test", 'locale' => 'en', 'source' => $faker->randomElement(['footer', 'home', 'blog'])]);
+            $subscriber->forceFill([
+                'token' => hash('sha256', Str::random(40)),
+                'confirmed_at' => $i % 5 ? now()->subDays(random_int(1, 400)) : null,
+                'unsubscribed_at' => $i % 23 === 0 ? now()->subDays(random_int(1, 30)) : null,
+                'created_at' => now()->subDays(random_int(1, 400)),
+            ])->save();
+        }
+
+        foreach (range(1, $this->notifyCount) as $i) {
+            (new NotifyRequest(['email' => "notify{$i}@example.test", 'locale' => 'en', 'source' => 'home']))
+                ->forceFill(['token' => hash('sha256', Str::random(40)), 'confirmed_at' => $i % 4 ? now()->subDays(random_int(1, 90)) : null])
+                ->save();
+        }
+
+        $subjects = ['Question about series entries', 'Payment did not go through', 'Can I change my category?', 'Invoice for my entries', 'Upload keeps failing', 'Press enquiry', 'Partnership proposal', 'Youth category age limit'];
+        foreach (range(1, $this->messageCount) as $i) {
+            $message = ContactMessage::create([
+                'name' => $faker->name(),
+                'email' => $faker->safeEmail(),
+                'subject' => $subjects[$i % count($subjects)],
+                'message' => $faker->paragraphs(2, true),
+                'ip' => $faker->ipv4(),
+                'user_agent' => 'Mozilla/5.0',
+            ]);
+            $message->forceFill([
+                'created_at' => now()->subHours($i * 7),
+                'handled_at' => $i > 12 ? now()->subHours($i * 7 - 3) : null,
+            ])->save();
+        }
+    }
+}

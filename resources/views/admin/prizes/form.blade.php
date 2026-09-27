@@ -60,7 +60,7 @@
     @if ($prize->exists)
         @can('categories.delete')
             <form method="POST" action="{{ route('admin.editions.prizes.destroy', [$edition, $prize]) }}" class="mt-8"
-                  onsubmit="return confirm('Delete this prize?')">
+                  data-confirm="Delete this prize?">
                 @csrf
                 @method('DELETE')
                 <x-admin::button variant="danger">Delete prize</x-admin::button>

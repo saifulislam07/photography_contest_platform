@@ -15,6 +15,12 @@ class SeoSettings extends Settings
     /** Path on the public disk. */
     public ?string $default_og_image;
 
+    /** Google Search Console token (content of the google-site-verification meta tag). */
+    public ?string $google_site_verification;
+
+    /** Bing Webmaster Tools token (content of the msvalidate.01 meta tag). */
+    public ?string $bing_site_verification;
+
     public static function group(): string
     {
         return 'seo';

@@ -101,7 +101,7 @@
     @if ($category->exists)
         @can('categories.delete')
             <form method="POST" action="{{ route('admin.editions.categories.destroy', [$edition, $category]) }}" class="mt-8"
-                  onsubmit="return confirm('Delete this category and all of its prizes?')">
+                  data-confirm="Delete this category and all of its prizes?">
                 @csrf
                 @method('DELETE')
                 <x-admin::button variant="danger">Delete category</x-admin::button>

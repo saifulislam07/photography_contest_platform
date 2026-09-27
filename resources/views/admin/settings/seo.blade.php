@@ -27,6 +27,16 @@
             </div>
         </x-admin::card>
 
+        <x-admin::card title="Site verification" description="Prove ownership to search consoles. Paste only the token from the meta tag's content attribute.">
+            <div class="grid gap-4 md:grid-cols-2">
+                <x-admin::input name="google_site_verification" label="Google Search Console" :value="$settings->google_site_verification" maxlength="120"
+                    hint="Token from the google-site-verification meta tag (HTML tag method)." />
+                <x-admin::input name="bing_site_verification" label="Bing Webmaster Tools" :value="$settings->bing_site_verification" maxlength="120"
+                    hint="Token from the msvalidate.01 meta tag." />
+            </div>
+            <p class="mt-4 text-sm text-gray-500">The sitemap is at <a href="{{ url('sitemap.xml') }}" class="text-accent hover:underline" target="_blank" rel="noopener">{{ url('sitemap.xml') }}</a> — submit it in both consoles. <a href="{{ route('admin.settings.sitemap') }}" class="text-accent hover:underline">Sitemap status</a></p>
+        </x-admin::card>
+
         @can('settings.update')
             <x-admin::button>Save</x-admin::button>
         @endcan

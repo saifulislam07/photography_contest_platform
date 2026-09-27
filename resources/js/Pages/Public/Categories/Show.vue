@@ -11,81 +11,81 @@ const imagesLabel = computed(() => {
     const { minImages, maxImages } = props.category;
     return minImages === maxImages ? String(minImages) : `${minImages}–${maxImages}`;
 });
+const tags = computed(() => [props.category.typeLabel, props.category.isMonochrome && 'Monochrome', props.category.isYouth && 'Youth'].filter(Boolean));
 </script>
 
 <template>
     <PublicLayout>
-        <header class="relative bg-ink text-white">
+        <header class="relative isolate flex min-h-96 items-end overflow-hidden bg-ink text-white md:min-h-144">
             <img
                 v-if="category.cover"
                 :src="category.cover.large"
                 alt=""
-                class="absolute inset-0 h-full w-full object-cover opacity-40"
+                class="absolute inset-0 -z-10 size-full object-cover"
                 fetchpriority="high"
             />
-            <div class="relative mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
-                <Link :href="route('categories.index')" class="text-sm text-white/80 hover:text-white">&larr; {{ $t('All categories') }}</Link>
-                <h1 class="mt-4 font-serif text-4xl font-bold md:text-6xl">{{ category.name }}</h1>
-                <div class="mt-4 flex flex-wrap gap-2 text-sm">
-                    <span class="rounded-full bg-white/15 px-3 py-1">{{ category.typeLabel }}</span>
-                    <span v-if="category.isMonochrome" class="rounded-full bg-white/15 px-3 py-1">{{ $t('Monochrome') }}</span>
-                    <span v-if="category.isYouth" class="rounded-full bg-white/15 px-3 py-1">{{ $t('Youth') }}</span>
-                </div>
+            <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/80 via-black/25 to-black/10" aria-hidden="true"></div>
+            <div class="container-page pt-24 pb-10 md:pb-16">
+                <Link :href="route('categories.index')" class="eyebrow text-white/80 hover:text-white">&larr; {{ $t('All categories') }}</Link>
+                <h1 class="mt-5 font-serif text-5xl leading-[1.02] font-medium tracking-tight md:text-8xl">{{ category.name }}</h1>
+                <p class="eyebrow mt-6 flex flex-wrap gap-x-5 gap-y-2 text-white/85">
+                    <span v-for="tag in tags" :key="tag">{{ $t(tag) }}</span>
+                </p>
             </div>
         </header>
 
-        <div class="mx-auto grid max-w-7xl gap-12 px-4 py-12 md:px-8 lg:grid-cols-3">
-            <div class="space-y-10 lg:col-span-2">
-                <div v-if="category.description" class="prose-content text-lg" v-html="category.description" />
+        <div class="container-page grid gap-14 py-14 md:py-20 lg:grid-cols-12">
+            <div class="space-y-16 lg:col-span-7">
+                <div v-if="category.description" class="prose-content font-serif text-xl leading-relaxed md:text-2xl" v-html="category.description" />
 
                 <section v-if="category.rules">
-                    <h2 class="font-serif text-2xl font-bold">{{ $t('Category rules') }}</h2>
-                    <div class="prose-content mt-4" v-html="category.rules" />
+                    <h2 class="eyebrow mb-5 text-accent">{{ $t('Category rules') }}</h2>
+                    <div class="prose-content border-t border-ink pt-6 text-ink/80" v-html="category.rules" />
                 </section>
 
                 <section v-if="category.prizes.length">
-                    <h2 class="font-serif text-2xl font-bold">{{ $t('Prizes') }}</h2>
-                    <PrizeList class="mt-4" :prizes="category.prizes" />
+                    <h2 class="eyebrow mb-5 text-accent">{{ $t('Prizes') }}</h2>
+                    <PrizeList :prizes="category.prizes" />
                 </section>
             </div>
 
-            <aside class="h-fit rounded-xl border border-line bg-white p-6 lg:sticky lg:top-24">
-                <h2 class="font-semibold">{{ $t('Entry requirements') }}</h2>
-                <dl class="mt-4 space-y-3 text-sm">
-                    <div class="flex justify-between gap-4">
+            <aside class="h-fit border-t border-ink lg:sticky lg:top-28 lg:col-span-4 lg:col-start-9">
+                <h2 class="eyebrow py-5 text-muted">{{ $t('Entry requirements') }}</h2>
+                <dl class="text-sm">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ category.type === 'series' ? $t('Images per series') : $t('Images per entry') }}</dt>
-                        <dd class="font-medium">{{ imagesLabel }}</dd>
+                        <dd class="text-right font-medium">{{ imagesLabel }}</dd>
                     </div>
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ $t('Entries per person') }}</dt>
-                        <dd class="font-medium">{{ $t('up to :count', { count: category.maxEntriesPerUser }) }}</dd>
+                        <dd class="text-right font-medium">{{ $t('up to :count', { count: category.maxEntriesPerUser }) }}</dd>
                     </div>
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ $t('File types') }}</dt>
-                        <dd class="font-medium">{{ category.allowedTypes.join(', ') }}</dd>
+                        <dd class="text-right font-medium uppercase">{{ category.allowedTypes.join(', ') }}</dd>
                     </div>
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ $t('Long edge') }}</dt>
-                        <dd class="font-medium">
+                        <dd class="text-right font-medium">
                             {{ $t('at least :px px', { px: category.upload.minLongEdgePx }) }}
-                            <template v-if="category.upload.maxLongEdgePx"> · {{ $t('at most :px px', { px: category.upload.maxLongEdgePx }) }}</template>
+                            <template v-if="category.upload.maxLongEdgePx"><br />{{ $t('at most :px px', { px: category.upload.maxLongEdgePx }) }}</template>
                         </dd>
                     </div>
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ $t('Max file size') }}</dt>
-                        <dd class="font-medium">{{ megabytes }} MB</dd>
+                        <dd class="text-right font-medium">{{ megabytes }} MB</dd>
                     </div>
-                    <div class="flex justify-between gap-4">
+                    <div class="flex justify-between gap-4 border-b border-line py-3">
                         <dt class="text-muted">{{ $t('AI-assisted work') }}</dt>
-                        <dd class="font-medium">{{ category.allowsAiAssisted ? $t('Allowed if declared') : $t('Not allowed') }}</dd>
+                        <dd class="text-right font-medium">{{ category.allowsAiAssisted ? $t('Allowed if declared') : $t('Not allowed') }}</dd>
                     </div>
                 </dl>
                 <Link
                     v-if="$page.props.edition?.acceptsSubmissions"
                     :href="$page.props.auth.user ? route('categories.index') : route('register')"
-                    class="mt-6 block rounded-md bg-accent px-4 py-3 text-center font-semibold text-white hover:bg-accent-dark"
+                    class="btn mt-8 w-full bg-ink text-white hover:bg-accent"
                 >
-                    {{ $t('Enter this category') }}
+                    {{ $t('Enter this category') }} <span aria-hidden="true">&rarr;</span>
                 </Link>
             </aside>
         </div>

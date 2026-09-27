@@ -17,13 +17,13 @@ function submit() {
 
 <template>
     <PublicLayout>
-        <section class="mx-auto max-w-xl px-4 py-24 text-center">
-            <h1 class="font-serif text-4xl font-bold">{{ $t('Unsubscribe') }}</h1>
+        <section class="mx-auto max-w-2xl px-5 py-24 text-center md:py-36">
+            <h1 class="font-serif text-5xl font-medium tracking-tight">{{ $t('Unsubscribe') }}</h1>
             <p v-if="unsubscribed" class="mt-4 text-lg text-muted">{{ $t(':email is already unsubscribed.', { email }) }}</p>
             <template v-else>
                 <p class="mt-4 text-lg text-muted">{{ $t('Stop sending the newsletter to :email?', { email }) }}</p>
                 <form class="mt-8" @submit.prevent="submit">
-                    <button type="submit" :disabled="form.processing" class="rounded-md bg-accent px-6 py-3 font-semibold text-white hover:bg-accent-dark">
+                    <button type="submit" :disabled="form.processing" class="btn bg-ink text-white hover:bg-accent">
                         {{ $t('Unsubscribe') }}
                     </button>
                 </form>

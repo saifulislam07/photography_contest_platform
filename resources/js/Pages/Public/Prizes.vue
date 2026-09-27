@@ -13,21 +13,26 @@ defineProps({
 
 <template>
     <PublicLayout>
-        <PageHeader :title="$t('Prizes')" :lead="$t('Awards for the best single images and series in every category.')" />
+        <PageHeader :eyebrow="$page.props.edition?.name" :title="$t('Prizes')" :lead="$t('Awards for the best single images and series in every category.')" />
 
-        <div class="mx-auto max-w-5xl space-y-14 px-4 py-12 md:px-8">
+        <div class="container-page py-14 md:py-20">
             <p v-if="!overallPrizes.length && !categories.length" class="text-muted">{{ $t('Prizes will be announced soon.') }}</p>
 
-            <section v-if="overallPrizes.length">
-                <h2 class="font-serif text-3xl font-bold">{{ $t('Grand prizes') }}</h2>
-                <PrizeList class="mt-4" :prizes="overallPrizes" />
+            <section v-if="overallPrizes.length" class="grid gap-8 lg:grid-cols-12">
+                <h2 class="font-serif text-3xl font-medium lg:col-span-4">{{ $t('Grand prizes') }}</h2>
+                <PrizeList class="lg:col-span-8" :prizes="overallPrizes" />
             </section>
 
-            <section v-for="category in categories" :key="category.slug">
-                <h2 class="font-serif text-2xl font-bold">
-                    <Link :href="route('categories.show', category.slug)" class="hover:text-accent">{{ category.name }}</Link>
-                </h2>
-                <PrizeList class="mt-4" :prizes="category.prizes" />
+            <section v-for="category in categories" :key="category.slug" class="mt-16 grid gap-8 md:mt-20 lg:grid-cols-12">
+                <div class="lg:col-span-4">
+                    <Link :href="route('categories.show', category.slug)" class="group block">
+                        <div v-if="category.cover" class="mb-4 hidden aspect-3/2 overflow-hidden bg-stone lg:block">
+                            <img :src="category.cover.src" alt="" loading="lazy" class="size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+                        </div>
+                        <h2 class="font-serif text-3xl font-medium group-hover:text-accent">{{ category.name }}</h2>
+                    </Link>
+                </div>
+                <PrizeList class="lg:col-span-8" :prizes="category.prizes" />
             </section>
         </div>
 

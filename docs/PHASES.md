@@ -146,6 +146,13 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [~] sRGB conversion: GD cannot convert ICC profiles — non-sRGB originals are detected and flagged (`needs_srgb_conversion`); true conversion needs Imagick on the queue servers (Phase 20). See docs/storage.md.
 - Note: fixed shutter-speed extraction (1/250 s was rounded to 0).
 
+## Phase 8C — Polish: design, admin and demo data (from note.md)
+- [x] Public site redesign — editorial gallery, light theme (docs/design.md updated)
+- [x] Admin redesign — icon sidebar, top bar, stat cards, tables; toasts; SweetAlert2 confirms; dashboard widgets
+- [x] Settings: SMTP (with test email), Google Analytics + site verification, storage status/test, sitemap status/regenerate
+- [x] DemoSeeder — realistic editions, categories with photos, prizes, jury, photographers, posts, FAQs, subscribers, messages
+- [x] Screenshots reviewed at 360 / 768 / 1440; all checks pass
+
 ## Phase 9 — Entry builder and cart
 - [ ] Entry, EntryImage, rules Action, Cart/CartItem, CartSummary, stepper UI, My Entries, Cart page
 - [ ] AC: rule tests, cart state tests, code uniqueness, series reorder

@@ -63,7 +63,7 @@
 
     @if ($page->exists)
         @can('cms.delete')
-            <form method="POST" action="{{ route('admin.pages.destroy', $page) }}" class="mt-8" onsubmit="return confirm('Delete this page?')">
+            <form method="POST" action="{{ route('admin.pages.destroy', $page) }}" class="mt-8" data-confirm="Delete this page?">
                 @csrf
                 @method('DELETE')
                 <x-admin::button variant="danger">Delete page</x-admin::button>

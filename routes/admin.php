@@ -10,9 +10,12 @@ use App\Http\Controllers\Admin\EditionTimelineController;
 use App\Http\Controllers\Admin\EditorImageController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\JuryMemberController;
+use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SitemapController;
+use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\TermsVersionController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +62,15 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::put('branding', [SettingsController::class, 'updateBranding'])->middleware('can:settings.update')->name('branding.update');
     Route::get('watermark', [SettingsController::class, 'editWatermark'])->name('watermark');
     Route::put('watermark', [SettingsController::class, 'updateWatermark'])->middleware('can:settings.update')->name('watermark.update');
+    Route::get('analytics', [SettingsController::class, 'editAnalytics'])->name('analytics');
+    Route::put('analytics', [SettingsController::class, 'updateAnalytics'])->middleware('can:settings.update')->name('analytics.update');
+    Route::get('mail', [MailSettingsController::class, 'edit'])->name('mail');
+    Route::put('mail', [MailSettingsController::class, 'update'])->middleware('can:settings.update')->name('mail.update');
+    Route::post('mail/test', [MailSettingsController::class, 'test'])->middleware(['can:settings.update', 'throttle:5,1'])->name('mail.test');
+    Route::get('storage', [StorageController::class, 'show'])->name('storage');
+    Route::post('storage/test', [StorageController::class, 'probe'])->middleware(['can:settings.update', 'throttle:10,1'])->name('storage.test');
+    Route::get('sitemap', [SitemapController::class, 'show'])->name('sitemap');
+    Route::post('sitemap', [SitemapController::class, 'regenerate'])->middleware(['can:settings.update', 'throttle:6,1'])->name('sitemap.regenerate');
 });
 
 // CMS: pages, posts, FAQs, editor image uploads

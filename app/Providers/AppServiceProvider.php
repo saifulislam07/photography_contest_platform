@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Listeners\AuthActivitySubscriber;
 use App\Models\User;
+use App\Services\MailConfigurator;
 use App\Services\Uploads\MultipartStorage;
 use App\Services\Uploads\S3MultipartStorage;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Resolved lazily so a missing bucket config only matters when uploading.
         $this->app->bind(MultipartStorage::class, fn () => new S3MultipartStorage((string) config('uploads.disk')));
+
+        // SMTP settings saved in the admin override MAIL_* from .env.
+        $this->app->afterResolving('mail.manager', fn () => $this->app->make(MailConfigurator::class)->apply());
 
         // Imagick when installed (colour management, TIFF), otherwise GD.
         $this->app->singleton(ImageManager::class, fn () => new ImageManager(

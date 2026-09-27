@@ -43,12 +43,12 @@
     @if ($version->exists)
         <div class="mt-8 flex flex-wrap gap-3">
             <form method="POST" action="{{ route('admin.terms.publish', $version) }}"
-                  onsubmit="return confirm('Publish now? A published version can never be changed or deleted.')">
+                  data-confirm="Publish now? A published version can never be changed or deleted.">
                 @csrf
                 <x-admin::button>Publish</x-admin::button>
             </form>
             @can('cms.delete')
-                <form method="POST" action="{{ route('admin.terms.destroy', $version) }}" onsubmit="return confirm('Delete this draft?')">
+                <form method="POST" action="{{ route('admin.terms.destroy', $version) }}" data-confirm="Delete this draft?">
                     @csrf
                     @method('DELETE')
                     <x-admin::button variant="danger">Delete draft</x-admin::button>

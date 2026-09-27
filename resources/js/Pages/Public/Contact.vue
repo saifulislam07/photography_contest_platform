@@ -36,22 +36,25 @@ function submit() {
 
 <template>
     <PublicLayout>
-        <PageHeader :title="$t('Contact')" :lead="$t('Questions about entering, payments or results? We are happy to help.')" />
+        <PageHeader :eyebrow="$t('Get in touch')" :title="$t('Contact')" :lead="$t('Questions about entering, payments or results? We are happy to help.')" />
 
-        <div class="mx-auto grid max-w-5xl gap-12 px-4 py-12 md:px-8 lg:grid-cols-5">
-            <div class="space-y-4 lg:col-span-2">
-                <div v-if="intro" class="prose-content" v-html="intro" />
-                <p class="text-sm text-muted">
-                    {{ $t('You can also email us at') }}
-                    <a :href="`mailto:${supportEmail}`" class="text-accent underline">{{ supportEmail }}</a>.
-                </p>
-                <p class="text-sm text-muted">
-                    {{ $t('Many answers are in the') }}
-                    <a :href="route('faq')" class="text-accent underline">{{ $t('FAQ') }}</a>.
-                </p>
+        <div class="container-page grid gap-14 py-14 md:py-20 lg:grid-cols-12">
+            <div class="space-y-8 lg:col-span-4">
+                <div v-if="intro" class="prose-content text-ink/80" v-html="intro" />
+                <div class="border-t border-ink pt-5">
+                    <p class="eyebrow text-muted">{{ $t('Email') }}</p>
+                    <a :href="`mailto:${supportEmail}`" class="mt-2 block font-serif text-2xl break-all hover:text-accent">{{ supportEmail }}</a>
+                </div>
+                <div class="border-t border-line pt-5">
+                    <p class="eyebrow text-muted">{{ $t('Quick answers') }}</p>
+                    <p class="mt-2 text-sm text-muted">
+                        {{ $t('Many answers are in the') }}
+                        <a :href="route('faq')" class="text-ink underline underline-offset-4 hover:text-accent">{{ $t('FAQ') }}</a>.
+                    </p>
+                </div>
             </div>
 
-            <form class="space-y-4 rounded-xl border border-line bg-white p-6 lg:col-span-3" novalidate @submit.prevent="submit">
+            <form class="space-y-5 border-t-2 border-ink bg-white p-6 md:p-10 lg:col-span-7 lg:col-start-6" novalidate @submit.prevent="submit">
                 <StatusMessage :message="$page.props.flash.status" />
 
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -79,7 +82,7 @@ function submit() {
                         rows="6"
                         required
                         maxlength="5000"
-                        class="block w-full rounded-md border border-line bg-white px-3 py-2 text-ink shadow-sm focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none"
+                        class="block w-full border border-line bg-white px-3.5 py-2.5 text-ink focus:border-ink focus:ring-0 focus:outline-none"
                     />
                     <InputError :message="form.errors.message" />
                 </div>
@@ -87,7 +90,7 @@ function submit() {
                 <TurnstileWidget ref="turnstile" v-model="form['cf-turnstile-response']" />
                 <InputError :message="form.errors['cf-turnstile-response']" />
 
-                <PrimaryButton :disabled="form.processing">{{ $t('Send message') }}</PrimaryButton>
+                <PrimaryButton class="sm:w-auto" :disabled="form.processing">{{ $t('Send message') }}</PrimaryButton>
             </form>
         </div>
     </PublicLayout>

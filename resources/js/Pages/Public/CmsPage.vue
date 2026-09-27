@@ -13,14 +13,22 @@ defineProps({
             {{ $t('Preview — this page is not published yet. Only staff can see it.') }}
         </div>
 
-        <!-- Phase 6 styles each template (default, legal, landing). -->
-        <article class="mx-auto max-w-3xl px-4 py-12 md:py-16" :data-template="page.template">
-            <h1 class="font-serif text-3xl font-bold md:text-4xl">{{ page.title }}</h1>
-            <p v-if="page.template === 'legal' && page.updatedAt" class="mt-2 text-sm text-muted">
-                {{ $t('Last updated :date', { date: new Date(page.updatedAt).toLocaleDateString() }) }}
-            </p>
+        <article :data-template="page.template">
+            <header class="border-b border-line">
+                <div class="container-page py-14 md:py-24">
+                    <p class="eyebrow flex items-center gap-3 text-accent">
+                        <span class="h-px w-8 bg-current" aria-hidden="true"></span>{{ page.template === 'legal' ? $t('Legal') : $page.props.app.name }}
+                    </p>
+                    <h1 class="mt-4 max-w-4xl font-serif text-5xl leading-[1.05] font-medium tracking-tight md:text-7xl">{{ page.title }}</h1>
+                    <p v-if="page.template === 'legal' && page.updatedAt" class="mt-5 text-sm text-muted">
+                        {{ $t('Last updated :date', { date: new Date(page.updatedAt).toLocaleDateString() }) }}
+                    </p>
+                </div>
+            </header>
             <!-- Body HTML is sanitized on save (App\Services\HtmlSanitizer). -->
-            <div class="prose-content mt-8" v-html="page.body" />
+            <div class="container-page max-w-3xl py-14 md:py-20">
+                <div class="prose-content text-lg text-ink/85" v-html="page.body" />
+            </div>
         </article>
     </PublicLayout>
 </template>

@@ -6,8 +6,8 @@ defineProps({ timeline: { type: Array, default: () => [] } });
 </script>
 
 <template>
-    <section v-if="timeline.some((row) => row.acceptsSubmissions)" class="bg-white py-16 md:py-24">
-        <div class="mx-auto max-w-7xl px-4 md:px-8">
+    <section v-if="timeline.some((row) => row.acceptsSubmissions)" class="border-y border-line bg-white py-20 md:py-32">
+        <div class="container-page">
             <SectionHeading :title="$t('Fees & deadlines')" :eyebrow="$t('Enter early, pay less')" :link-href="route('fees')" :link-label="$t('Full details')" />
             <!-- Phase 10 adds the fee amounts per price period. -->
             <TimelineTable :timeline="timeline" :timezone="$page.props.edition.timezone" only-entry-phases />

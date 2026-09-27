@@ -6,9 +6,12 @@ defineProps({ countdown: { type: Object, default: null } });
 
 <template>
     <section v-if="countdown" class="border-b border-line bg-white">
-        <div class="mx-auto flex max-w-7xl flex-col items-start gap-6 px-4 py-10 md:flex-row md:items-center md:justify-between md:px-8">
+        <div class="container-page flex flex-col gap-8 py-12 md:flex-row md:items-center md:justify-between md:py-16">
             <Countdown :target="countdown.target" :timezone="$page.props.edition.timezone" :label="countdown.label" />
-            <p class="max-w-sm text-sm text-muted">{{ $t('Times are shown in your timezone. Hover the date to see contest time.') }}</p>
+            <div class="max-w-sm md:text-right">
+                <p class="hidden font-serif text-2xl leading-snug md:block">{{ $page.props.edition.name }}</p>
+                <p class="mt-2 text-sm text-muted">{{ $t('Times are shown in your timezone. Hover the date to see contest time.') }}</p>
+            </div>
         </div>
     </section>
 </template>

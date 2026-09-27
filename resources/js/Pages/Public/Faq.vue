@@ -28,21 +28,21 @@ const resultCount = computed(() => filtered.value.reduce((sum, group) => sum + g
 
 <template>
     <PublicLayout>
-        <PageHeader :title="$t('Frequently asked questions')">
-            <div class="mt-6 max-w-xl">
+        <PageHeader :eyebrow="$t('Help')" :title="$t('Frequently asked questions')">
+            <div class="mt-10 max-w-xl">
                 <label for="faq-search" class="sr-only">{{ $t('Search questions') }}</label>
                 <input
                     id="faq-search"
                     v-model="query"
                     type="search"
                     :placeholder="$t('Search questions…')"
-                    class="w-full rounded-md border border-line bg-white px-4 py-3 focus:ring-2 focus:ring-accent/40 focus:outline-none"
+                    class="w-full border-0 border-b border-ink bg-transparent px-0 py-3 text-lg placeholder:text-muted focus:border-accent focus:ring-0 focus:outline-none"
                 />
                 <p class="sr-only" aria-live="polite">{{ query ? $t(':count results', { count: resultCount }) : '' }}</p>
             </div>
         </PageHeader>
 
-        <div class="mx-auto max-w-3xl px-4 py-12">
+        <div class="container-page max-w-4xl py-14 md:py-20">
             <p v-if="!faqGroups.length" class="text-muted">{{ $t('No questions yet.') }}</p>
             <p v-else-if="!filtered.length" class="text-muted">
                 {{ $t('No questions match your search.') }}

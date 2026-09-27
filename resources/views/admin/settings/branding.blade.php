@@ -29,6 +29,18 @@
             </div>
         </x-admin::card>
 
+        <x-admin::card title="Home page hero" description="The large photo at the top of the home page. Landscape, at least 1600 px wide; the headline sits on its lower left.">
+            <div class="space-y-4">
+                @if ($url = $settings->heroImageUrl())
+                    <div class="flex flex-wrap items-end gap-4">
+                        <img src="{{ $url }}" alt="Current hero photo" class="aspect-16/7 w-full max-w-md rounded-lg object-cover">
+                        <x-admin::checkbox name="remove_hero_image" label="Remove hero photo" />
+                    </div>
+                @endif
+                <x-admin::input name="hero_image" label="Hero photo" type="file" accept="image/jpeg,image/webp" hint="JPEG or WebP, up to 8 MB. Without a photo the hero uses the first category cover." />
+            </div>
+        </x-admin::card>
+
         <x-admin::card title="Colours">
             <p class="mb-4 text-sm text-gray-600">Check that text on the primary colour stays readable (WCAG AA contrast).</p>
             <div class="grid gap-4 md:grid-cols-3">

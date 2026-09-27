@@ -11,10 +11,10 @@ defineProps({
 
 <template>
     <PublicLayout>
-        <section class="mx-auto max-w-xl px-4 py-24 text-center">
-            <h1 class="font-serif text-4xl font-bold">{{ title }}</h1>
+        <section class="mx-auto max-w-2xl px-5 py-24 text-center md:py-36">
+            <h1 class="font-serif text-5xl font-medium tracking-tight">{{ title }}</h1>
             <p v-if="body" class="mt-4 text-lg text-muted">{{ body }}</p>
-            <Link :href="route('home')" class="mt-8 inline-block rounded-md bg-accent px-6 py-3 font-semibold text-white hover:bg-accent-dark">
+            <Link :href="route('home')" class="btn mt-10 bg-ink text-white hover:bg-accent">
                 {{ $t('Back to the home page') }}
             </Link>
         </section>

@@ -17,6 +17,9 @@ class BrandingSettings extends Settings
     /** Path on the public disk. */
     public ?string $favicon;
 
+    /** Path on the public disk; the full-bleed home page photo. */
+    public ?string $hero_image;
+
     public string $primary_color;
 
     public string $primary_dark_color;
@@ -36,6 +39,11 @@ class BrandingSettings extends Settings
     public function faviconUrl(): ?string
     {
         return $this->favicon ? Storage::disk('public')->url($this->favicon) : null;
+    }
+
+    public function heroImageUrl(): ?string
+    {
+        return $this->hero_image ? Storage::disk('public')->url($this->hero_image) : null;
     }
 
     /**

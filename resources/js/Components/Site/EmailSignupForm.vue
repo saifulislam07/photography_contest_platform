@@ -30,12 +30,12 @@ function submit() {
 </script>
 
 <template>
-    <p v-if="done" role="status" class="rounded-md px-4 py-3 text-sm" :class="dark ? 'bg-white/10 text-white' : 'bg-green-50 text-green-800'">
+    <p v-if="done" role="status" class="border-l-2 px-4 py-3 text-sm" :class="dark ? 'border-white bg-white/10 text-white' : 'border-green-700 bg-green-50 text-green-900'">
         {{ $t('Almost done — check your inbox and click the link to confirm.') }}
     </p>
-    <form v-else novalidate class="space-y-2" @submit.prevent="submit">
+    <form v-else novalidate class="space-y-3" @submit.prevent="submit">
         <label :for="inputId" class="sr-only">{{ $t('Email address') }}</label>
-        <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="flex flex-col gap-2 sm:flex-row sm:gap-0">
             <input
                 :id="inputId"
                 v-model="form.email"
@@ -43,13 +43,14 @@ function submit() {
                 required
                 autocomplete="email"
                 :placeholder="$t('Your email address')"
-                class="min-w-0 flex-1 rounded-md border px-3 py-2.5 text-ink focus:ring-2 focus:ring-accent/40 focus:outline-none"
-                :class="dark ? 'border-white/20 bg-white' : 'border-line bg-white'"
+                class="min-w-0 flex-1 border px-4 py-3 text-ink placeholder:text-muted focus:border-ink focus:outline-none"
+                :class="dark ? 'border-white bg-white' : 'border-line bg-white sm:border-r-0'"
             />
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="rounded-md bg-accent px-5 py-2.5 font-semibold text-white hover:bg-accent-dark disabled:opacity-60"
+                class="btn disabled:opacity-60"
+                :class="dark ? 'bg-white text-ink hover:bg-ink hover:text-white' : 'bg-ink text-white hover:bg-accent'"
             >
                 {{ $t(buttonLabel) }}
             </button>
@@ -57,6 +58,6 @@ function submit() {
         <InputError :message="form.errors.email" />
         <TurnstileWidget ref="turnstile" v-model="form['cf-turnstile-response']" />
         <InputError :message="form.errors['cf-turnstile-response']" />
-        <p class="text-xs" :class="dark ? 'text-white/60' : 'text-muted'">{{ $t('We only email you about the contest. Unsubscribe any time.') }}</p>
+        <p class="text-xs" :class="dark ? 'text-white/70' : 'text-muted'">{{ $t('We only email you about the contest. Unsubscribe any time.') }}</p>
     </form>
 </template>

@@ -31,25 +31,25 @@ const units = computed(() => [
 
 <template>
     <div>
-        <p v-if="label" class="text-sm font-medium tracking-wide uppercase" :class="dark ? 'text-white/70' : 'text-muted'">
+        <p v-if="label" class="eyebrow" :class="dark ? 'text-white/70' : 'text-accent'">
             {{ label }}
         </p>
 
         <!-- The ticking numbers are hidden from screen readers; the date below is the accessible version. -->
-        <div v-if="!parts.done" class="mt-3 flex gap-3 sm:gap-4" aria-hidden="true">
+        <div v-if="!parts.done" class="mt-4 flex" aria-hidden="true">
             <div
-                v-for="unit in units"
+                v-for="(unit, index) in units"
                 :key="unit.label"
-                class="min-w-16 rounded-lg px-3 py-2 text-center sm:min-w-20"
-                :class="dark ? 'bg-white/10' : 'border border-line bg-white'"
+                class="min-w-0 pr-4 sm:pr-8"
+                :class="index > 0 ? ['border-l pl-4 sm:pl-8', dark ? 'border-white/20' : 'border-line'] : ''"
             >
-                <span class="block font-serif text-3xl font-bold tabular-nums sm:text-4xl">{{ String(unit.value).padStart(2, '0') }}</span>
-                <span class="text-xs" :class="dark ? 'text-white/70' : 'text-muted'">{{ $t(unit.label) }}</span>
+                <span class="block font-serif text-4xl leading-none font-medium tabular-nums sm:text-6xl">{{ String(unit.value).padStart(2, '0') }}</span>
+                <span class="eyebrow mt-2 block" :class="dark ? 'text-white/60' : 'text-muted'">{{ $t(unit.label) }}</span>
             </div>
         </div>
         <p v-else class="mt-3 font-semibold">{{ $t('Just changed — refresh for the latest.') }}</p>
 
-        <p class="mt-3 text-sm" :class="dark ? 'text-white/80' : 'text-muted'">
+        <p class="mt-5 text-sm" :class="dark ? 'text-white/80' : 'text-muted'">
             <time :datetime="target" :title="$t('Contest time: :time', { time: editionTime })" class="cursor-help underline decoration-dotted underline-offset-4">
                 {{ localTime }}
             </time>

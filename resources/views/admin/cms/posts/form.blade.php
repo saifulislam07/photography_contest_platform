@@ -60,7 +60,7 @@
 
     @if ($post->exists)
         @can('cms.delete')
-            <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" class="mt-8" onsubmit="return confirm('Delete this post?')">
+            <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" class="mt-8" data-confirm="Delete this post?">
                 @csrf
                 @method('DELETE')
                 <x-admin::button variant="danger">Delete post</x-admin::button>

@@ -33,6 +33,7 @@ const registry = {
 
 // Which page props each section receives (sections without an entry need none).
 const sectionProps = {
+    hero: ['hero'],
     about: ['about'],
     countdown: ['countdown'],
     categories: ['categories'],
@@ -45,6 +46,7 @@ const sectionProps = {
 
 const props = defineProps({
     sections: { type: Array, required: true },
+    hero: { type: Object, default: null },
     about: { type: String, default: null },
     countdown: { type: Object, default: null },
     categories: { type: Array, default: () => [] },

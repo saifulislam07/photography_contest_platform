@@ -5,6 +5,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         @include('partials.seo-head')
+        @include('partials.site-verification')
         @if ($favicon = $branding->faviconUrl())
             <link rel="icon" href="{{ $favicon }}">
         @endif
@@ -13,6 +14,7 @@
         @routes
         @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
+        @include('partials.analytics')
     </head>
     <body class="bg-paper font-sans text-ink antialiased">
         @inertia

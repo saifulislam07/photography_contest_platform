@@ -6,7 +6,7 @@ defineProps({ disabled: { type: Boolean, default: false } });
     <button
         type="submit"
         :disabled="disabled"
-        class="inline-flex w-full items-center justify-center rounded-md bg-accent px-4 py-2.5 font-semibold text-white transition hover:bg-accent-dark focus:ring-2 focus:ring-accent/40 focus:outline-none disabled:opacity-60"
+        class="btn w-full bg-ink text-white hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
     >
         <slot />
     </button>

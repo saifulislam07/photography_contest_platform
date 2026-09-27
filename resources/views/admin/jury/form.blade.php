@@ -53,7 +53,7 @@
     </form>
 
     @if ($member->exists)
-        <form method="POST" action="{{ route('admin.editions.jury.destroy', [$edition, $member]) }}" class="mt-8" onsubmit="return confirm('Remove this jury member?')">
+        <form method="POST" action="{{ route('admin.editions.jury.destroy', [$edition, $member]) }}" class="mt-8" data-confirm="Remove this jury member?">
             @csrf
             @method('DELETE')
             <x-admin::button variant="danger">Remove</x-admin::button>

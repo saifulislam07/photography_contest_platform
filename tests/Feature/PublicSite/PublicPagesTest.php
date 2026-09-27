@@ -62,7 +62,7 @@ it('shows a category with its rules, prizes and upload requirements', function (
             ->where('category.upload.minLongEdgePx', 2400)
             ->where('category.upload.maxFileBytes', 30 * 1024 * 1024)
             ->where('category.prizes.0.title', 'Best Story')
-            ->where('category.prizes.0.cash', 'USD 1,500.00')
+            ->where('category.prizes.0.cash', 'USD 1,500')
             ->where('seo.title', 'Photo Story — International Photography Awards')
             ->where('seo.description', 'Tell a story.'));
 });

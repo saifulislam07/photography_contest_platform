@@ -47,6 +47,7 @@ class HomeSections
     private function dataFor(string $section): array
     {
         return match ($section) {
+            'hero' => ['hero' => ['image' => $this->site->heroImage(), 'highlights' => $this->site->highlights()]],
             'about' => ['about' => $this->site->pageIntro('about')],
             'countdown' => ['countdown' => $this->site->countdown()],
             'categories' => ['categories' => $this->site->categories()],
@@ -54,7 +55,7 @@ class HomeSections
             'jury' => ['jury' => $this->site->jury((int) config('home.limits.jury'))],
             'fees', 'timeline' => ['timeline' => $this->site->timeline()],
             'faq' => ['faqGroups' => $this->site->faqGroups((int) config('home.limits.faq'))],
-            default => [], // hero, notify, judging, winners use shared props only
+            default => [], // notify, judging, winners use shared props only
         };
     }
 

@@ -33,7 +33,7 @@
 
     @if ($faq->exists)
         @can('cms.delete')
-            <form method="POST" action="{{ route('admin.faqs.destroy', $faq) }}" class="mt-8" onsubmit="return confirm('Delete this question?')">
+            <form method="POST" action="{{ route('admin.faqs.destroy', $faq) }}" class="mt-8" data-confirm="Delete this question?">
                 @csrf
                 @method('DELETE')
                 <x-admin::button variant="danger">Delete</x-admin::button>

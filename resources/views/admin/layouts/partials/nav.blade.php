@@ -1,38 +1,68 @@
 @php
-    $item = fn (string $pattern) => request()->routeIs($pattern)
-        ? 'block rounded px-3 py-2 bg-white/10 text-white'
-        : 'block rounded px-3 py-2 hover:bg-white/10';
+    $link = function (string $pattern): string {
+        $base = 'group relative flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors';
+
+        return request()->routeIs($pattern)
+            ? "{$base} bg-accent/[0.08] text-accent"
+            : "{$base} text-gray-600 hover:bg-gray-100 hover:text-ink";
+    };
+    $heading = 'px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 collapsed:lg:hidden';
 @endphp
 
-<a href="{{ route('admin.dashboard') }}" class="{{ $item('admin.dashboard') }}">Dashboard</a>
+<a href="{{ route('admin.dashboard') }}" class="{{ $link('admin.dashboard') }}" title="Dashboard">
+    <x-admin::icon name="dashboard" /><span class="collapsed:lg:hidden">Dashboard</span>
+</a>
 
 @can('editions.view')
-    <a href="{{ route('admin.editions.index') }}" class="{{ $item('admin.editions.index') }}">Editions</a>
+    <a href="{{ route('admin.editions.index') }}" class="{{ $link('admin.editions.index') }}" title="Editions">
+        <x-admin::icon name="editions" /><span class="collapsed:lg:hidden">Editions</span>
+    </a>
 @endcan
 
 @if ($current = current_edition())
-    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">{{ $current->name }}</p>
+    <p class="{{ $heading }} truncate">{{ $current->name }}</p>
     @can('categories.view')
-        <a href="{{ route('admin.editions.categories.index', $current->id) }}" class="{{ $item('admin.editions.categories.*') }}">Categories</a>
-        <a href="{{ route('admin.editions.prizes.index', $current->id) }}" class="{{ $item('admin.editions.prizes.*') }}">Prizes</a>
+        <a href="{{ route('admin.editions.categories.index', $current->id) }}" class="{{ $link('admin.editions.categories.*') }}" title="Categories">
+            <x-admin::icon name="categories" /><span class="collapsed:lg:hidden">Categories</span>
+        </a>
+        <a href="{{ route('admin.editions.prizes.index', $current->id) }}" class="{{ $link('admin.editions.prizes.*') }}" title="Prizes">
+            <x-admin::icon name="prizes" /><span class="collapsed:lg:hidden">Prizes</span>
+        </a>
     @endcan
     @can('judging.view')
-        <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $item('admin.editions.jury.*') }}">Jury</a>
+        <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $link('admin.editions.jury.*') }}" title="Jury">
+            <x-admin::icon name="jury" /><span class="collapsed:lg:hidden">Jury</span>
+        </a>
     @endcan
 @endif
 
 @can('cms.view')
-    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">Content</p>
-    <a href="{{ route('admin.pages.index') }}" class="{{ $item('admin.pages.*') }}">Pages</a>
-    <a href="{{ route('admin.posts.index') }}" class="{{ $item('admin.posts.*') }}">News</a>
-    <a href="{{ route('admin.faqs.index') }}" class="{{ $item('admin.faqs.*') }}">FAQ</a>
-    <a href="{{ route('admin.terms.index') }}" class="{{ $item('admin.terms.*') }}">Terms &amp; policies</a>
-    <a href="{{ route('admin.contact-messages.index') }}" class="{{ $item('admin.contact-messages.*') }}">Contact inbox</a>
+    <p class="{{ $heading }}">Content</p>
+    <a href="{{ route('admin.pages.index') }}" class="{{ $link('admin.pages.*') }}" title="Pages">
+        <x-admin::icon name="pages" /><span class="collapsed:lg:hidden">Pages</span>
+    </a>
+    <a href="{{ route('admin.posts.index') }}" class="{{ $link('admin.posts.*') }}" title="News">
+        <x-admin::icon name="news" /><span class="collapsed:lg:hidden">News</span>
+    </a>
+    <a href="{{ route('admin.faqs.index') }}" class="{{ $link('admin.faqs.*') }}" title="FAQ">
+        <x-admin::icon name="faq" /><span class="collapsed:lg:hidden">FAQ</span>
+    </a>
+    <a href="{{ route('admin.terms.index') }}" class="{{ $link('admin.terms.*') }}" title="Terms & policies">
+        <x-admin::icon name="terms" /><span class="collapsed:lg:hidden">Terms &amp; policies</span>
+    </a>
+    <a href="{{ route('admin.contact-messages.index') }}" class="{{ $link('admin.contact-messages.*') }}" title="Contact inbox">
+        <x-admin::icon name="inbox" /><span class="collapsed:lg:hidden">Contact inbox</span>
+        @if ($unread = \App\Models\ContactMessage::query()->whereNull('handled_at')->count())
+            <span class="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $unread }}</span>
+        @endif
+    </a>
 @endcan
 
 @can('settings.view')
-    <p class="mt-4 px-3 pb-1 text-[11px] uppercase tracking-wide text-gray-500">System</p>
-    <a href="{{ route('admin.settings.general') }}" class="{{ $item('admin.settings.*') }}">Settings</a>
+    <p class="{{ $heading }}">System</p>
+    <a href="{{ route('admin.settings.general') }}" class="{{ $link('admin.settings.*') }}" title="Settings">
+        <x-admin::icon name="settings" /><span class="collapsed:lg:hidden">Settings</span>
+    </a>
 @endcan
 
 {{-- Later phases add their menu items here. --}}

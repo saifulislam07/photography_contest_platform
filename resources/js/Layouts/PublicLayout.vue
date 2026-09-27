@@ -1,6 +1,6 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LocaleSwitcher from '@/Components/LocaleSwitcher.vue';
 import Seo from '@/Components/Seo.vue';
 import EmailSignupForm from '@/Components/Site/EmailSignupForm.vue';
@@ -9,7 +9,12 @@ import { ctaFor } from '@/utils/phaseCta';
 const page = usePage();
 const menuOpen = ref(false);
 const stopListening = router.on('navigate', () => (menuOpen.value = false));
-onBeforeUnmount(stopListening);
+onBeforeUnmount(() => {
+    stopListening();
+    document.documentElement.classList.remove('overflow-hidden');
+});
+// Lock page scroll behind the full-screen mobile menu.
+watch(menuOpen, (open) => document.documentElement.classList.toggle('overflow-hidden', open));
 
 const nav = [
     { label: 'Categories', route: 'categories.index', match: 'categories.*' },
@@ -28,73 +33,87 @@ const isActive = (item) => route().current(item.match);
 
 <template>
     <Seo />
-    <a href="#main" class="sr-only z-50 rounded bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+    <a href="#main" class="sr-only z-[60] bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}
     </a>
 
     <div class="flex min-h-screen flex-col">
-        <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+        <header class="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
             <slot name="header">
-                <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
+                <div class="container-page flex h-16 items-center justify-between gap-4 md:h-[4.5rem]">
                     <!-- min-w-0 + truncate: a long site name must never push the CTA off small screens. -->
-                    <Link :href="route('home')" class="flex min-w-0 items-center gap-2 font-serif text-base font-bold sm:text-lg md:text-xl">
+                    <Link :href="route('home')" class="flex min-w-0 items-center gap-3">
                         <img v-if="$page.props.app.logoUrl" :src="$page.props.app.logoUrl" :alt="$page.props.app.name" class="h-9 w-auto max-w-40 object-contain" />
-                        <span v-else class="truncate" :title="$page.props.app.name">{{ $page.props.app.name }}</span>
+                        <span v-else class="truncate font-serif text-lg leading-none font-semibold tracking-tight sm:text-xl" :title="$page.props.app.name">{{ $page.props.app.name }}</span>
                     </Link>
 
-                    <nav class="hidden items-center gap-5 text-sm lg:flex" :aria-label="$t('Main')">
+                    <nav class="hidden items-center gap-7 xl:flex" :aria-label="$t('Main')">
                         <Link
                             v-for="item in nav"
                             :key="item.route"
                             :href="route(item.route)"
-                            class="hover:text-accent"
-                            :class="isActive(item) ? 'font-semibold text-accent' : ''"
+                            class="relative py-2 text-[12px] font-medium tracking-[0.14em] uppercase transition-colors hover:text-accent"
+                            :class="isActive(item) ? 'text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-ink' : 'text-ink/70'"
                             :aria-current="isActive(item) ? 'page' : undefined"
                         >
                             {{ $t(item.label) }}
                         </Link>
                     </nav>
 
-                    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                    <div class="flex shrink-0 items-center gap-3 sm:gap-5">
                         <template v-if="$page.props.auth.user">
-                            <Link :href="route('account.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('My account') }}</Link>
-                            <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Admin') }}</a>
-                            <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Judging') }}</Link>
-                            <Link :href="route('logout')" method="post" as="button" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Log out') }}</Link>
+                            <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent lg:inline">{{ $t('Admin') }}</a>
+                            <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent lg:inline">{{ $t('Judging') }}</Link>
+                            <Link :href="route('account.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent md:inline">{{ $t('My account') }}</Link>
                         </template>
-                        <Link v-else :href="route('login')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Log in') }}</Link>
+                        <Link v-else :href="route('login')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent md:inline">{{ $t('Log in') }}</Link>
 
-                        <Link :href="cta.href" class="rounded-md bg-accent px-3 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-accent-dark md:px-4">
+                        <Link :href="cta.href" class="btn bg-ink px-4 py-2.5 text-white hover:bg-accent sm:px-5">
                             {{ $t(cta.label) }}
                         </Link>
 
                         <button
                             type="button"
-                            class="rounded-md p-2 lg:hidden"
+                            class="-mr-2 p-2 xl:hidden"
                             :aria-expanded="menuOpen"
                             aria-controls="mobile-menu"
                             @click="menuOpen = !menuOpen"
                         >
                             <span class="sr-only">{{ $t('Menu') }}</span>
-                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path v-if="!menuOpen" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+                            <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path v-if="!menuOpen" stroke-linecap="round" d="M4 8h16M4 16h16" />
                                 <path v-else stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
                             </svg>
                         </button>
                     </div>
                 </div>
 
-                <nav v-show="menuOpen" id="mobile-menu" class="border-t border-line px-4 pb-4 lg:hidden" :aria-label="$t('Main')">
-                    <ul class="divide-y divide-line">
-                        <li v-for="item in nav" :key="item.route">
-                            <Link :href="route(item.route)" class="block py-3" :class="isActive(item) ? 'font-semibold text-accent' : ''">{{ $t(item.label) }}</Link>
-                        </li>
-                        <li v-if="!$page.props.auth.user"><Link :href="route('login')" class="block py-3">{{ $t('Log in') }}</Link></li>
-                        <template v-else>
-                            <li><Link :href="route('account.dashboard')" class="block py-3">{{ $t('My account') }}</Link></li>
-                            <li><Link :href="route('logout')" method="post" as="button" class="block w-full py-3 text-left">{{ $t('Log out') }}</Link></li>
-                        </template>
-                    </ul>
+                <nav
+                    v-show="menuOpen"
+                    id="mobile-menu"
+                    class="fixed inset-x-0 top-16 bottom-0 overflow-y-auto bg-paper md:top-[4.5rem] xl:hidden"
+                    :aria-label="$t('Main')"
+                >
+                    <div class="container-page py-8">
+                        <ul class="border-t border-line">
+                            <li v-for="item in nav" :key="item.route" class="border-b border-line">
+                                <Link :href="route(item.route)" class="flex items-center justify-between py-4 font-serif text-2xl" :class="isActive(item) ? 'text-accent' : ''">
+                                    {{ $t(item.label) }}
+                                    <span aria-hidden="true" class="text-base text-muted">&rarr;</span>
+                                </Link>
+                            </li>
+                        </ul>
+                        <ul class="mt-8 space-y-3 text-sm tracking-[0.14em] uppercase">
+                            <li v-if="!$page.props.auth.user"><Link :href="route('login')">{{ $t('Log in') }}</Link></li>
+                            <li v-if="!$page.props.auth.user"><Link :href="route('register')">{{ $t('Create account') }}</Link></li>
+                            <template v-else>
+                                <li><Link :href="route('account.dashboard')">{{ $t('My account') }}</Link></li>
+                                <li v-if="$page.props.auth.isStaff"><a :href="route('admin.dashboard')">{{ $t('Admin') }}</a></li>
+                                <li v-if="$page.props.auth.isJudge"><Link :href="route('judge.dashboard')">{{ $t('Judging') }}</Link></li>
+                                <li><Link :href="route('logout')" method="post" as="button" class="uppercase">{{ $t('Log out') }}</Link></li>
+                            </template>
+                        </ul>
+                    </div>
                 </nav>
             </slot>
         </header>
@@ -103,37 +122,47 @@ const isActive = (item) => route().current(item.match);
             <slot />
         </main>
 
-        <footer class="bg-ink text-white/80">
+        <footer class="border-t border-line bg-white">
             <slot name="footer">
-                <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-3 md:px-8">
-                    <div class="space-y-3">
-                        <p class="font-serif text-xl font-bold text-white">{{ $page.props.app.name }}</p>
-                        <p v-if="$page.props.app.tagline" class="text-sm">{{ $page.props.app.tagline }}</p>
-                        <ul v-if="Object.keys($page.props.app.socialLinks).length" class="flex flex-wrap gap-4 pt-2 text-sm">
-                            <li v-for="(url, network) in $page.props.app.socialLinks" :key="network">
-                                <a :href="url" target="_blank" rel="noopener noreferrer" class="hover:text-white">{{ socialLabels[network] ?? network }}</a>
-                            </li>
-                        </ul>
+                <div class="container-page grid gap-12 py-16 md:grid-cols-12 md:py-20">
+                    <div class="md:col-span-5">
+                        <p class="font-serif text-3xl leading-tight font-semibold">{{ $page.props.app.name }}</p>
+                        <p v-if="$page.props.app.tagline" class="mt-3 max-w-sm text-muted">{{ $page.props.app.tagline }}</p>
+                        <div class="mt-8 max-w-md">
+                            <p class="eyebrow mb-3 text-muted">{{ $t('Newsletter') }}</p>
+                            <EmailSignupForm list="newsletter" source="footer" button-label="Subscribe" />
+                        </div>
                     </div>
 
-                    <nav :aria-label="$t('Footer')">
-                        <ul class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                            <li v-for="item in $page.props.footerPages" :key="item.url">
-                                <Link :href="item.url" class="hover:text-white">{{ item.title }}</Link>
+                    <nav class="md:col-span-3 md:col-start-7" :aria-label="$t('Contest')">
+                        <p class="eyebrow mb-4 text-muted">{{ $t('Contest') }}</p>
+                        <ul class="space-y-2.5 text-sm">
+                            <li v-for="item in nav.slice(0, 4)" :key="item.route">
+                                <Link :href="route(item.route)" class="hover:text-accent">{{ $t(item.label) }}</Link>
                             </li>
-                            <li><Link :href="route('faq')" class="hover:text-white">{{ $t('FAQ') }}</Link></li>
-                            <li><Link :href="route('blog.index')" class="hover:text-white">{{ $t('News') }}</Link></li>
                         </ul>
                     </nav>
 
-                    <div>
-                        <p class="mb-3 font-semibold text-white">{{ $t('Newsletter') }}</p>
-                        <EmailSignupForm list="newsletter" source="footer" button-label="Subscribe" dark />
-                    </div>
+                    <nav class="md:col-span-3" :aria-label="$t('Footer')">
+                        <p class="eyebrow mb-4 text-muted">{{ $t('Information') }}</p>
+                        <ul class="space-y-2.5 text-sm">
+                            <li v-for="item in $page.props.footerPages" :key="item.url">
+                                <Link :href="item.url" class="hover:text-accent">{{ item.title }}</Link>
+                            </li>
+                            <li><Link :href="route('faq')" class="hover:text-accent">{{ $t('FAQ') }}</Link></li>
+                            <li><Link :href="route('blog.index')" class="hover:text-accent">{{ $t('News') }}</Link></li>
+                        </ul>
+                    </nav>
                 </div>
-                <div class="border-t border-white/10">
-                    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs md:px-8">
+
+                <div class="border-t border-line">
+                    <div class="container-page flex flex-wrap items-center justify-between gap-4 py-5 text-xs text-muted">
                         <p>&copy; {{ new Date().getFullYear() }} {{ $page.props.app.name }}</p>
+                        <ul v-if="Object.keys($page.props.app.socialLinks).length" class="flex flex-wrap gap-5 tracking-[0.14em] uppercase">
+                            <li v-for="(url, network) in $page.props.app.socialLinks" :key="network">
+                                <a :href="url" target="_blank" rel="noopener noreferrer" class="hover:text-ink">{{ socialLabels[network] ?? network }}</a>
+                            </li>
+                        </ul>
                         <LocaleSwitcher />
                     </div>
                 </div>

@@ -1,31 +1,79 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/playfair-display';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../js/**/*.vue';
 
-/* Design tokens — see docs/design.md */
+/* Design tokens — see docs/design.md (editorial, light). Brand colours are overridden from the admin. */
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Playfair Display Variable', 'Playfair Display', ui-serif, Georgia, serif;
 
-    --color-ink: #111418;
-    --color-paper: #fafaf7;
-    --color-accent: #c8102e;
-    --color-accent-dark: #9e0c24;
-    --color-muted: #6b7280;
-    --color-line: #e5e7eb;
+    --color-ink: #1a1a1a;
+    --color-paper: #faf9f6;
+    --color-stone: #f1efea;
+    --color-accent: #b3261e;
+    --color-accent-dark: #8c1d18;
+    --color-muted: #6b6760;
+    --color-line: #e4e0d8;
     --color-judge-bg: #2b2b2b;
 }
 
+/* Page container: 1280px, 20px gutter on phones, 40px on desktop. */
+@utility container-page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 80rem;
+    padding-inline: 1.25rem;
+
+    @media (width >= 48rem) {
+        padding-inline: 2.5rem;
+    }
+}
+
+/* Small tracked uppercase label above headings. */
+@utility eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+/* Editorial button styles. */
+@utility btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    ::selection { background: var(--color-ink); color: #fff; }
+    h1, h2, h3 { text-wrap: balance; }
+}
+
 /* Rich text from the CMS (sanitized HTML). Tailwind's preflight resets these elements. */
-.prose-content { line-height: 1.7; }
+.prose-content { line-height: 1.75; }
 .prose-content > * + * { margin-top: 1em; }
-.prose-content h1, .prose-content h2 { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 700; margin-top: 1.5em; }
-.prose-content h3, .prose-content h4 { font-size: 1.2rem; font-weight: 600; margin-top: 1.25em; }
+.prose-content h1, .prose-content h2 { font-family: var(--font-serif); font-size: 1.75rem; font-weight: 600; line-height: 1.25; margin-top: 1.75em; }
+.prose-content h3, .prose-content h4 { font-size: 1.125rem; font-weight: 600; margin-top: 1.5em; }
 .prose-content ul { list-style: disc; padding-left: 1.5rem; }
 .prose-content ol { list-style: decimal; padding-left: 1.5rem; }
-.prose-content a { color: var(--color-accent); text-decoration: underline; }
-.prose-content blockquote { border-left: 3px solid var(--color-line); padding-left: 1rem; color: var(--color-muted); }
-.prose-content img { max-width: 100%; height: auto; border-radius: 0.25rem; }
-.prose-content figcaption { font-size: 0.875rem; color: var(--color-muted); }
+.prose-content li + li { margin-top: 0.35em; }
+.prose-content a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+.prose-content blockquote { border-left: 2px solid var(--color-ink); padding-left: 1.25rem; font-family: var(--font-serif); font-size: 1.25rem; font-style: italic; }
+.prose-content img { max-width: 100%; height: auto; }
+.prose-content figcaption { font-size: 0.8125rem; color: var(--color-muted); margin-top: 0.5rem; }
+.prose-content strong { font-weight: 600; }
+.prose-content table { width: 100%; font-size: 0.925rem; border-collapse: collapse; }
+.prose-content th, .prose-content td { border-bottom: 1px solid var(--color-line); padding: 0.6rem 0.5rem; text-align: left; }

@@ -99,7 +99,7 @@
                     @can('editions.activate')
                         @unless ($edition->is_active)
                             <form method="POST" action="{{ route('admin.editions.activate', $edition) }}"
-                                  onsubmit="return confirm('Make this the active edition? The current active edition will be deactivated.')">
+                                  data-confirm="Make this the active edition? The current active edition will be deactivated.">
                                 @csrf
                                 <x-admin::button class="w-full">Activate this edition</x-admin::button>
                             </form>
@@ -116,7 +116,7 @@
                     @can('editions.delete')
                         @unless ($edition->is_active)
                             <form method="POST" action="{{ route('admin.editions.destroy', $edition) }}"
-                                  onsubmit="return confirm('Delete this edition?')">
+                                  data-confirm="Delete this edition?">
                                 @csrf
                                 @method('DELETE')
                                 <x-admin::button variant="danger" class="w-full">Delete</x-admin::button>
