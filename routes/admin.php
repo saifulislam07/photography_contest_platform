@@ -3,12 +3,14 @@
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CmsPageController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
 use App\Http\Controllers\Admin\EditorImageController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\FeeTierController;
 use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\PostController;
@@ -161,4 +163,20 @@ Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(f
     Route::get('prizes/{prize}/edit', [PrizeController::class, 'edit'])->middleware('can:categories.update')->name('prizes.edit');
     Route::put('prizes/{prize}', [PrizeController::class, 'update'])->middleware('can:categories.update')->name('prizes.update');
     Route::delete('prizes/{prize}', [PrizeController::class, 'destroy'])->middleware('can:categories.delete')->name('prizes.destroy');
+
+    // Entry fees (price periods) — part of editing the edition.
+    Route::get('fees', [FeeTierController::class, 'edit'])->middleware('can:editions.view')->name('fees.edit');
+    Route::put('fees', [FeeTierController::class, 'update'])->middleware('can:editions.update')->name('fees.update');
+
+    // Coupons
+    Route::get('coupons', [CouponController::class, 'index'])->middleware('can:coupons.view')->name('coupons.index');
+    Route::get('coupons/create', [CouponController::class, 'create'])->middleware('can:coupons.create')->name('coupons.create');
+    Route::post('coupons', [CouponController::class, 'store'])->middleware('can:coupons.create')->name('coupons.store');
+    Route::get('coupons/bulk', [CouponController::class, 'bulk'])->middleware('can:coupons.create')->name('coupons.bulk');
+    Route::post('coupons/bulk', [CouponController::class, 'bulkStore'])->middleware('can:coupons.create')->name('coupons.bulk.store');
+    Route::get('coupons/export', [CouponController::class, 'export'])->middleware('can:coupons.view')->name('coupons.export');
+    Route::get('coupons/{coupon}', [CouponController::class, 'show'])->middleware('can:coupons.view')->name('coupons.show');
+    Route::get('coupons/{coupon}/edit', [CouponController::class, 'edit'])->middleware('can:coupons.update')->name('coupons.edit');
+    Route::put('coupons/{coupon}', [CouponController::class, 'update'])->middleware('can:coupons.update')->name('coupons.update');
+    Route::delete('coupons/{coupon}', [CouponController::class, 'destroy'])->middleware('can:coupons.delete')->name('coupons.destroy');
 });

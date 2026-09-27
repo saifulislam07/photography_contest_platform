@@ -73,6 +73,9 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
 
         // Cart (pricing: Phase 10, checkout: Phase 11)
         Route::get('cart', [CartController::class, 'show'])->name('cart');
+        Route::post('cart/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('cart.coupon');
+        Route::delete('cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+        Route::put('cart/currency', [CartController::class, 'currency'])->name('cart.currency');
         Route::post('cart/{entry}', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.add');
         Route::delete('cart/{entry}', [CartController::class, 'destroy'])->name('cart.remove');
 

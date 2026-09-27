@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CartStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property CartStatus $status
  * @property Carbon|null $checked_out_at
  */
+#[Fillable(['currency', 'coupon_code'])]
 class Cart extends Model
 {
     protected $attributes = ['status' => 'open', 'open_marker' => true];

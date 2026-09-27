@@ -30,6 +30,7 @@ class EditionRequest extends FormRequest
             'settings' => ['array'],
             'settings.entries_editable_after_submission' => ['boolean'],
             'settings.minimum_age' => ['nullable', 'integer', 'between:0,100'],
+            'settings.allow_currency_switch' => ['boolean'],
             'settings.show_scores_in_results' => ['boolean'],
             'settings.participation_certificates' => ['boolean'],
         ];

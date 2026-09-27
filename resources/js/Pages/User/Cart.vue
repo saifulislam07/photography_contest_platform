@@ -1,12 +1,39 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import EntryCard from '@/Components/Entries/EntryCard.vue';
+import InputError from '@/Components/InputError.vue';
 import UserLayout from '@/Layouts/UserLayout.vue';
+import { formatDateTime } from '@/utils/dates';
 
-defineProps({
+const props = defineProps({
     entries: { type: Array, required: true },
     summary: { type: Object, required: true },
+    price: { type: Object, default: null },
+    currency: { type: Object, default: null },
+    timezone: { type: String, default: null },
     checkoutEnabled: { type: Boolean, default: false },
+});
+
+const couponForm = useForm({ code: '' });
+
+function applyCoupon() {
+    couponForm.post(route('account.cart.coupon'), { preserveScroll: true, onSuccess: () => couponForm.reset() });
+}
+
+function removeCoupon() {
+    router.delete(route('account.cart.coupon.remove'), { preserveScroll: true });
+}
+
+function switchCurrency(value) {
+    router.put(route('account.cart.currency'), { currency: value }, { preserveScroll: true });
+}
+
+// Whole days until the price change (at least 1 while it is still ahead).
+const daysUntilRise = computed(() => {
+    const at = props.price?.nextPriceChange?.at;
+    if (!at) return null;
+    return Math.max(1, Math.ceil((new Date(at) - new Date()) / 86400000));
 });
 </script>
 
@@ -22,23 +49,94 @@ defineProps({
 
         <div v-else class="grid gap-8 lg:grid-cols-3">
             <div class="space-y-3 lg:col-span-2">
+                <div v-if="price?.nextPriceChange" class="border-l-2 border-amber-600 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    {{
+                        $t('Prices rise in :days days (:date). The same entries would then cost :amount.', {
+                            days: daysUntilRise,
+                            date: formatDateTime(price.nextPriceChange.at),
+                            amount: price.nextPriceChange.subtotal.formatted,
+                        })
+                    }}
+                </div>
                 <EntryCard v-for="entry in entries" :key="entry.id" :entry="entry" in-cart />
             </div>
 
             <aside class="h-fit border-t-2 border-ink bg-white p-5 lg:sticky lg:top-6">
-                <h2 class="font-semibold">{{ $t('Summary') }}</h2>
-                <dl class="mt-4 divide-y divide-line text-sm">
-                    <div v-for="row in summary.categories" :key="row.categoryId" class="flex justify-between gap-4 py-2">
-                        <dt>{{ row.category }}</dt>
-                        <dd class="tabular-nums">{{ row.count === 1 ? $t('1 entry') : $t(':count entries', { count: row.count }) }}</dd>
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 class="font-semibold">{{ $t('Summary') }}</h2>
+                    <span v-if="price?.phaseLabel" class="text-xs text-muted">{{ $t(':phase prices', { phase: price.phaseLabel }) }}</span>
+                </div>
+
+                <!-- Currency -->
+                <div v-if="currency?.canSwitch" class="mt-4 flex gap-1 text-xs" role="group" :aria-label="$t('Currency')">
+                    <button
+                        v-for="option in currency.options"
+                        :key="option"
+                        type="button"
+                        class="flex-1 border px-2 py-1.5 font-semibold"
+                        :class="option === currency.current ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink'"
+                        :aria-pressed="option === currency.current"
+                        @click="switchCurrency(option)"
+                    >
+                        {{ option }}
+                    </button>
+                </div>
+
+                <div v-if="price?.warnings.length" class="mt-4 border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                    <p v-for="warning in price.warnings" :key="warning">{{ warning }}</p>
+                </div>
+
+                <dl v-if="price" class="mt-4 divide-y divide-line text-sm">
+                    <div v-for="line in price.lines" :key="line.categoryId" class="flex justify-between gap-4 py-2.5">
+                        <dt>
+                            {{ line.category }}
+                            <span class="block text-xs text-muted">{{ line.description }}</span>
+                        </dt>
+                        <dd class="shrink-0 tabular-nums">{{ line.amount.formatted }}</dd>
                     </div>
-                    <div class="flex justify-between gap-4 py-2 font-semibold">
+                    <div v-if="price.discounts.length" class="flex justify-between gap-4 py-2.5">
+                        <dt>{{ $t('Subtotal') }}</dt>
+                        <dd class="tabular-nums">{{ price.subtotal.formatted }}</dd>
+                    </div>
+                    <div v-for="discount in price.discounts" :key="discount.label" class="flex justify-between gap-4 py-2.5 text-green-800">
+                        <dt>
+                            {{ discount.label }}
+                            <button type="button" class="ml-1 text-xs text-muted underline hover:text-accent" @click="removeCoupon">{{ $t('remove') }}</button>
+                        </dt>
+                        <dd class="shrink-0 tabular-nums">−{{ discount.amount.formatted }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-4 pt-3 text-base font-semibold">
                         <dt>{{ $t('Total') }}</dt>
-                        <dd class="tabular-nums">{{ summary.totalEntries === 1 ? $t('1 entry') : $t(':count entries', { count: summary.totalEntries }) }}</dd>
+                        <dd class="tabular-nums">{{ price.total.formatted }}</dd>
                     </div>
                 </dl>
-                <!-- CHECKOUT SLOT: Phase 10 shows fees here; Phase 11 enables the button. -->
-                <button type="button" class="btn mt-5 w-full bg-ink text-white disabled:cursor-not-allowed disabled:opacity-40" :disabled="!checkoutEnabled">
+
+                <!-- A saved coupon that stopped being valid (e.g. used up meanwhile). -->
+                <p v-if="price?.couponRejection" class="mt-3 text-sm text-accent">
+                    {{ price.couponRejection.code }}: {{ price.couponRejection.message }}
+                    <button type="button" class="ml-1 underline" @click="removeCoupon">{{ $t('remove') }}</button>
+                </p>
+
+                <form v-if="price && !price.coupon" class="mt-5" novalidate @submit.prevent="applyCoupon">
+                    <label for="coupon" class="mb-1.5 block text-xs font-medium">{{ $t('Coupon code') }}</label>
+                    <div class="flex">
+                        <input
+                            id="coupon"
+                            v-model="couponForm.code"
+                            type="text"
+                            maxlength="40"
+                            autocomplete="off"
+                            class="min-w-0 flex-1 border border-r-0 border-line px-3 py-2 text-sm uppercase focus:border-ink focus:outline-none"
+                        />
+                        <button type="submit" class="btn border border-ink px-4 py-2 hover:bg-ink hover:text-white" :disabled="couponForm.processing || !couponForm.code">
+                            {{ $t('Apply') }}
+                        </button>
+                    </div>
+                    <InputError :message="couponForm.errors.code" />
+                </form>
+
+                <!-- CHECKOUT SLOT: Phase 11 enables the button. -->
+                <button type="button" class="btn mt-5 w-full bg-ink text-white disabled:cursor-not-allowed disabled:opacity-40" :disabled="!checkoutEnabled || !price?.payable">
                     {{ $t('Checkout') }}
                 </button>
                 <p class="mt-3 text-center text-xs text-muted">{{ $t('Payment is coming next. Your entries are saved in the cart until then.') }}</p>

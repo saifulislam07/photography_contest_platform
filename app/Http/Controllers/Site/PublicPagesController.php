@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Services\CurrentEdition;
 use App\Services\HomeSections;
+use App\Services\Pricing\FeeTable;
 use App\Services\PublicCategories;
 use App\Services\PublicSite;
 use Inertia\Inertia;
@@ -79,15 +81,14 @@ class PublicPagesController extends Controller
         return Inertia::render('Public/Jury', ['jury' => $this->site->jury()]);
     }
 
-    public function fees(): Response
+    public function fees(FeeTable $fees, CurrentEdition $current): Response
     {
         seo()->title(__('Fees & Deadlines'))->description(__('Entry fees and all deadlines of the contest.'));
 
         return Inertia::render('Public/Fees', [
             'intro' => $this->site->pageIntro('fees-and-deadlines'),
             'timeline' => $this->site->timeline(),
-            // Phase 10 fills this from the edition's fee tiers.
-            'fees' => null,
+            'fees' => ($edition = $current->model()) ? $fees->for($edition) : null,
         ]);
     }
 

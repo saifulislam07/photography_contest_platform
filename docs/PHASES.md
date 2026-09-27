@@ -158,8 +158,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: rule tests, cart state tests, code uniqueness, series reorder
 
 ## Phase 10 — Pricing and coupons
-- [ ] Money VO, FeeTier, PriceCalculator, Coupon + reservations, admin, cart breakdown
-- [ ] AC: exhaustive PriceCalculator unit tests
+- [x] Money VO, FeeTier, PriceCalculator, Coupon + reservations, admin, cart breakdown
+- [x] AC: exhaustive PriceCalculator unit tests
 
 ## Phase 11A — Orders, payment core and SSLCommerz
 - [ ] Order/OrderItem/Payment, Checkout Action, gateway interface + manager, SSLCommerz, idempotent completion, reconciliation, checkout UI

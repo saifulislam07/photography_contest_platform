@@ -47,6 +47,12 @@
                     :checked="$edition->settings->entriesEditableAfterSubmission"
                     hint="Images can never be replaced after submission."
                 />
+                <x-admin::checkbox
+                    name="settings[allow_currency_switch]"
+                    label="Entrants may choose the currency they pay in"
+                    :checked="$edition->settings->allowCurrencySwitch"
+                    hint="Otherwise entrants from Bangladesh pay in BDT and everyone else in USD."
+                />
                 <x-admin::input
                     name="settings[minimum_age]"
                     label="Minimum entrant age"

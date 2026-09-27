@@ -63,13 +63,27 @@ class CloneEdition
     /**
      * EXTENSION POINT: each later phase copies its own per-edition data here.
      *  - Phase 4: categories and prizes (done)
-     *  - Phase 10: fee tiers (not coupons)
+     *  - Phase 10: fee tiers (done; coupons are never copied)
      *  - Phase 19: sponsor tiers and sponsor assignments (optional)
      */
     protected function copyRelatedRecords(Edition $source, Edition $clone): void
     {
         $categoryMap = $this->copyCategories($source, $clone);
         $this->copyPrizes($source, $clone, $categoryMap);
+        $this->copyFeeTiers($source, $clone, $categoryMap);
+    }
+
+    /**
+     * @param  array<int, int>  $categoryMap
+     */
+    private function copyFeeTiers(Edition $source, Edition $clone, array $categoryMap): void
+    {
+        foreach ($source->feeTiers()->get() as $tier) {
+            $copy = $tier->replicate(['edition_id', 'category_id']);
+            $copy->edition_id = $clone->id;
+            $copy->category_id = $tier->category_id === null ? null : ($categoryMap[$tier->category_id] ?? null);
+            $copy->save();
+        }
     }
 
     /**

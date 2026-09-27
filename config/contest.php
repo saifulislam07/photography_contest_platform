@@ -6,8 +6,18 @@
 
 return [
 
-    // Currencies an edition can charge in (ISO 4217). Pricing arrives in Phase 10.
+    // Currencies an edition can charge in (ISO 4217).
     'currencies' => ['USD', 'BDT'],
+
+    // Currency by the entrant's country (ISO 3166 alpha-2); everyone else pays
+    // in the edition's default currency. Entrants may switch only if the edition
+    // setting "allow currency switch" is on.
+    'country_currencies' => [
+        'BD' => 'BDT',
+    ],
+
+    // How long a pending checkout holds a coupon use (Phase 11 checkout).
+    'coupon_reservation_minutes' => 60,
 
     // Suggested timezones for the edition form (any valid IANA zone is accepted).
     'suggested_timezones' => ['Asia/Dhaka', 'UTC', 'Europe/London', 'America/New_York', 'Asia/Kolkata', 'Asia/Singapore'],

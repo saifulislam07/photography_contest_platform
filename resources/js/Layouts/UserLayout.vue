@@ -34,6 +34,8 @@ const statusMessages = {
     'entry-deleted': 'The draft was deleted.',
     'entry-added-to-cart': 'The entry is in your cart.',
     'entry-removed-from-cart': 'The entry was moved back to your drafts.',
+    'coupon-applied': 'The coupon was applied.',
+    'coupon-removed': 'The coupon was removed.',
 };
 const flash = computed(() => {
     const status = page.props.flash.status;

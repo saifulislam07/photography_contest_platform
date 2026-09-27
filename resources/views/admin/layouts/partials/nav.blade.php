@@ -29,6 +29,16 @@
             <x-admin::icon name="prizes" /><span class="collapsed:lg:hidden">Prizes</span>
         </a>
     @endcan
+    @can('editions.view')
+        <a href="{{ route('admin.editions.fees.edit', $current->id) }}" class="{{ $link('admin.editions.fees.*') }}" title="Entry fees">
+            <x-admin::icon name="money" /><span class="collapsed:lg:hidden">Entry fees</span>
+        </a>
+    @endcan
+    @can('coupons.view')
+        <a href="{{ route('admin.editions.coupons.index', $current->id) }}" class="{{ $link('admin.editions.coupons.*') }}" title="Coupons">
+            <x-admin::icon name="subscribers" /><span class="collapsed:lg:hidden">Coupons</span>
+        </a>
+    @endcan
     @can('judging.view')
         <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $link('admin.editions.jury.*') }}" title="Jury">
             <x-admin::icon name="jury" /><span class="collapsed:lg:hidden">Jury</span>

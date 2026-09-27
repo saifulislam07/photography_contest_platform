@@ -17,6 +17,8 @@ final readonly class EditionSettings
         public bool $showScoresInResults = false,
         // Phase 18: issue participation certificates.
         public bool $participationCertificates = false,
+        // Phase 10: entrants may pay in another supported currency than the one for their country.
+        public bool $allowCurrencySwitch = false,
     ) {
         //
     }
@@ -31,6 +33,7 @@ final readonly class EditionSettings
             minimumAge: isset($data['minimum_age']) && $data['minimum_age'] !== '' ? (int) $data['minimum_age'] : null,
             showScoresInResults: (bool) ($data['show_scores_in_results'] ?? false),
             participationCertificates: (bool) ($data['participation_certificates'] ?? false),
+            allowCurrencySwitch: (bool) ($data['allow_currency_switch'] ?? false),
         );
     }
 
@@ -44,6 +47,7 @@ final readonly class EditionSettings
             'minimum_age' => $this->minimumAge,
             'show_scores_in_results' => $this->showScoresInResults,
             'participation_certificates' => $this->participationCertificates,
+            'allow_currency_switch' => $this->allowCurrencySwitch,
         ];
     }
 }

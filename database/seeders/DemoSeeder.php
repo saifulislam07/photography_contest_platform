@@ -4,14 +4,20 @@ namespace Database\Seeders;
 
 use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Actions\Pricing\GenerateCoupons;
 use App\Enums\CategoryType;
 use App\Enums\ColorMode;
+use App\Enums\CouponAudience;
+use App\Enums\CouponType;
+use App\Enums\EditionPhase;
 use App\Enums\EntryStatus;
+use App\Enums\PricingModel;
 use App\Enums\Role;
 use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\Coupon;
 use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\Faq;
@@ -203,7 +209,12 @@ class DemoSeeder extends Seeder
         ));
 
         $this->categoriesAndPrizes($edition);
+        $this->feeTiers($edition);
         $this->jury($edition, $kind === 'current' ? 8 : 6, $year);
+
+        if ($kind === 'current') {
+            $this->coupons($edition);
+        }
 
         return $edition->refresh();
     }
@@ -253,6 +264,64 @@ class DemoSeeder extends Seeder
             $prize->edition_id = $edition->id;
             $prize->save();
         }
+    }
+
+    /**
+     * Fees in minor units: first entry + additional entries per category, rising
+     * each period; the series categories cost a flat fee per series.
+     */
+    private function feeTiers(Edition $edition): void
+    {
+        $periods = [
+            EditionPhase::EarlyBird->value => [2500, 1500, 150000, 80000, 3500, 200000],
+            EditionPhase::Regular->value => [3000, 2000, 200000, 100000, 4500, 250000],
+            EditionPhase::Late->value => [4000, 2500, 250000, 120000, 5500, 300000],
+        ];
+        $series = $edition->categories()->where('type', CategoryType::Series)->pluck('id');
+
+        foreach ($periods as $phase => [$usdFirst, $usdMore, $bdtFirst, $bdtMore, $usdSeries, $bdtSeries]) {
+            $edition->feeTiers()->create([
+                'phase' => $phase,
+                'pricing_model' => PricingModel::PerCategoryFirstPlusAdditional,
+                'prices' => [
+                    'USD' => ['first_entry' => $usdFirst, 'additional_entry' => $usdMore],
+                    'BDT' => ['first_entry' => $bdtFirst, 'additional_entry' => $bdtMore],
+                ],
+            ]);
+
+            foreach ($series as $categoryId) {
+                $edition->feeTiers()->create([
+                    'phase' => $phase,
+                    'category_id' => $categoryId,
+                    'pricing_model' => PricingModel::PerEntry,
+                    'prices' => ['USD' => ['first_entry' => $usdSeries], 'BDT' => ['first_entry' => $bdtSeries]],
+                ]);
+            }
+        }
+    }
+
+    private function coupons(Edition $edition): void
+    {
+        $make = function (array $attributes) use ($edition): Coupon {
+            $coupon = new Coupon($attributes);
+            $coupon->edition_id = $edition->id;
+            $coupon->save();
+
+            return $coupon;
+        };
+
+        $make(['code' => 'WELCOME15', 'description' => 'First-time entrants', 'type' => CouponType::Percent, 'value' => 15, 'audience' => CouponAudience::FirstTime]);
+        $make(['code' => 'COMEBACK10', 'description' => 'Thank you for entering before', 'type' => CouponType::Percent, 'value' => 10, 'audience' => CouponAudience::Returning]);
+        $make(['code' => 'BDPHOTO500', 'description' => 'Bangladesh photo clubs', 'type' => CouponType::Fixed, 'value' => 50000, 'currency' => 'BDT', 'country_codes' => ['BD'], 'max_uses' => 300]);
+        $make(['code' => 'SERIES20', 'description' => 'Series push, after early bird', 'type' => CouponType::Percent, 'value' => 20, 'combinable_with_early_bird' => false, 'min_entries' => 2]);
+        $make(['code' => 'FREEENTRY', 'description' => 'One free entry (workshop partners)', 'type' => CouponType::FreeEntries, 'value' => 1, 'max_uses' => 100]);
+        $make(['code' => 'SUMMER25', 'description' => 'Expired summer promotion', 'type' => CouponType::Percent, 'value' => 25, 'ends_at' => now()->subMonth(), 'is_active' => false]);
+
+        app(GenerateCoupons::class)->handle($edition, [
+            'description' => 'Press and jury guests',
+            'type' => CouponType::FreeEntries,
+            'value' => 3,
+        ], 20, 'PRESS');
     }
 
     private function categoryRules(CategoryType $type, ColorMode $colour, bool $youth): string

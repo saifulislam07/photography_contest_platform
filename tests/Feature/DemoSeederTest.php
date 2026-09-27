@@ -48,6 +48,12 @@ it('seeds a complete, browsable demo site', function () {
         ->and(Post::count())->toBeGreaterThan(5)
         ->and(User::where('email', DemoSeeder::ADMIN_EMAIL)->first()?->isSuperAdmin())->toBeTrue();
 
+    // Fees for every period and a set of demo coupons in the current edition.
+    $current = Edition::where('is_active', true)->sole();
+    expect($current->feeTiers()->count())->toBe(9)
+        ->and($current->coupons()->where('code', 'WELCOME15')->exists())->toBeTrue()
+        ->and($current->coupons()->whereNotNull('batch')->count())->toBe(20);
+
     // Entries with processed images (derivatives on the uploads disks) and open carts.
     $demo = User::where('email', DemoSeeder::PHOTOGRAPHER_EMAIL)->firstOrFail();
     $series = Entry::where('user_id', $demo->id)->where('type', 'series')->where('status', EntryStatus::InCart)->firstOrFail();

@@ -108,6 +108,22 @@ class Edition extends Model
     }
 
     /**
+     * @return HasMany<FeeTier, $this>
+     */
+    public function feeTiers(): HasMany
+    {
+        return $this->hasMany(FeeTier::class);
+    }
+
+    /**
+     * @return HasMany<Coupon, $this>
+     */
+    public function coupons(): HasMany
+    {
+        return $this->hasMany(Coupon::class);
+    }
+
+    /**
      * @return HasMany<JuryMember, $this>
      */
     public function juryMembers(): HasMany
