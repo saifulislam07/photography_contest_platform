@@ -27,6 +27,10 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $all->each(fn (string $name) => Permission::findOrCreate($name, 'web'));
 
+        // The registrar keeps the permission list in memory and normally refreshes it
+        // through model events, which seeders may switch off (WithoutModelEvents).
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         /** @var array<string, list<string>> $roles */
         $roles = config('roles.roles');
 
