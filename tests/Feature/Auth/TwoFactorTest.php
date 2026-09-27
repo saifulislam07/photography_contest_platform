@@ -34,6 +34,9 @@ it('walks staff through enabling and confirming 2FA, then lets them in', functio
     $code = (new Google2FA)->getCurrentOtp(decrypt($user->fresh()->two_factor_secret));
     $this->post(route('two-factor.confirm'), ['code' => $code])->assertSessionHasNoErrors();
 
+    // "Continue" leads staff into the admin, not the home page.
+    $this->get(route('two-factor.setup'))->assertInertia(fn (Assert $page) => $page->where('continueUrl', route('admin.dashboard')));
+
     expect($user->fresh()->hasConfirmedTwoFactor())->toBeTrue()
         ->and(Activity::where('event', 'two_factor_confirmed')->where('causer_id', $user->id)->exists())->toBeTrue();
 

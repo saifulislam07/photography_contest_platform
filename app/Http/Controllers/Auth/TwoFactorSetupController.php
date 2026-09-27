@@ -33,7 +33,22 @@ class TwoFactorSetupController extends Controller
             'recoveryCodes' => $confirmed && $request->session()->get('status') === 'two-factor-authentication-confirmed'
                 ? $user->recoveryCodes()
                 : null,
-            'continueUrl' => $request->session()->get('url.intended', route('home')),
+            'continueUrl' => $this->continueUrl($request, $user),
         ]);
+    }
+
+    /**
+     * Where "Continue" leads once 2FA is on. The intended URL is usually used up by the
+     * password confirmation on the way here, so fall back to the user's own area.
+     */
+    private function continueUrl(Request $request, User $user): string
+    {
+        $fallback = match (true) {
+            $user->isStaff() => route('admin.dashboard'),
+            $user->isJudge() => route('judge.dashboard'),
+            default => route('account.dashboard'),
+        };
+
+        return $request->session()->get('url.intended', $fallback);
     }
 }
