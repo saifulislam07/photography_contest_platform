@@ -25,6 +25,34 @@ return [
     // Abuse guard: unfinished uploads a user may have at once.
     'max_pending_per_user' => (int) env('UPLOADS_MAX_PENDING_PER_USER', 20),
 
+    // Disk for the watermarked public derivative (served through the CDN domain).
+    'public_disk' => env('UPLOADS_PUBLIC_DISK', 's3_public'),
+
+    // Lifetime of signed URLs for private derivatives (thumb, judge preview).
+    'signed_url_ttl_minutes' => (int) env('UPLOADS_SIGNED_URL_TTL_MINUTES', 10),
+
+    // Processing (Phase 8B)
+    'processing' => [
+        // Refuse "decompression bombs" before decoding: width × height limit.
+        'max_pixels' => (int) env('UPLOADS_MAX_PIXELS', 200_000_000),
+        // PHP memory for decoding very large originals in the job.
+        'memory_limit' => env('UPLOADS_JOB_MEMORY', '1536M'),
+        // Derivatives: long edge in px, JPEG quality.
+        'derivatives' => [
+            'thumb' => ['long_edge' => 400, 'quality' => 80],
+            'preview' => ['long_edge' => 2400, 'quality' => 90],
+            'public' => ['long_edge' => 1600, 'quality' => 85],
+        ],
+        // Monochrome check: a pixel counts as coloured when max(|r-g|,|g-b|,|r-b|) exceeds
+        // `chroma_tolerance`; the image is flagged when more than `max_colour_ratio` of pixels are.
+        'monochrome' => [
+            'chroma_tolerance' => 18,
+            'max_colour_ratio' => 0.02,
+        ],
+        // Near-duplicate threshold: maximum Hamming distance between 64-bit dHashes.
+        'duplicate_max_distance' => (int) env('UPLOADS_DUPLICATE_MAX_DISTANCE', 6),
+    ],
+
     // MIME type => file extension of the stored original.
     'extensions' => [
         'image/jpeg' => 'jpg',

@@ -4,10 +4,28 @@ use App\Enums\UploadStatus;
 use App\Models\Upload;
 use App\Services\Uploads\FakeMultipartStorage;
 use App\Services\Uploads\MultipartStorage;
+use App\Services\Uploads\UploadFiles;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
+    Storage::fake('s3_private');
+    Storage::fake('s3_public');
     $this->storage = new FakeMultipartStorage;
     $this->app->instance(MultipartStorage::class, $this->storage);
+});
+
+it('deletes the derivatives together with the original', function () {
+    $upload = uploadAged(UploadStatus::Ready, '31 days');
+    $keys = UploadFiles::derivativeKeys($upload->id);
+    Storage::disk('s3_private')->put($keys['thumb'], 'x');
+    Storage::disk('s3_private')->put($keys['preview'], 'x');
+    Storage::disk('s3_public')->put($keys['public'], 'x');
+
+    $this->artisan('uploads:cleanup');
+
+    Storage::disk('s3_private')->assertMissing([$keys['thumb'], $keys['preview']]);
+    Storage::disk('s3_public')->assertMissing($keys['public']);
+    expect($this->storage->deleted)->toContain($upload->path);
 });
 
 function uploadAged(UploadStatus $status, string $age, bool $attached = false): Upload

@@ -11,6 +11,7 @@ use App\Models\Upload;
 use App\Models\User;
 use App\Services\CurrentEdition;
 use App\Services\Uploads\MultipartStorage;
+use App\Services\Uploads\PrivateMediaUrls;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,11 +23,6 @@ use Illuminate\Validation\Rule;
  */
 class UploadController extends Controller
 {
-    public function __construct(private readonly MultipartStorage $storage)
-    {
-        //
-    }
-
     public function store(Request $request, StartUpload $startUpload, CurrentEdition $currentEdition): JsonResponse
     {
         /** @var Edition $edition */
@@ -55,22 +51,22 @@ class UploadController extends Controller
         ], 201);
     }
 
-    public function signPart(Request $request, Upload $upload): JsonResponse
+    public function signPart(Request $request, Upload $upload, MultipartStorage $storage): JsonResponse
     {
         $this->ensurePending($request, $upload);
 
         $data = $request->validate(['partNumber' => ['required', 'integer', 'between:1,10000']]);
 
         return response()->json([
-            'url' => $this->storage->signPart($upload->path, (string) $upload->s3_upload_id, (int) $data['partNumber'], (int) config('uploads.part_url_ttl_minutes')),
+            'url' => $storage->signPart($upload->path, (string) $upload->s3_upload_id, (int) $data['partNumber'], (int) config('uploads.part_url_ttl_minutes')),
         ]);
     }
 
-    public function listParts(Request $request, Upload $upload): JsonResponse
+    public function listParts(Request $request, Upload $upload, MultipartStorage $storage): JsonResponse
     {
         $this->ensurePending($request, $upload);
 
-        return response()->json(['parts' => $this->storage->listParts($upload->path, (string) $upload->s3_upload_id)]);
+        return response()->json(['parts' => $storage->listParts($upload->path, (string) $upload->s3_upload_id)]);
     }
 
     public function complete(Request $request, Upload $upload, CompleteUpload $completeUpload): JsonResponse
@@ -91,12 +87,12 @@ class UploadController extends Controller
         return response()->json(['upload' => $upload->toClientArray()], $upload->status === UploadStatus::Rejected ? 422 : 200);
     }
 
-    public function destroy(Request $request, Upload $upload): JsonResponse
+    public function destroy(Request $request, Upload $upload, MultipartStorage $storage): JsonResponse
     {
         $this->ensureOwner($request, $upload);
 
         if ($upload->status === UploadStatus::Pending) {
-            $this->storage->abort($upload->path, (string) $upload->s3_upload_id);
+            $storage->abort($upload->path, (string) $upload->s3_upload_id);
             $upload->delete();
         }
 
@@ -104,13 +100,17 @@ class UploadController extends Controller
     }
 
     /**
-     * Status for the uploader to poll until processing finishes (Phase 8B).
+     * Status for the uploader to poll until processing finishes; includes a signed
+     * thumbnail URL once the upload is ready.
      */
-    public function show(Request $request, Upload $upload): JsonResponse
+    public function show(Request $request, Upload $upload, PrivateMediaUrls $urls): JsonResponse
     {
         $this->ensureOwner($request, $upload);
 
-        return response()->json(['upload' => $upload->toClientArray()]);
+        return response()->json(['upload' => [
+            ...$upload->toClientArray(),
+            'thumbUrl' => $urls->url($this->user($request), $upload, 'thumb'),
+        ]]);
     }
 
     private function ensureOwner(Request $request, Upload $upload): void

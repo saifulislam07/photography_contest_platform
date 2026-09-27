@@ -57,6 +57,8 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::put('seo', [SettingsController::class, 'updateSeo'])->middleware('can:settings.update')->name('seo.update');
     Route::get('branding', [SettingsController::class, 'editBranding'])->name('branding');
     Route::put('branding', [SettingsController::class, 'updateBranding'])->middleware('can:settings.update')->name('branding.update');
+    Route::get('watermark', [SettingsController::class, 'editWatermark'])->name('watermark');
+    Route::put('watermark', [SettingsController::class, 'updateWatermark'])->middleware('can:settings.update')->name('watermark.update');
 });
 
 // CMS: pages, posts, FAQs, editor image uploads

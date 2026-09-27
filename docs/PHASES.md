@@ -135,8 +135,16 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: `/account/uploads/test` is a LOCAL-ONLY test bench; Phase 9 removes it.
 
 ## Phase 8B — Image processing pipeline
-- [ ] ProcessUpload job, EXIF, pHash, derivatives, duplicates, signed URLs, watermark settings
-- [ ] AC: fixture image tests; no original filenames in derivative keys
+- [x] 1. `ProcessUpload` on `media` (3 tries, backoff 30 s/2 min/10 min, 600 s timeout): temp download → real MIME + true size vs category rules (rejects with reasons; decompression-bomb guard) → monochrome flag → sha256 → EXIF/XMP summary (GPS presence only) → 64-bit dHash in `image_hashes` → thumb 400 / preview 2400 (private) / public 1600 watermarked, metadata stripped, UUID keys → `ready` + `UploadProcessed`
+- [x] 2. `DuplicateDetector`: exact (sha256) and near (MySQL `BIT_COUNT` Hamming ≤ config) matches within the edition → `upload_duplicates` (distance, exact, same_user); flags only
+- [x] 3. `PrivateMediaUrls`: signed 10-minute URLs for thumb/preview after an access check (owner, staff with `entries.view`; judges come in Phase 16)
+- [x] 4. `<PhotoUploader>` polls until ready/rejected and shows the thumbnail or the reason; v-model only contains ready uploads
+- [x] 5. Admin → Settings → Watermark (PNG, position, opacity, scale)
+- [x] AC: fixture tests — valid JPEG, too small, PNG disguised as JPEG, non-image, monochrome flag, EXIF extraction with GPS absent from every derivative, near and exact duplicates, watermark on public only (390 tests)
+- [x] AC: no derivative key contains the original file name (tested)
+- [x] AC: all checks pass; end-to-end on real S3 (SeaweedFS) + Redis worker + browser: processed in 3 s, signed thumbnail rendered, private bucket 403 without signature
+- [~] sRGB conversion: GD cannot convert ICC profiles — non-sRGB originals are detected and flagged (`needs_srgb_conversion`); true conversion needs Imagick on the queue servers (Phase 20). See docs/storage.md.
+- Note: fixed shutter-speed extraction (1/250 s was rounded to 0).
 
 ## Phase 9 — Entry builder and cart
 - [ ] Entry, EntryImage, rules Action, Cart/CartItem, CartSummary, stepper UI, My Entries, Cart page

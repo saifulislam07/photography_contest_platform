@@ -1,5 +1,5 @@
 <nav class="mb-6 flex gap-2 border-b border-gray-200 text-sm" aria-label="Settings sections">
-    @foreach (['general' => 'General', 'seo' => 'SEO', 'branding' => 'Branding'] as $key => $tabLabel)
+    @foreach (['general' => 'General', 'seo' => 'SEO', 'branding' => 'Branding', 'watermark' => 'Watermark'] as $key => $tabLabel)
         <a href="{{ route("admin.settings.{$key}") }}"
            @class([
                '-mb-px border-b-2 px-3 py-2',

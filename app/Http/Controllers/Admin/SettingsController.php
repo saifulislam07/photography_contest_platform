@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\SeoSettings;
+use App\Settings\WatermarkSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
  * Site-wide settings (spatie/laravel-settings): general, SEO and branding.
@@ -104,6 +106,33 @@ class SettingsController extends Controller
         $this->log('branding');
 
         return back()->with('status', 'Branding saved.');
+    }
+
+    public function editWatermark(WatermarkSettings $settings): View
+    {
+        return view('admin::settings.watermark', ['settings' => $settings, 'positions' => WatermarkSettings::POSITIONS]);
+    }
+
+    public function updateWatermark(Request $request, WatermarkSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            // PNG keeps transparency; no SVG (scripts).
+            'image' => ['nullable', 'image', 'mimes:png', 'max:2048'],
+            'remove_image' => ['boolean'],
+            'position' => ['required', Rule::in(array_keys(WatermarkSettings::POSITIONS))],
+            'opacity' => ['required', 'integer', 'between:0,100'],
+            'scale' => ['required', 'integer', 'between:5,60'],
+        ]);
+
+        $settings->image = $this->replaceFile($settings->image, $request->file('image'), $request->boolean('remove_image'), 'watermark');
+        $settings->position = $data['position'];
+        $settings->opacity = (int) $data['opacity'];
+        $settings->scale = (int) $data['scale'];
+        $settings->save();
+
+        $this->log('watermark');
+
+        return back()->with('status', 'Watermark saved. It applies to images processed from now on.');
     }
 
     /**

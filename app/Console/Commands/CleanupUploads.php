@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\UploadStatus;
 use App\Models\Upload;
 use App\Services\Uploads\MultipartStorage;
+use App\Services\Uploads\UploadFiles;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -14,7 +15,7 @@ use Throwable;
 #[Description('Abort stale multipart uploads and delete unattached or rejected uploads (scheduled hourly)')]
 class CleanupUploads extends Command
 {
-    public function handle(MultipartStorage $storage): int
+    public function handle(MultipartStorage $storage, UploadFiles $files): int
     {
         $aborted = 0;
         $deleted = 0;
@@ -42,10 +43,9 @@ class CleanupUploads extends Command
             ->orWhere(fn ($q) => $q->whereIn('status', [UploadStatus::Rejected, UploadStatus::Failed])
                 ->where('created_at', '<', now()->subDays((int) config('uploads.rejected_ttl_days')))));
 
-        $stale->each(function (Upload $upload) use ($storage, &$deleted) {
+        $stale->each(function (Upload $upload) use ($storage, $files, &$deleted) {
             try {
-                // Phase 8B also removes the derivatives.
-                $storage->delete($upload->path);
+                $files->deleteAll($upload, $storage); // original + thumb/preview/public
                 $upload->delete();
                 $deleted++;
             } catch (Throwable $e) {

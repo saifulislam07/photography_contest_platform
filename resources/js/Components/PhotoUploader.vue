@@ -22,7 +22,7 @@ const props = defineProps({
     maxFiles: { type: Number, default: null },
     modelValue: { type: Array, default: () => [] },
 });
-const emit = defineEmits(['update:modelValue', 'uploaded', 'error']);
+const emit = defineEmits(['update:modelValue', 'uploaded', 'processed', 'error']);
 
 const MB = 1024 * 1024;
 const files = reactive({}); // uppy file id → view state
@@ -33,7 +33,8 @@ let uppy = null;
 
 const list = computed(() => Object.values(files));
 const limit = computed(() => props.maxFiles ?? props.rules.maxImages ?? 1);
-const canAddMore = computed(() => list.value.filter((f) => f.state !== 'error').length < limit.value);
+// Failed and rejected files don't use up a slot.
+const canAddMore = computed(() => list.value.filter((f) => !['error', 'rejected'].includes(f.state)).length < limit.value);
 const accept = computed(() => props.rules.allowedMimes.join(','));
 
 function track(file, patch) {
@@ -46,7 +47,8 @@ function fail(message) {
 }
 
 function emitIds() {
-    emit('update:modelValue', list.value.filter((f) => f.state === 'done' && f.upload).map((f) => f.upload.id));
+    // Only processed, accepted images can be used in an entry.
+    emit('update:modelValue', list.value.filter((f) => f.state === 'ready' && f.upload).map((f) => f.upload.id));
 }
 
 /** Browser-side checks before anything is sent (the server re-checks everything). */
@@ -163,9 +165,9 @@ onMounted(() => {
     });
     uppy.on('upload-success', (file, response) => {
         const upload = response?.body?.upload;
-        track(file, { state: 'done', progress: 100, upload });
+        track(file, { state: 'processing', progress: 100, upload });
         emit('uploaded', upload);
-        emitIds();
+        if (upload) pollUntilProcessed(file, upload.id);
     });
     uppy.on('upload-error', (file, error) => {
         const rejected = error?.data?.upload?.status === 'rejected';
@@ -174,7 +176,44 @@ onMounted(() => {
     uppy.on('restriction-failed', (file, error) => fail(error.message));
 });
 
-onBeforeUnmount(() => uppy?.destroy());
+// After the bytes are stored the server processes the image (queue). Poll its status
+// until it is ready (show the thumbnail) or rejected (show why). Simple polling is enough.
+const POLL_MS = 2000;
+const POLL_MAX = 300; // ~10 minutes
+const timers = new Set();
+
+function pollUntilProcessed(file, uploadId, attempt = 0) {
+    const timer = setTimeout(async () => {
+        timers.delete(timer);
+        try {
+            const { upload } = await api('GET', route('uploads.show', uploadId));
+            if (upload.status === 'ready') {
+                track(file, { state: 'ready', upload, thumbUrl: upload.thumbUrl, width: upload.width, height: upload.height });
+                emit('processed', upload);
+                emitIds();
+                return;
+            }
+            if (upload.status === 'rejected' || upload.status === 'failed') {
+                track(file, { state: 'rejected', upload, error: upload.rejectionReason });
+                emitIds();
+                return;
+            }
+        } catch {
+            // transient network error: keep polling
+        }
+        if (attempt < POLL_MAX) {
+            pollUntilProcessed(file, uploadId, attempt + 1);
+        } else {
+            track(file, { state: 'error', error: trans('Processing is taking longer than usual. Check back later.') });
+        }
+    }, POLL_MS);
+    timers.add(timer);
+}
+
+onBeforeUnmount(() => {
+    timers.forEach(clearTimeout);
+    uppy?.destroy();
+});
 
 function addFiles(fileList) {
     errors.value = [];
@@ -246,15 +285,20 @@ const sizeLabel = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `$
         <ul v-if="list.length" class="divide-y divide-line rounded-xl border border-line bg-white">
             <li v-for="file in list" :key="file.id" class="p-4">
                 <div class="flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <p class="truncate text-sm font-medium" :title="file.name">{{ file.name }}</p>
-                        <p class="text-xs text-muted">
-                            {{ sizeLabel(file.size) }}
-                            <template v-if="file.width"> · {{ file.width }} × {{ file.height }} px</template>
-                        </p>
+                    <div class="flex min-w-0 items-center gap-3">
+                        <img v-if="file.thumbUrl" :src="file.thumbUrl" alt="" class="h-14 w-14 shrink-0 rounded object-cover" />
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-medium" :title="file.name">{{ file.name }}</p>
+                            <p class="text-xs text-muted">
+                                {{ sizeLabel(file.size) }}
+                                <template v-if="file.width"> · {{ file.width }} × {{ file.height }} px</template>
+                            </p>
+                        </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-3 text-xs">
-                        <span v-if="file.state === 'done'" class="font-medium text-green-700">{{ $t('Uploaded — processing') }}</span>
+                        <span v-if="file.state === 'processing'" class="font-medium text-muted" role="status">{{ $t('Uploaded — processing…') }}</span>
+                        <span v-if="file.state === 'ready'" class="font-medium text-green-700" role="status">{{ $t('Ready') }}</span>
+                        <span v-if="file.state === 'rejected'" class="font-medium text-accent" role="status">{{ $t('Not accepted') }}</span>
                         <button v-if="file.state === 'uploading'" type="button" class="underline" @click="togglePause(file)">
                             {{ file.paused ? $t('Resume') : $t('Pause') }}
                         </button>
@@ -265,7 +309,7 @@ const sizeLabel = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `$
                     </div>
                 </div>
                 <div
-                    v-if="file.state !== 'error'"
+                    v-if="['checking', 'uploading', 'processing'].includes(file.state)"
                     class="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100"
                     role="progressbar"
                     :aria-valuenow="file.progress"
@@ -273,9 +317,13 @@ const sizeLabel = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `$
                     aria-valuemax="100"
                     :aria-label="file.name"
                 >
-                    <div class="h-full rounded-full transition-all" :class="file.state === 'done' ? 'bg-green-600' : 'bg-accent'" :style="{ width: `${file.progress}%` }" />
+                    <div
+                        class="h-full rounded-full transition-all"
+                        :class="file.state === 'processing' ? 'animate-pulse bg-green-600' : 'bg-accent'"
+                        :style="{ width: `${file.progress}%` }"
+                    />
                 </div>
-                <p v-if="file.state === 'error'" class="mt-2 text-sm text-accent">{{ file.error }}</p>
+                <p v-if="file.state === 'error' || file.state === 'rejected'" class="mt-2 text-sm text-accent">{{ file.error }}</p>
             </li>
         </ul>
     </div>

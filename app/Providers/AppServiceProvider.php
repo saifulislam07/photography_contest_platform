@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\ImageManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // Resolved lazily so a missing bucket config only matters when uploading.
         $this->app->bind(MultipartStorage::class, fn () => new S3MultipartStorage((string) config('uploads.disk')));
+
+        // Imagick when installed (colour management, TIFF), otherwise GD.
+        $this->app->singleton(ImageManager::class, fn () => new ImageManager(
+            extension_loaded('imagick') ? new ImagickDriver : new GdDriver,
+        ));
     }
 
     /**

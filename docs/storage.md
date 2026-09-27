@@ -131,6 +131,43 @@ $s3->putBucketCors(["Bucket" => $b, "CORSConfiguration" => ["CORSRules" => [[
 With `APP_ENV=local`, `/account/uploads/test` is a test bench for the uploader (an active
 edition in an entry phase and one active category are needed).
 
+## Processing pipeline (Phase 8B)
+
+`App\Jobs\ProcessUpload` runs on the **`media`** queue (3 tries, back-off 30 s / 2 min / 10 min,
+10-minute timeout, 1.5 GB memory for decoding) once an upload is complete:
+
+1. Streams the original to a temp file.
+2. Real MIME type (`finfo`) and true dimensions (`getimagesize`, header only) — the file name and
+   declared type are never trusted. Rejects, with a reason shown to the photographer: not an image,
+   a type the category does not accept (e.g. a PNG renamed `.jpg`), more than
+   `UPLOADS_MAX_PIXELS` (decompression bombs), long edge outside the category limits, or undecodable.
+3. SHA-256 of the original.
+4. EXIF/XMP summary into `uploads.meta`: camera, lens, focal length, aperture, shutter, ISO, date
+   taken, software, `gps_present` (**never coordinates**), embedded colour profile.
+5. Derivatives, re-encoded JPEG with **all metadata stripped** and keys from the UUID only:
+
+   | Kind | Long edge | Disk | Who sees it |
+   |---|---|---|---|
+   | `thumbs/{uuid}.jpg` | 400 px | private | owner, staff (signed URL, 10 min) |
+   | `previews/{uuid}.jpg` | 2400 px | private | judges (Phase 16), staff |
+   | `public/{uuid}.jpg` | 1600 px, watermarked | public | website |
+
+6. Monochrome categories: share of clearly coloured pixels → `monochrome_suspect` flag (never a rejection).
+7. 64-bit dHash in `image_hashes`; `upload_duplicates` records exact (same SHA-256) and near
+   (Hamming distance ≤ `UPLOADS_DUPLICATE_MAX_DISTANCE`) matches in the same edition. Flags only.
+8. Status `ready`, `UploadProcessed` event. `<PhotoUploader>` polls and shows the thumbnail or the reason.
+
+Watermark: *Admin → Settings → Watermark* (transparent PNG, position, opacity, width).
+
+### Colour profiles (sRGB) — needs Imagick in production
+
+GD (the driver available without Imagick) cannot convert colour profiles: it ignores the embedded
+ICC profile, so an Adobe RGB or Display P3 original produces slightly desaturated derivatives.
+The pipeline detects the profile and sets `meta.needs_srgb_conversion = true` for such uploads.
+For true sRGB conversion (and TIFF support) install the **Imagick** PHP extension on the queue
+servers — `App\Providers\AppServiceProvider` then picks the Imagick driver automatically; the
+profile conversion itself is wired up with the deployment work in Phase 20.
+
 ## Manual acceptance test (Phase 8A)
 
 1. Chrome DevTools → *Network* → throttle to "Fast 4G".
