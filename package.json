@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "check:bundle": "node scripts/check-bundle.mjs"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.7.1",

@@ -5,12 +5,12 @@ export const visitorTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function formatDateTime(iso, { timeZone = visitorTimeZone, withZone = false } = {}) {
     if (!iso) return '';
-    return new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone,
-        ...(withZone ? { timeZoneName: 'short' } : {}),
-    }).format(new Date(iso));
+    // dateStyle/timeStyle cannot be combined with timeZoneName, so spell the parts out when a zone is shown.
+    const options = withZone
+        ? { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone }
+        : { dateStyle: 'medium', timeStyle: 'short', timeZone };
+
+    return new Intl.DateTimeFormat(undefined, options).format(new Date(iso));
 }
 
 export function formatDate(iso, { timeZone = visitorTimeZone } = {}) {

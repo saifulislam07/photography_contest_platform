@@ -97,7 +97,9 @@ class JuryMemberController extends Controller
             $data[$field] = array_filter((array) ($data[$field] ?? []), fn ($value) => filled($value));
         }
 
-        return collect($data)->except(['photo', 'remove_photo'])->all();
+        unset($data['photo'], $data['remove_photo']);
+
+        return $data;
     }
 
     private function syncPhoto(Request $request, JuryMember $member): void

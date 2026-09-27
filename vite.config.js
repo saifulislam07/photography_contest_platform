@@ -31,6 +31,25 @@ export default defineConfig({
             'ziggy-js': path.resolve(__dirname, 'vendor/tightenco/ziggy'),
         },
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                // Keep Inertia (and what it pulls in) and Vue in ONE shared chunk. Without this,
+                // Rolldown duplicated @inertiajs/vue3 into a lazy page chunk; that second copy's
+                // page state was never initialised, so usePage().props was undefined and every
+                // public page failed to render in the browser.
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'vendor-inertia',
+                            test: /node_modules[\\/](@inertiajs|laravel-precognition|@vue|vue)[\\/]/,
+                            priority: 10,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

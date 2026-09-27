@@ -36,9 +36,10 @@ const isActive = (item) => route().current(item.match);
         <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
             <slot name="header">
                 <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
-                    <Link :href="route('home')" class="flex shrink-0 items-center gap-2 font-serif text-lg font-bold md:text-xl">
-                        <img v-if="$page.props.app.logoUrl" :src="$page.props.app.logoUrl" :alt="$page.props.app.name" class="h-9 w-auto" />
-                        <span v-else>{{ $page.props.app.name }}</span>
+                    <!-- min-w-0 + truncate: a long site name must never push the CTA off small screens. -->
+                    <Link :href="route('home')" class="flex min-w-0 items-center gap-2 font-serif text-base font-bold sm:text-lg md:text-xl">
+                        <img v-if="$page.props.app.logoUrl" :src="$page.props.app.logoUrl" :alt="$page.props.app.name" class="h-9 w-auto max-w-40 object-contain" />
+                        <span v-else class="truncate" :title="$page.props.app.name">{{ $page.props.app.name }}</span>
                     </Link>
 
                     <nav class="hidden items-center gap-5 text-sm lg:flex" :aria-label="$t('Main')">
@@ -54,7 +55,7 @@ const isActive = (item) => route().current(item.match);
                         </Link>
                     </nav>
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                         <template v-if="$page.props.auth.user">
                             <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Admin') }}</a>
                             <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Judging') }}</Link>
@@ -62,7 +63,7 @@ const isActive = (item) => route().current(item.match);
                         </template>
                         <Link v-else :href="route('login')" class="hidden text-sm hover:text-accent sm:inline">{{ $t('Log in') }}</Link>
 
-                        <Link :href="cta.href" class="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-dark md:px-4">
+                        <Link :href="cta.href" class="rounded-md bg-accent px-3 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-accent-dark md:px-4">
                             {{ $t(cta.label) }}
                         </Link>
 

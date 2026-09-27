@@ -24,7 +24,7 @@ class PublicSite
 
     public function phase(): EditionPhase
     {
-        return $this->currentEdition->get()?->phase ?? EditionPhase::Draft;
+        return $this->currentEdition->get()->phase ?? EditionPhase::Draft;
     }
 
     /** @var list<array<string, mixed>>|null */

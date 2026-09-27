@@ -94,9 +94,20 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - Note: `TrimStrings` skips `title_suffix` so its leading separator space survives.
 
 ## Phase 6 — Public website
-- [ ] Phase-aware home sections via config map, all public pages
-- [ ] JuryMember, NotifyRequest, NewsletterSubscriber, contact form, countdown, sponsor slots
-- [ ] AC: section-per-phase tests, double opt-in, contact throttling, SEO meta, responsive at 360/768/1440
+- [x] 1. Design tokens from `docs/design.md`, mobile-first, accessible (skip link, keyboard menu, native `<details>` FAQ, AA contrast, alt text), lazy images with width/height and `srcset`
+- [x] 2. PublicLayout: logo, main nav + mobile menu, phase-aware CTA (Get notified / Enter now / Results coming / See winners), footer with CMS pages, social links, newsletter signup, locale switcher
+- [x] 3. Home sections chosen per phase from `config/home.php` (no nested ifs); `HomeSections` loads only the data those sections need
+- [x] 4. Pages: Categories (list + detail with rules, prizes, upload requirements), Prizes, Jury, Fees & Deadlines (timeline table, fee slot for Phase 10), FAQ (grouped, searchable), Contact, News, CMS pages (Rules, About, Terms, Privacy, Refund Policy)
+- [x] 5. `JuryMember` (translatable title/bio, photo with srcset) + admin CRUD with drag-sort
+- [x] 6. `NotifyRequest` and `NewsletterSubscriber` with double opt-in (hashed tokens), signed unsubscribe link (GET confirms, POST unsubscribes)
+- [x] 7. Contact form: stored, emailed to support (Reply-To sender), Turnstile, rate limited (3 per 10 min per IP); admin inbox
+- [x] 8. `<Countdown>` in the visitor's timezone with the edition timezone in the tooltip
+- [x] 9. `<SponsorStrip>` + shared `sponsors` prop slot; no `/sponsors` route until Phase 19
+- [x] AC: tests — sections per phase (all 9), notify-me / newsletter double opt-in, contact throttling (283 tests)
+- [x] AC: every page has its own SEO title/description (tested)
+- [x] AC: 360 / 768 / 1440 px — no horizontal overflow on 10 pages × 3 widths (Chrome DevTools emulation), screenshots reviewed
+- [x] AC: all checks pass
+- Note: fixed a production-build bug — Rolldown bundled `@inertiajs/vue3` twice, so Vue pages crashed in the browser (present since Inertia pages existed; `npm run dev` hid it). `vite.config.js` now groups Inertia/Vue into one chunk and CI runs `npm run check:bundle`.
 
 ## Phase 7 — User panel and profile
 - [ ] UserLayout nav, Profile, dashboard, account settings
