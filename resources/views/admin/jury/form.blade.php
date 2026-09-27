@@ -7,7 +7,7 @@
 
     <form method="POST" enctype="multipart/form-data"
           action="{{ $member->exists ? route('admin.editions.jury.update', [$edition, $member]) : route('admin.editions.jury.store', $edition) }}"
-          class="max-w-3xl space-y-6">
+          class="space-y-6">
         @csrf
         @if ($member->exists)
             @method('PUT')

@@ -3,7 +3,7 @@
 @section('title', "Timeline — {$edition->name}")
 
 @section('content')
-    <form method="POST" action="{{ route('admin.editions.timeline.update', $edition) }}" class="max-w-3xl space-y-6">
+    <form method="POST" action="{{ route('admin.editions.timeline.update', $edition) }}" class="space-y-6">
         @csrf
         @method('PUT')
 

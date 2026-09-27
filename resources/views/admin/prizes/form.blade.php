@@ -7,7 +7,7 @@
 
     <form method="POST"
           action="{{ $prize->exists ? route('admin.editions.prizes.update', [$edition, $prize]) : route('admin.editions.prizes.store', $edition) }}"
-          class="max-w-3xl space-y-6">
+          class="space-y-6">
         @csrf
         @if ($prize->exists)
             @method('PUT')

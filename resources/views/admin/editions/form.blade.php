@@ -3,7 +3,7 @@
 @section('title', $edition->exists ? "Edit {$edition->name}" : 'New edition')
 
 @section('content')
-    <form method="POST" action="{{ $edition->exists ? route('admin.editions.update', $edition) : route('admin.editions.store') }}" class="max-w-3xl space-y-6">
+    <form method="POST" action="{{ $edition->exists ? route('admin.editions.update', $edition) : route('admin.editions.store') }}" class="space-y-6">
         @csrf
         @if ($edition->exists)
             @method('PUT')

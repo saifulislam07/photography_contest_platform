@@ -5,7 +5,7 @@
 @section('content')
     @php($locales = config('contest.locales'))
 
-    <form method="POST" action="{{ $faq->exists ? route('admin.faqs.update', $faq) : route('admin.faqs.store') }}" class="max-w-3xl space-y-6">
+    <form method="POST" action="{{ $faq->exists ? route('admin.faqs.update', $faq) : route('admin.faqs.store') }}" class="space-y-6">
         @csrf
         @if ($faq->exists)
             @method('PUT')

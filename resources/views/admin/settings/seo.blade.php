@@ -5,7 +5,7 @@
 @section('content')
     @include('admin::settings.partials.tabs')
 
-    <form method="POST" action="{{ route('admin.settings.seo.update') }}" enctype="multipart/form-data" class="max-w-3xl space-y-6">
+    <form method="POST" action="{{ route('admin.settings.seo.update') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
 
