@@ -2,7 +2,18 @@
     $branding = app(\App\Settings\BrandingSettings::class);
     $siteName = app(\App\Settings\GeneralSettings::class)->site_name;
     $user = auth()->user();
-    $flash = array_filter(['success' => session('status'), 'error' => session('error')]);
+    // Fortify flashes status keys; turn them into readable messages.
+    $statusMessages = [
+        'profile-information-updated' => 'Profile saved.',
+        'password-updated' => 'Password changed.',
+        'recovery-codes-generated' => 'New recovery codes generated. The old ones no longer work.',
+        'two-factor-authentication-confirmed' => 'Two-factor authentication is on.',
+        'verification-link-sent' => 'Verification link sent. Check your inbox.',
+    ];
+    $flash = array_filter([
+        'success' => $statusMessages[session('status')] ?? session('status'),
+        'error' => session('error'),
+    ]);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -90,9 +101,14 @@
                                 <span class="mt-2 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">{{ \Illuminate\Support\Str::headline($role) }}</span>
                             @endif
                         </div>
-                        <a href="{{ route('account.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
-                            <x-admin::icon name="user" size="size-4" class="text-gray-500" /> My account
+                        <a href="{{ route('admin.profile') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
+                            <x-admin::icon name="user" size="size-4" class="text-gray-500" /> My profile
                         </a>
+                        @if ($user?->usesPhotographerPanel())
+                            <a href="{{ route('account.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
+                                <x-admin::icon name="photo" size="size-4" class="text-gray-500" /> Photographer panel
+                            </a>
+                        @endif
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-gray-50" role="menuitem">

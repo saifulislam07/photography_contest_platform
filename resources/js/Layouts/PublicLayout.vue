@@ -47,12 +47,12 @@ const isActive = (item) => route().current(item.match);
                         <span v-else class="truncate font-serif text-lg leading-none font-semibold tracking-tight sm:text-xl" :title="$page.props.app.name">{{ $page.props.app.name }}</span>
                     </Link>
 
-                    <nav class="hidden items-center gap-7 xl:flex" :aria-label="$t('Main')">
+                    <nav class="hidden items-center gap-5 xl:flex 2xl:gap-7" :aria-label="$t('Main')">
                         <Link
                             v-for="item in nav"
                             :key="item.route"
                             :href="route(item.route)"
-                            class="relative py-2 text-[12px] font-medium tracking-[0.14em] uppercase transition-colors hover:text-accent"
+                            class="relative py-2 text-[12px] font-medium tracking-[0.12em] whitespace-nowrap uppercase transition-colors hover:text-accent"
                             :class="isActive(item) ? 'text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-ink' : 'text-ink/70'"
                             :aria-current="isActive(item) ? 'page' : undefined"
                         >
@@ -60,11 +60,12 @@ const isActive = (item) => route().current(item.match);
                         </Link>
                     </nav>
 
-                    <div class="flex shrink-0 items-center gap-3 sm:gap-5">
+                    <div class="flex shrink-0 items-center gap-3 sm:gap-4 2xl:gap-5">
                         <template v-if="$page.props.auth.user">
-                            <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent lg:inline">{{ $t('Admin') }}</a>
-                            <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent lg:inline">{{ $t('Judging') }}</Link>
-                            <Link :href="route('account.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent md:inline">{{ $t('My account') }}</Link>
+                            <a v-if="$page.props.auth.isStaff" :href="route('admin.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] whitespace-nowrap text-ink/70 uppercase hover:text-accent md:inline">{{ $t('Admin') }}</a>
+                            <Link v-if="$page.props.auth.isJudge" :href="route('judge.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] whitespace-nowrap text-ink/70 uppercase hover:text-accent md:inline">{{ $t('Judging') }}</Link>
+                            <!-- Staff have no photographer panel; their profile is in the admin. -->
+                            <Link v-if="$page.props.auth.isPhotographer" :href="route('account.dashboard')" class="hidden text-[12px] font-medium tracking-[0.14em] whitespace-nowrap text-ink/70 uppercase hover:text-accent md:inline">{{ $t('My account') }}</Link>
                         </template>
                         <Link v-else :href="route('login')" class="hidden text-[12px] font-medium tracking-[0.14em] text-ink/70 uppercase hover:text-accent md:inline">{{ $t('Log in') }}</Link>
 
@@ -107,7 +108,7 @@ const isActive = (item) => route().current(item.match);
                             <li v-if="!$page.props.auth.user"><Link :href="route('login')">{{ $t('Log in') }}</Link></li>
                             <li v-if="!$page.props.auth.user"><Link :href="route('register')">{{ $t('Create account') }}</Link></li>
                             <template v-else>
-                                <li><Link :href="route('account.dashboard')">{{ $t('My account') }}</Link></li>
+                                <li v-if="$page.props.auth.isPhotographer"><Link :href="route('account.dashboard')">{{ $t('My account') }}</Link></li>
                                 <li v-if="$page.props.auth.isStaff"><a :href="route('admin.dashboard')">{{ $t('Admin') }}</a></li>
                                 <li v-if="$page.props.auth.isJudge"><Link :href="route('judge.dashboard')">{{ $t('Judging') }}</Link></li>
                                 <li><Link :href="route('logout')" method="post" as="button" class="uppercase">{{ $t('Log out') }}</Link></li>

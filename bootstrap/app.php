@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAdminArea;
 use App\Http\Middleware\EnsureJudgeArea;
+use App\Http\Middleware\EnsurePhotographerArea;
 use App\Http\Middleware\EnsureSubmissionsOpen;
 use App\Http\Middleware\EnsureTermsAccepted;
 use App\Http\Middleware\EnsureTwoFactorCanBeDisabled;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.area' => EnsureAdminArea::class,
             'judge.area' => EnsureJudgeArea::class,
+            'photographer.area' => EnsurePhotographerArea::class,
             'two-factor.required' => RequireTwoFactor::class,
             'turnstile' => VerifyTurnstile::class,
             'terms.accepted' => EnsureTermsAccepted::class,

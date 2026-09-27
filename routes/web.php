@@ -53,7 +53,8 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::get('terms', [TermsAcceptanceController::class, 'show'])->name('terms');
     Route::post('terms', [TermsAcceptanceController::class, 'store'])->name('terms.accept');
 
-    Route::middleware('terms.accepted')->group(function () {
+    // Staff and judges have their own areas (and profile pages) — see EnsurePhotographerArea.
+    Route::middleware(['photographer.area', 'terms.accepted'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
         Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload

@@ -51,6 +51,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => fn () => $request->user()?->only('id', 'name', 'email', 'country'),
                 'isStaff' => fn () => (bool) $request->user()?->isStaff(),
                 'isJudge' => fn () => (bool) $request->user()?->isJudge(),
+                // Only entrants get the /account photographer panel.
+                'isPhotographer' => fn () => (bool) $request->user()?->usesPhotographerPanel(),
             ],
             'turnstile' => [
                 'enabled' => (bool) config('services.turnstile.enabled'),

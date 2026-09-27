@@ -107,6 +107,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasRole(Role::Judge->value);
     }
 
+    /**
+     * The photographer panel (/account) is for entrants. Staff use the admin (with its
+     * own profile page) unless they also hold the photographer role.
+     * JUDGE PROFILE SLOT: judges keep /account until the judging area has a profile page.
+     */
+    public function usesPhotographerPanel(): bool
+    {
+        return $this->hasRole(Role::Photographer->value) || ! $this->isStaff();
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(Role::SuperAdmin->value);

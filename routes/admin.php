@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
+use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SitemapController;
 use App\Http\Controllers\Admin\StorageController;
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', DashboardController::class)->name('dashboard');
+
+// The signed-in staff member's own account (forms post to Fortify).
+Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
+Route::get('profile/recovery-codes', [ProfileController::class, 'recoveryCodes'])->middleware('password.confirm')->name('profile.recovery-codes');
 
 // Editions
 Route::middleware('can:editions.view')->group(function () {
