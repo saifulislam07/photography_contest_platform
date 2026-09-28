@@ -27,6 +27,12 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
+    /** Known on new instances too (the blocked check runs on every request). */
+    protected $attributes = [
+        'blocked_at' => null,
+        'blocked_reason' => null,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -39,6 +45,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'notification_preferences' => 'array',
+            'blocked_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -113,6 +120,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function entries(): HasMany
     {
         return $this->hasMany(Entry::class);
+    }
+
+    /**
+     * @return HasMany<Order, $this>
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 
     /**

@@ -24,6 +24,7 @@ return [
         'users' => ['view', 'update', 'block', 'impersonate', 'assign-roles'],
         'reports' => ['view', 'export'],
         'emails' => ['view', 'update'],
+        'activity' => ['view'],
         'settings' => ['view', 'update'],
     ],
 
@@ -33,7 +34,7 @@ return [
         'contest-manager' => [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
-            'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view',
+            'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
         ],
 
         'finance' => [

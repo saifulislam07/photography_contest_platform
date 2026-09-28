@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AiDeclaration;
 use App\Enums\CategoryType;
 use App\Enums\EntryStatus;
+use App\Enums\OrderStatus;
 use Database\Factories\EntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property AiDeclaration $ai_declaration
  * @property Carbon|null $submitted_at
  * @property Carbon|null $withdrawn_at
+ * @property Carbon|null $moderated_at
  */
 #[Fillable(['title', 'statement', 'ai_declaration', 'editing_declaration_accepted'])]
 class Entry extends Model
@@ -51,6 +53,7 @@ class Entry extends Model
             'editing_declaration_accepted' => 'boolean',
             'submitted_at' => 'datetime',
             'withdrawn_at' => 'datetime',
+            'moderated_at' => 'datetime',
         ];
     }
 
@@ -95,6 +98,34 @@ class Entry extends Model
     public function images(): HasMany
     {
         return $this->hasMany(EntryImage::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function moderator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'moderated_by');
+    }
+
+    /**
+     * The order that paid for this entry (paid or partly refunded), if any.
+     */
+    public function paidOrder(): ?Order
+    {
+        return Order::query()
+            ->whereIn('status', [OrderStatus::Paid, OrderStatus::PartiallyRefunded])
+            ->whereHas('items', fn (Builder $items) => $items->where('entry_id', $this->id))
+            ->latest('paid_at')
+            ->first();
     }
 
     /**

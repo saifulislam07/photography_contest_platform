@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Listeners\AuthActivitySubscriber;
 use App\Listeners\MailDeliverySubscriber;
 use App\Models\User;
+use App\Services\Impersonation;
 use App\Services\MailConfigurator;
 use App\Services\Uploads\MultipartStorage;
 use App\Services\Uploads\S3MultipartStorage;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rules\Password;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
+use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -65,6 +67,13 @@ class AppServiceProvider extends ServiceProvider
 
         Event::subscribe(AuthActivitySubscriber::class);
         Event::subscribe(MailDeliverySubscriber::class);
+
+        // While staff impersonate a user, everything logged records who really did it.
+        Activity::saving(function (Activity $activity) {
+            if ($this->app->bound('session') && ($id = session(Impersonation::SESSION_KEY))) {
+                $activity->properties = collect($activity->properties)->put('impersonator_id', $id);
+            }
+        });
 
         $this->configureRateLimiting();
     }

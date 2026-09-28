@@ -13,6 +13,7 @@ use App\Http\Controllers\Account\TermsAcceptanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PageController;
@@ -47,6 +48,9 @@ Route::post('newsletter', [SubscriptionController::class, 'subscribeNewsletter']
 Route::get('newsletter/confirm/{token}', [SubscriptionController::class, 'confirmNewsletter'])->middleware('throttle:20,1')->name('newsletter.confirm');
 Route::get('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'showUnsubscribe'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'unsubscribe'])->middleware('signed')->name('newsletter.unsubscribe.store');
+
+// Staff impersonating a user: back to their own account (see App\Services\Impersonation).
+Route::post('impersonation/stop', [ImpersonationController::class, 'stop'])->middleware('auth')->name('impersonation.stop');
 
 // One-click unsubscribe per email category (signed links, CSRF-exempt for RFC 8058 POSTs).
 Route::get('email/unsubscribe/{category}', [EmailUnsubscribeController::class, 'show'])->middleware('signed')->name('email.unsubscribe');

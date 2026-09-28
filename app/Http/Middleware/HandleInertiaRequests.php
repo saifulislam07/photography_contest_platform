@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\CmsNavigation;
+use App\Services\Impersonation;
 use App\Services\UiTranslations;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
@@ -54,6 +55,11 @@ class HandleInertiaRequests extends Middleware
                 // Only entrants get the /account photographer panel.
                 'isPhotographer' => fn () => (bool) $request->user()?->usesPhotographerPanel(),
             ],
+            // Staff browsing as this user (shown as a banner with a way back).
+            'impersonation' => fn () => ($impersonator = app(Impersonation::class)->impersonator()) ? [
+                'by' => $impersonator->name,
+                'stopUrl' => route('impersonation.stop'),
+            ] : null,
             'turnstile' => [
                 'enabled' => (bool) config('services.turnstile.enabled'),
                 'siteKey' => config('services.turnstile.site_key'),

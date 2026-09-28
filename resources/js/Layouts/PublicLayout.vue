@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LocaleSwitcher from '@/Components/LocaleSwitcher.vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import EmailSignupForm from '@/Components/Site/EmailSignupForm.vue';
 import { ctaFor } from '@/utils/phaseCta';
@@ -33,6 +34,7 @@ const isActive = (item) => route().current(item.match);
 
 <template>
     <Seo />
+    <ImpersonationBanner />
     <a href="#main" class="sr-only z-[60] bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}
     </a>

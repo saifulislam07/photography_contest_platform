@@ -262,6 +262,78 @@ class TemplateCatalog
                 [button url="{{edition_url}}"]See categories and prizes[/button]
                 MD),
 
+            new TemplateDefinition('entry.rejected', $t, 'Entry rejected',
+                'Staff rejected a submitted entry (Admin → Entries). The reason is written by staff.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'category' => 'Street', 'reason' => 'The image does not fit the category brief.', 'entries_url' => 'https://example.com/account/entries'],
+                'Your entry {{entry_code}} was not accepted',
+                <<<'MD'
+                # Your entry was not accepted
+
+                Hello {{name}}, after review your entry "{{entry_title}}" ({{entry_code}}) in {{category}} was not accepted:
+
+                [panel]{{reason}}[/panel]
+
+                If you think this is a mistake, reply to this email or contact us at {{support_email}}.
+
+                [button url="{{entries_url}}"]My entries[/button]
+                MD),
+
+            new TemplateDefinition('entry.disqualified', $t, 'Entry disqualified',
+                'Staff disqualified an entry for breaking the rules.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'category' => 'Street', 'reason' => 'The original file could not be verified.', 'entries_url' => 'https://example.com/account/entries'],
+                'Your entry {{entry_code}} has been disqualified',
+                <<<'MD'
+                # Your entry has been disqualified
+
+                Hello {{name}}, your entry "{{entry_title}}" ({{entry_code}}) in {{category}} has been disqualified:
+
+                [panel]{{reason}}[/panel]
+
+                You can appeal by replying to this email or writing to {{support_email}}.
+                MD),
+
+            new TemplateDefinition('entry.restored', $t, 'Entry restored',
+                'A rejected, disqualified or withdrawn entry is back in the competition.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'category' => 'Street', 'reason' => 'Reviewed again after your message.', 'entries_url' => 'https://example.com/account/entries'],
+                'Your entry {{entry_code}} is back in the competition',
+                <<<'MD'
+                # Good news
+
+                Hello {{name}}, your entry "{{entry_title}}" ({{entry_code}}) in {{category}} is back in the competition.
+
+                [panel]{{reason}}[/panel]
+
+                [button url="{{entries_url}}"]My entries[/button]
+                MD),
+
+            new TemplateDefinition('entry.withdrawn', $t, 'Entry withdrawn',
+                'Confirms that an entry was withdrawn at the entrant\'s request.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'category' => 'Street', 'reason' => 'Requested by the entrant by email.', 'entries_url' => 'https://example.com/account/entries'],
+                'Your entry {{entry_code}} has been withdrawn',
+                <<<'MD'
+                # Entry withdrawn
+
+                Hello {{name}}, as you asked, your entry "{{entry_title}}" ({{entry_code}}) in {{category}} has been withdrawn and will not be judged.
+
+                [panel]{{reason}}[/panel]
+
+                Refunds follow the contest rules; we will contact you if one applies.
+                MD),
+
+            new TemplateDefinition('export.ready', $t, 'Export ready (staff)',
+                'Tells a staff member that the report or export they asked for can be downloaded.',
+                ['name' => 'Farhana Akter', 'export_name' => 'Paid orders (1 Jan 2027 – 31 Jan 2027)', 'rows' => '1,284', 'download_url' => 'https://example.com/admin/exports/abc/download'],
+                'Your export is ready: {{export_name}}',
+                <<<'MD'
+                # Your export is ready
+
+                Hello {{name}}, "{{export_name}}" ({{rows}} rows) has been generated.
+
+                [button url="{{download_url}}"]Download[/button]
+
+                The link works only when you are signed in to the admin panel. Exports are deleted after 7 days.
+                MD),
+
             // Phase 18 sends this when results are published.
             new TemplateDefinition('results.published', EmailCategory::Results, 'Results published',
                 'Sent to all entrants when the results of an edition are published.',

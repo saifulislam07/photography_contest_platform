@@ -2,20 +2,27 @@
 
 namespace App\Services;
 
+use App\Enums\EntryStatus;
+use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Enums\UploadStatus;
+use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\Entry;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
+use App\Models\Order;
 use App\Models\Post;
 use App\Models\Upload;
+use App\Models\UploadDuplicate;
 use App\Models\User;
+use App\Services\Reports\FinanceReport;
 use Illuminate\Support\Collection;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Numbers and lists for the admin dashboard. Phase 13 adds entries, revenue and
- * the conversion charts (DASHBOARD SLOT).
+ * Numbers and lists for the admin dashboard: audience and content, plus the
+ * submission period (entries, orders, revenue, duplicate flags) of the active edition.
  */
 class DashboardStats
 {
@@ -81,5 +88,63 @@ class DashboardStats
     public function recentActivity(int $limit = 8): Collection
     {
         return Activity::query()->with('causer')->latest()->limit($limit)->get();
+    }
+
+    /**
+     * Entries of the active edition per status (every status present, in enum order).
+     *
+     * @return array<string, int>
+     */
+    public function entriesByStatus(int $editionId): array
+    {
+        $counts = Entry::query()->where('edition_id', $editionId)
+            ->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status');
+
+        return collect(EntryStatus::cases())->mapWithKeys(fn (EntryStatus $s) => [$s->value => (int) ($counts[$s->value] ?? 0)])->all();
+    }
+
+    /**
+     * Submitted entries per category of the active edition.
+     *
+     * @return list<array{name: string, count: int}>
+     */
+    public function entriesPerCategory(int $editionId): array
+    {
+        $counts = Entry::query()->where('edition_id', $editionId)->where('status', EntryStatus::Submitted)
+            ->selectRaw('category_id, count(*) as aggregate')->groupBy('category_id')->pluck('aggregate', 'category_id');
+
+        return Category::query()->where('edition_id', $editionId)->ordered()->get()
+            ->map(fn (Category $category) => ['name' => (string) $category->name, 'count' => (int) ($counts[$category->id] ?? 0)])
+            ->values()->all();
+    }
+
+    /**
+     * @return array{today: int, total: int, revenue: list<array{currency: string, gross: int}>}
+     */
+    public function orders(int $editionId): array
+    {
+        $paid = fn () => Order::query()->where('edition_id', $editionId)->whereIn('status', FinanceReport::PAID_STATUSES);
+
+        return [
+            'today' => $paid()->where('paid_at', '>=', now()->startOfDay())->count(),
+            'total' => $paid()->count(),
+            'revenue' => $paid()->where('status', '!=', OrderStatus::Refunded)
+                ->selectRaw('currency, sum(total) as gross')->groupBy('currency')->orderBy('currency')->get()
+                ->map(fn (Order $row) => ['currency' => $row->currency, 'gross' => (int) $row->getAttribute('gross')])->values()->all(),
+        ];
+    }
+
+    /**
+     * @return Collection<int, Order>
+     */
+    public function latestOrders(int $editionId, int $limit = 6): Collection
+    {
+        return Order::query()->where('edition_id', $editionId)->whereIn('status', FinanceReport::PAID_STATUSES)
+            ->with('user:id,name,email')->withCount('items')->latest('paid_at')->limit($limit)->get();
+    }
+
+    public function pendingDuplicates(): int
+    {
+        return UploadDuplicate::query()->whereNull('reviewed_at')->count();
     }
 }

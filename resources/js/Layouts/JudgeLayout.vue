@@ -1,9 +1,11 @@
 <script setup>
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 </script>
 
 <template>
     <Seo />
+    <ImpersonationBanner />
     <!-- Neutral grey, minimal chrome so nothing competes with the photograph (Phase 16). -->
     <div class="flex min-h-screen flex-col bg-judge-bg text-neutral-200">
         <header class="border-b border-white/10">

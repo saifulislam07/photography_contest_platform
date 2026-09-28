@@ -40,6 +40,28 @@
         </div>
     </section>
 
+    {{-- Submission period of the active edition --}}
+    @if ($entries || $sales)
+        <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @if ($entries)
+                <x-admin::stat label="Submitted entries" :value="number_format($entries['byStatus']['submitted'])" icon="photo" tone="green"
+                    :hint="number_format($entries['byStatus']['draft'] + $entries['byStatus']['in_cart'] + $entries['byStatus']['pending_payment']).' not paid yet'"
+                    :href="route('admin.entries.index', ['status' => 'submitted'])" />
+            @endif
+            @if ($sales)
+                <x-admin::stat label="Paid orders" :value="number_format($sales['total'])" icon="money" tone="blue"
+                    :hint="number_format($sales['today']).' today'" :href="route('admin.orders.index')" />
+                <x-admin::stat label="Revenue (this edition)" icon="chart" tone="accent"
+                    :value="collect($sales['revenue'])->map(fn ($r) => (new \App\Data\Money($r['gross'], $r['currency']))->format())->implode(' · ') ?: '—'"
+                    hint="Paid orders, before refunds" />
+            @endif
+            @if ($entries)
+                <x-admin::stat label="Duplicate flags to review" :value="number_format($entries['duplicates'])" icon="warning"
+                    :tone="$entries['duplicates'] > 0 ? 'amber' : 'gray'" :href="route('admin.duplicates.index')" />
+            @endif
+        </div>
+    @endif
+
     {{-- Key numbers --}}
     <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-admin::stat label="Photographers" :value="number_format($counts['photographers'])" icon="users" tone="accent"
@@ -94,10 +116,70 @@
                     </table>
                 @endif
             </x-admin::card>
-            {{-- DASHBOARD SLOT: Phase 13 adds entries, revenue and conversion widgets here. --}}
+            @if ($entries)
+                @php($maxCategory = max([1, ...array_column($entries['perCategory'], 'count')]))
+                @php($totalEntries = max(1, array_sum($entries['byStatus'])))
+                <div class="grid gap-6 lg:grid-cols-2">
+                    <x-admin::card title="Entries by status">
+                        <div class="mb-4 flex h-2.5 overflow-hidden rounded-full bg-gray-100">
+                            @foreach ($entries['byStatus'] as $status => $count)
+                                @php($tone = \App\Enums\EntryStatus::from($status)->tone())
+                                <div @class([
+                                    'bg-gray-300' => $tone === 'gray', 'bg-blue-400' => $tone === 'blue', 'bg-emerald-500' => $tone === 'green',
+                                    'bg-amber-400' => $tone === 'amber', 'bg-red-400' => $tone === 'red',
+                                ]) style="width: {{ $count / $totalEntries * 100 }}%"></div>
+                            @endforeach
+                        </div>
+                        <ul class="space-y-2 text-sm">
+                            @foreach ($entries['byStatus'] as $status => $count)
+                                <li class="flex items-center justify-between">
+                                    <a href="{{ route('admin.entries.index', ['status' => $status]) }}" class="hover:text-accent">
+                                        <x-admin::badge :tone="\App\Enums\EntryStatus::from($status)->tone()">{{ \App\Enums\EntryStatus::from($status)->label() }}</x-admin::badge>
+                                    </a>
+                                    <span class="tabular-nums text-gray-700">{{ number_format($count) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </x-admin::card>
+
+                    <x-admin::card title="Submitted per category">
+                        @if ($entries['perCategory'] === [])
+                            <p class="text-sm text-gray-500">No categories yet.</p>
+                        @else
+                            <ul class="space-y-3 text-sm">
+                                @foreach ($entries['perCategory'] as $row)
+                                    <li>
+                                        <div class="mb-1 flex justify-between gap-3"><span class="truncate">{{ $row['name'] }}</span><span class="tabular-nums text-gray-600">{{ number_format($row['count']) }}</span></div>
+                                        <div class="h-1.5 rounded-full bg-gray-100"><div class="h-1.5 rounded-full bg-accent/80" style="width: {{ max(1, $row['count'] / $maxCategory * 100) }}%"></div></div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </x-admin::card>
+                </div>
+            @endif
         </div>
 
         <div class="space-y-6">
+            @if ($sales)
+                <x-admin::card title="Latest orders" :flush="true">
+                    <x-slot:actions>
+                        <a href="{{ route('admin.orders.index') }}" class="text-sm text-accent hover:underline">View all</a>
+                    </x-slot:actions>
+                    @forelse ($sales['latest'] as $order)
+                        <a href="{{ route('admin.orders.show', $order) }}" class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3 last:border-0 hover:bg-gray-50">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-medium">{{ $order->user?->name }}</span>
+                                <span class="block truncate text-xs text-gray-500"><span class="font-mono">{{ $order->number }}</span> · {{ $order->items_count }} {{ \Illuminate\Support\Str::plural('entry', $order->items_count) }} · {{ $order->paid_at?->diffForHumans() }}</span>
+                            </span>
+                            <span class="shrink-0 text-sm tabular-nums">{{ $order->totalMoney()->format() }}</span>
+                        </a>
+                    @empty
+                        <x-admin::empty icon="money" title="No paid orders yet" />
+                    @endforelse
+                </x-admin::card>
+            @endif
+
             @can('cms.view')
                 <x-admin::card title="Contact inbox" :flush="true">
                     <x-slot:actions>

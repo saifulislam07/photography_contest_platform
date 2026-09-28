@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import StatusMessage from '@/Components/StatusMessage.vue';
 
@@ -56,6 +57,7 @@ const moreActive = computed(() => secondary.some(isActive));
 
 <template>
     <Seo />
+    <ImpersonationBanner />
     <a href="#main" class="sr-only z-50 rounded bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}
     </a>

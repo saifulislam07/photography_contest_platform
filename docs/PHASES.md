@@ -174,8 +174,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: rendering, reminder de-dup, suppression, unsubscribe tests
 
 ## Phase 13 — Admin: entries, users and finance
-- [ ] Dashboard widgets, entries table + moderation, duplicate queue, users + impersonation, finance reports, activity log viewer
-- [ ] AC: permission, moderation, impersonation, export tests
+- [x] Dashboard widgets, entries table + moderation, duplicate queue, users + impersonation, finance reports, activity log viewer
+- [x] AC: permission, moderation, impersonation, export tests
 
 ## Phase 14 — Legal and privacy compliance
 - [ ] Cookie consent, data export, deletion/anonymisation, age + guardian consent, retention, privacy requests admin

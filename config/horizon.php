@@ -252,6 +252,19 @@ return [
             'timeout' => 120,
             'nice' => 0,
         ],
+        // Report/entry exports: long-running, one at a time.
+        'supervisor-exports' => [
+            'connection' => 'redis',
+            'queue' => ['exports'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 900,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -260,6 +273,7 @@ return [
             'supervisor-media' => ['maxProcesses' => 6, 'balanceMaxShift' => 1, 'balanceCooldown' => 3],
             'supervisor-mail' => ['maxProcesses' => 2],
             'supervisor-payments' => ['maxProcesses' => 3],
+            'supervisor-exports' => ['maxProcesses' => 1],
         ],
 
         'local' => [
@@ -267,6 +281,7 @@ return [
             'supervisor-media' => ['maxProcesses' => 2],
             'supervisor-mail' => ['maxProcesses' => 1],
             'supervisor-payments' => ['maxProcesses' => 1],
+            'supervisor-exports' => ['maxProcesses' => 1],
         ],
     ],
 

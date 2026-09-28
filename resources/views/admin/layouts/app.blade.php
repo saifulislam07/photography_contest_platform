@@ -104,6 +104,9 @@
                         <a href="{{ route('admin.profile') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
                             <x-admin::icon name="user" size="size-4" class="text-gray-500" /> My profile
                         </a>
+                        <a href="{{ route('admin.exports.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
+                            <x-admin::icon name="upload" size="size-4" class="text-gray-500" /> My exports
+                        </a>
                         @if ($user?->usesPhotographerPanel())
                             <a href="{{ route('account.dashboard') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-50" role="menuitem">
                                 <x-admin::icon name="photo" size="size-4" class="text-gray-500" /> Photographer panel

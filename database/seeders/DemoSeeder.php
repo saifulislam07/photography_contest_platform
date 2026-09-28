@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Actions\Moderation\ModerateEntry;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CompleteOrder;
 use App\Actions\Pricing\GenerateCoupons;
@@ -15,6 +16,7 @@ use App\Enums\EditionPhase;
 use App\Enums\EmailCategory;
 use App\Enums\EmailStatus;
 use App\Enums\EntryStatus;
+use App\Enums\ModerationAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PricingModel;
@@ -41,6 +43,7 @@ use App\Models\Profile;
 use App\Models\ReminderSend;
 use App\Models\TermsVersion;
 use App\Models\Upload;
+use App\Models\UploadDuplicate;
 use App\Models\User;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
@@ -170,6 +173,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Email history…');
         $this->emailHistory();
+
+        $this->command->info('Moderation, duplicates and a blocked account…');
+        $this->operations($current);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -812,5 +818,45 @@ class DemoSeeder extends Seeder
 
         $log($photographers->first() ?? User::query()->firstOrFail(), 'reminder.cart_abandoned', EmailCategory::Reminders,
             'Your '.($edition->name ?? 'contest').' entries are waiting in your cart', EmailStatus::Sent, CarbonImmutable::now()->subHours(5));
+    }
+
+    /**
+     * Something to review in Admin → Entries / Duplicates / Users: a few
+     * moderated entries, duplicate flags between submitted images, one blocked
+     * account.
+     */
+    private function operations(Edition $edition): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $submitted = Entry::query()->where('edition_id', $edition->id)->where('status', EntryStatus::Submitted)
+            ->with('images')->inRandomOrder()->limit(12)->get();
+
+        if ($admin === null || $submitted->count() < 6) {
+            return;
+        }
+
+        $moderate = app(ModerateEntry::class);
+        $moderate->handle($submitted[0], ModerationAction::Reject, $admin, 'The entry contains a watermark, signature or border.');
+        $moderate->handle($submitted[1], ModerationAction::Disqualify, $admin, 'Undeclared use of generative AI.');
+        $moderate->handle($submitted[2], ModerationAction::Withdraw, $admin, 'The entrant asked by email to withdraw this entry.');
+
+        // Duplicate flags: one identical file, two near matches (one by the same photographer).
+        foreach ([[3, 4, 0, true], [5, 6, 4, false], [7, 8, 9, false]] as [$a, $b, $distance, $exact]) {
+            $left = $submitted[$a]->images->first();
+            $right = $submitted[$b]->images->first() ?? null;
+
+            if ($left === null || $right === null) {
+                continue;
+            }
+
+            UploadDuplicate::query()->firstOrCreate(
+                ['upload_id' => $left->upload_id, 'matched_upload_id' => $right->upload_id],
+                ['distance' => $distance, 'exact' => $exact, 'same_user' => $submitted[$a]->user_id === $submitted[$b]->user_id],
+            );
+        }
+
+        $spammer = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->doesntHave('entries')->inRandomOrder()->first();
+        $spammer?->forceFill(['blocked_at' => now()->subDays(3), 'blocked_reason' => 'Created several accounts to get the first-entry discount.'])->save();
     }
 }

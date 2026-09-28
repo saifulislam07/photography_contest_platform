@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Export;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,6 +20,9 @@ Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping()
 
 // Email: deadline / price-increase reminders and abandoned carts (de-duplicated).
 Schedule::command('reminders:send')->hourly()->withoutOverlapping()->onOneServer();
+
+// Exports: delete files older than 7 days.
+Schedule::command('model:prune', ['--model' => [Export::class]])->daily()->onOneServer();
 
 // SEO: rebuild sitemap.xml nightly.
 Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();

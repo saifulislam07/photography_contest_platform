@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAdminArea;
 use App\Http\Middleware\EnsureJudgeArea;
+use App\Http\Middleware\EnsureNotBlocked;
 use App\Http\Middleware\EnsurePhotographerArea;
 use App\Http\Middleware\EnsureSubmissionsOpen;
 use App\Http\Middleware\EnsureTermsAccepted;
@@ -57,6 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetLocale::class,
+            EnsureNotBlocked::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

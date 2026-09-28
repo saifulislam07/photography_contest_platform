@@ -6,6 +6,7 @@
         'analytics' => ['Analytics', 'analytics'],
         'mail' => ['Email / SMTP', 'mail'],
         'billing' => ['Billing', 'money'],
+        'moderation' => ['Moderation', 'warning'],
         'storage' => ['Storage', 'storage'],
         'sitemap' => ['Sitemap', 'sitemap'],
         'watermark' => ['Watermark', 'watermark'],

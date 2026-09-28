@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Actions\Moderation;
+
+use App\Enums\ModerationAction;
+use App\Mail\TemplateMail;
+use App\Models\Entry;
+use App\Models\UploadDuplicate;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Reject, disqualify, restore or withdraw one entry. Checks the permission and
+ * the current status, records who did it and why (activity log "moderation"),
+ * closes the entry's open duplicate flags and emails the entrant.
+ */
+class ModerateEntry
+{
+    /**
+     * @throws AuthorizationException when the actor lacks the permission
+     * @throws ValidationException when the entry is not in a status the action accepts
+     */
+    public function handle(Entry $entry, ModerationAction $action, User $actor, string $reason): Entry
+    {
+        if (! $actor->can($action->permission())) {
+            throw new AuthorizationException("You may not {$action->value} entries.");
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Give a reason — it is sent to the entrant.']);
+        }
+
+        DB::transaction(function () use ($entry, $action, $actor, $reason) {
+            /** @var Entry $locked */
+            $locked = Entry::query()->lockForUpdate()->findOrFail($entry->id);
+            $from = $locked->status;
+
+            if (! in_array($from, $action->allowedFrom(), true)) {
+                throw ValidationException::withMessages([
+                    'action' => "Entry {$locked->code} is {$from->value}; it cannot be {$action->pastTense()}.",
+                ]);
+            }
+
+            $locked->forceFill([
+                'status' => $action->targetStatus(),
+                'rejection_reason' => $action === ModerationAction::Restore ? null : mb_substr($reason, 0, 500),
+                'withdrawn_at' => $action === ModerationAction::Withdraw ? now() : ($action === ModerationAction::Restore ? null : $locked->withdrawn_at),
+                'moderated_at' => now(),
+                'moderated_by' => $actor->id,
+            ])->save();
+
+            if ($action !== ModerationAction::Restore) {
+                $uploadIds = $locked->images()->pluck('upload_id');
+
+                UploadDuplicate::query()
+                    ->whereNull('reviewed_at')
+                    ->where(fn ($query) => $query->whereIn('upload_id', $uploadIds)->orWhereIn('matched_upload_id', $uploadIds))
+                    ->update(['reviewed_at' => now(), 'review_outcome' => 'actioned', 'reviewed_by' => $actor->id]);
+            }
+
+            activity('moderation')
+                ->performedOn($locked)
+                ->causedBy($actor)
+                ->event($action->value)
+                ->withProperties(['from' => $from->value, 'to' => $action->targetStatus()->value, 'reason' => $reason])
+                ->log("Entry {$locked->code} {$action->pastTense()}");
+
+            $entry->setRawAttributes($locked->getAttributes(), true);
+        });
+
+        $entry->loadMissing(['user', 'category']);
+
+        Mail::to($entry->user)->queue(new TemplateMail($action->templateKey(), [
+            'name' => $entry->user->name,
+            'entry_code' => $entry->code,
+            'entry_title' => $entry->title ?: __('Untitled'),
+            'category' => $entry->category->name,
+            'reason' => $reason,
+            'entries_url' => route('account.entries.index'),
+        ]));
+
+        return $entry;
+    }
+}

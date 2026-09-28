@@ -7,6 +7,7 @@ use App\Settings\AnalyticsSettings;
 use App\Settings\BillingSettings;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
+use App\Settings\ModerationSettings;
 use App\Settings\SeoSettings;
 use App\Settings\WatermarkSettings;
 use Illuminate\Contracts\View\View;
@@ -174,6 +175,35 @@ class SettingsController extends Controller
         $this->log('billing');
 
         return back()->with('status', 'Billing settings saved. New invoices use them.');
+    }
+
+    public function editModeration(ModerationSettings $settings): View
+    {
+        return view('admin::settings.moderation', ['settings' => $settings]);
+    }
+
+    /**
+     * One reason per line; blank lines are dropped.
+     */
+    public function updateModeration(Request $request, ModerationSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'reject_reasons' => ['nullable', 'string', 'max:5000'],
+            'disqualify_reasons' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $lines = fn (?string $text) => array_values(array_filter(array_map(
+            fn (string $line) => mb_substr(trim($line), 0, 500),
+            preg_split('/\R/', (string) $text) ?: [],
+        ), fn (string $line) => $line !== ''));
+
+        $settings->reject_reasons = $lines($data['reject_reasons'] ?? null);
+        $settings->disqualify_reasons = $lines($data['disqualify_reasons'] ?? null);
+        $settings->save();
+
+        $this->log('moderation');
+
+        return back()->with('status', 'Reason templates saved.');
     }
 
     public function editAnalytics(AnalyticsSettings $settings): View

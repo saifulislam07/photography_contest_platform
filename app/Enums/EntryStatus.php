@@ -16,6 +16,20 @@ enum EntryStatus: string
     case Rejected = 'rejected';
     case Disqualified = 'disqualified';
 
+    /**
+     * Badge colour in the admin (x-admin::badge tone).
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Draft, self::InCart => 'gray',
+            self::PendingPayment => 'blue',
+            self::Submitted => 'green',
+            self::Withdrawn => 'amber',
+            self::Rejected, self::Disqualified => 'red',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

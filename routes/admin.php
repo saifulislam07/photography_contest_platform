@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CmsPageController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DuplicateController;
 use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
@@ -12,6 +14,8 @@ use App\Http\Controllers\Admin\EditorImageController;
 use App\Http\Controllers\Admin\EmailLogController;
 use App\Http\Controllers\Admin\EmailSuppressionController;
 use App\Http\Controllers\Admin\EmailTemplateController;
+use App\Http\Controllers\Admin\EntryController;
+use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FeeTierController;
 use App\Http\Controllers\Admin\JuryMemberController;
@@ -20,10 +24,12 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SitemapController;
 use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\TermsVersionController;
+use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -83,6 +89,8 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::get('watermark', [SettingsController::class, 'editWatermark'])->name('watermark');
     Route::put('watermark', [SettingsController::class, 'updateWatermark'])->middleware('can:settings.update')->name('watermark.update');
     Route::get('billing', [SettingsController::class, 'editBilling'])->name('billing');
+    Route::get('moderation', [SettingsController::class, 'editModeration'])->name('moderation');
+    Route::put('moderation', [SettingsController::class, 'updateModeration'])->middleware('can:settings.update')->name('moderation.update');
     Route::put('billing', [SettingsController::class, 'updateBilling'])->middleware('can:settings.update')->name('billing.update');
     Route::get('analytics', [SettingsController::class, 'editAnalytics'])->name('analytics');
     Route::put('analytics', [SettingsController::class, 'updateAnalytics'])->middleware('can:settings.update')->name('analytics.update');
@@ -142,6 +150,37 @@ Route::middleware('can:cms.update')->group(function () {
     Route::post('terms/{term}/publish', [TermsVersionController::class, 'publish'])->name('terms.publish');
 });
 Route::delete('terms/{term}', [TermsVersionController::class, 'destroy'])->middleware('can:cms.delete')->name('terms.destroy');
+
+// Entries and moderation. Moderation actions check entries.moderate / entries.update themselves.
+Route::middleware('can:entries.view')->group(function () {
+    Route::get('entries', [EntryController::class, 'index'])->name('entries.index');
+    Route::post('entries/bulk', [EntryController::class, 'bulk'])->middleware('throttle:30,1')->name('entries.bulk');
+    Route::post('entries/export', [EntryController::class, 'export'])->middleware(['can:entries.export', 'throttle:10,1'])->name('entries.export');
+    Route::get('entries/{entry}', [EntryController::class, 'show'])->name('entries.show');
+    Route::post('entries/{entry}/moderate', [EntryController::class, 'moderate'])->middleware('throttle:60,1')->name('entries.moderate');
+    Route::get('duplicates', [DuplicateController::class, 'index'])->name('duplicates.index');
+    Route::post('duplicates/{duplicate}/dismiss', [DuplicateController::class, 'dismiss'])->middleware('can:entries.moderate')->name('duplicates.dismiss');
+});
+
+// Users
+Route::middleware('can:users.view')->group(function () {
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::put('users/{user}/roles', [UserController::class, 'roles'])->middleware('can:users.assign-roles')->name('users.roles');
+    Route::post('users/{user}/block', [UserController::class, 'block'])->middleware('can:users.block')->name('users.block');
+    Route::delete('users/{user}/block', [UserController::class, 'unblock'])->middleware('can:users.block')->name('users.unblock');
+    Route::post('users/{user}/verification', [UserController::class, 'resendVerification'])->middleware(['can:users.update', 'throttle:6,1'])->name('users.verification');
+    Route::post('users/{user}/impersonate', [UserController::class, 'impersonate'])->middleware('can:users.impersonate')->name('users.impersonate');
+});
+
+// Finance reports and exports
+Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view')->name('reports.index');
+Route::post('reports/export', [ReportController::class, 'export'])->middleware(['can:reports.export', 'throttle:10,1'])->name('reports.export');
+Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
+Route::get('exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
+
+// Activity log
+Route::get('activity', [ActivityController::class, 'index'])->middleware('can:activity.view')->name('activity.index');
 
 // Emails: templates, delivery log, suppression list (emails.* permissions).
 Route::prefix('emails')->name('emails.')->group(function () {

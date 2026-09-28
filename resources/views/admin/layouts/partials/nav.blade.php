@@ -46,10 +46,37 @@
     @endcan
 @endif
 
-@can('orders.view')
+@canany(['entries.view', 'users.view'])
+    <p class="{{ $heading }}">Submissions</p>
+@endcanany
+@can('entries.view')
+    <a href="{{ route('admin.entries.index') }}" class="{{ $link('admin.entries.*') }}" title="Entries">
+        <x-admin::icon name="photo" /><span class="collapsed:lg:hidden">Entries</span>
+    </a>
+    <a href="{{ route('admin.duplicates.index') }}" class="{{ $link('admin.duplicates.*') }}" title="Duplicates">
+        <x-admin::icon name="warning" /><span class="collapsed:lg:hidden">Duplicates</span>
+        @if ($flags = \App\Models\UploadDuplicate::query()->whereNull('reviewed_at')->count())
+            <span class="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $flags }}</span>
+        @endif
+    </a>
+@endcan
+@can('users.view')
+    <a href="{{ route('admin.users.index') }}" class="{{ $link('admin.users.*') }}" title="Users">
+        <x-admin::icon name="users" /><span class="collapsed:lg:hidden">Users</span>
+    </a>
+@endcan
+
+@canany(['orders.view', 'reports.view'])
     <p class="{{ $heading }}">Sales</p>
+@endcanany
+@can('orders.view')
     <a href="{{ route('admin.orders.index') }}" class="{{ $link('admin.orders.*') }}" title="Orders">
         <x-admin::icon name="money" /><span class="collapsed:lg:hidden">Orders</span>
+    </a>
+@endcan
+@can('reports.view')
+    <a href="{{ route('admin.reports.index') }}" class="{{ $link('admin.reports.*') }}" title="Reports">
+        <x-admin::icon name="chart" /><span class="collapsed:lg:hidden">Reports</span>
     </a>
 @endcan
 
@@ -75,9 +102,14 @@
     </a>
 @endcan
 
-@canany(['emails.view', 'settings.view'])
+@canany(['emails.view', 'settings.view', 'activity.view'])
     <p class="{{ $heading }}">System</p>
 @endcanany
+@can('activity.view')
+    <a href="{{ route('admin.activity.index') }}" class="{{ $link('admin.activity.*') }}" title="Activity log">
+        <x-admin::icon name="activity" /><span class="collapsed:lg:hidden">Activity log</span>
+    </a>
+@endcan
 @can('emails.view')
     <a href="{{ route('admin.emails.templates.index') }}" class="{{ $link('admin.emails.*') }}" title="Emails">
         <x-admin::icon name="mail" /><span class="collapsed:lg:hidden">Emails</span>
