@@ -93,6 +93,9 @@ class AppServiceProvider extends ServiceProvider
         // Outgoing mail, shared by all queue workers (TemplateMailable middleware).
         RateLimiter::for('mail', fn () => Limit::perMinute(max(1, (int) config('notifications.rate_limit_per_minute'))));
 
+        // Judging area: generous for keyboard scoring, but capped (counts are logged in judge_activity).
+        RateLimiter::for('judge-api', fn (Request $request) => Limit::perMinute(600)->by('judge:'.($request->user()->id ?? $request->ip())));
+
         // Notify-me and newsletter sign-ups.
         RateLimiter::for('subscribe', fn (Request $request) => [
             Limit::perMinute(5)->by('subscribe:'.$request->ip()),

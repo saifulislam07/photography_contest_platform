@@ -50,7 +50,8 @@ class HandleInertiaRequests extends Middleware
                 'socialLinks' => app(GeneralSettings::class)->socialLinks(),
             ],
             'auth' => [
-                'user' => fn () => $request->user()?->only('id', 'name', 'email', 'country'),
+                // The judging area gets the bare minimum (blind contract: no email or country keys there).
+                'user' => fn () => $request->routeIs('judge.*') ? $request->user()?->only('id', 'name') : $request->user()?->only('id', 'name', 'email', 'country'),
                 'isStaff' => fn () => (bool) $request->user()?->isStaff(),
                 'isJudge' => fn () => (bool) $request->user()?->isJudge(),
                 // Only entrants get the /account photographer panel.

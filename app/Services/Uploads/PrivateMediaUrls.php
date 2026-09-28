@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * - owner: thumb and preview of their own uploads
  * - staff with entries.view: everything
- * - judges: none here — Phase 16 signs previews for their own assignments (blind contract)
+ * - judges: forAssignedJudge(), after JudgeAccess checked the assignment (blind contract)
  */
 class PrivateMediaUrls
 {
@@ -31,6 +31,24 @@ class PrivateMediaUrls
             return null;
         }
 
+        return $this->sign($upload, $kind);
+    }
+
+    /**
+     * For a judge's own assignment in an open round (checked by
+     * App\Services\Judging\JudgeAccess): thumb or preview only.
+     */
+    public function forAssignedJudge(Upload $upload, string $kind): ?string
+    {
+        if ($upload->status !== UploadStatus::Ready || ! in_array($kind, ['thumb', 'preview'], true)) {
+            return null;
+        }
+
+        return $this->sign($upload, $kind);
+    }
+
+    private function sign(Upload $upload, string $kind): string
+    {
         return Storage::disk(UploadFiles::diskFor($kind))->temporaryUrl(
             UploadFiles::derivativeKeys($upload->id)[$kind],
             now()->addMinutes((int) config('uploads.signed_url_ttl_minutes')),
