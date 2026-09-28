@@ -51,6 +51,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Gateways post back (return URLs, IPN) without our CSRF token; they are verified server-side.
+        $middleware->validateCsrfTokens(except: ['payments/*']);
+
         $middleware->web(append: [
             SetLocale::class,
             HandleInertiaRequests::class,

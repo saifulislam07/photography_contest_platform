@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Actions\Orders\Checkout;
+use App\Actions\Orders\CompleteOrder;
 use App\Actions\Pricing\GenerateCoupons;
 use App\Enums\CategoryType;
 use App\Enums\ColorMode;
@@ -11,6 +13,8 @@ use App\Enums\CouponAudience;
 use App\Enums\CouponType;
 use App\Enums\EditionPhase;
 use App\Enums\EntryStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\PricingModel;
 use App\Enums\Role;
 use App\Enums\TermsType;
@@ -25,6 +29,7 @@ use App\Models\JuryMember;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
 use App\Models\Page;
+use App\Models\Payment;
 use App\Models\Post;
 use App\Models\Prize;
 use App\Models\Profile;
@@ -45,6 +50,7 @@ use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Spatie\Activitylog\Support\ActivityLogStatus;
 use Spatie\Permission\Models\Role as RoleModel;
@@ -588,6 +594,39 @@ class DemoSeeder extends Seeder
                 );
             }
         }
+
+        // About half of them already paid: their entries are submitted.
+        foreach ($entrants->take(intdiv($entrants->count(), 2)) as $entrant) {
+            $this->demoPaidOrder($entrant, $edition);
+        }
+    }
+
+    /**
+     * Checks out the entrant's cart and completes it as if SSLCommerz confirmed it.
+     */
+    private function demoPaidOrder(User $user, Edition $edition): void
+    {
+        try {
+            $order = app(Checkout::class)->handle($user, $edition->load('phaseWindows'));
+        } catch (ValidationException) {
+            return; // empty cart
+        }
+
+        if ($order->status === OrderStatus::Paid) {
+            return;
+        }
+
+        $payment = new Payment([
+            'gateway' => 'sslcommerz',
+            'gateway_transaction_id' => $order->number.'-DEMO',
+            'amount' => $order->total,
+            'currency' => $order->currency,
+            'status' => PaymentStatus::Initiated,
+            'raw_response' => ['status' => 'VALID', 'note' => 'Demo data'],
+        ]);
+        $payment->order()->associate($order)->save();
+
+        app(CompleteOrder::class)->handle($order, $payment);
     }
 
     private function demoEntry(User $user, Category $category, EntryStatus $status, int $images, string $title): void

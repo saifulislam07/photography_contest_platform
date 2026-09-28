@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Account;
 
 use App\Actions\Entries\AddEntryToCart;
 use App\Actions\Entries\RemoveEntryFromCart;
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\Edition;
 use App\Models\Entry;
+use App\Models\Order;
 use App\Models\User;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryPresenter;
+use App\Services\Payments\GatewayManager;
 use App\Services\Pricing\CartPricing;
 use App\Services\Pricing\CurrencyResolver;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +37,7 @@ class CartController extends Controller
         //
     }
 
-    public function show(Request $request, EntryPresenter $presenter): Response
+    public function show(Request $request, EntryPresenter $presenter, GatewayManager $gateways): Response
     {
         $user = $this->user($request);
         $edition = $this->edition();
@@ -49,6 +52,9 @@ class CartController extends Controller
 
         seo()->title(__('Cart'))->noindex();
 
+        $currency = $edition ? $this->currencies->for($user, $edition, $cart) : null;
+        $pending = $cart ? Order::query()->where('cart_id', $cart->id)->where('status', OrderStatus::Pending)->latest('id')->first() : null;
+
         return Inertia::render('User/Cart', [
             'entries' => $presenter->list($user, $entries),
             'summary' => $summary->toArray(),
@@ -59,8 +65,14 @@ class CartController extends Controller
                 'options' => $this->currencies->available(),
             ] : null,
             'timezone' => $edition?->timezone,
-            // CHECKOUT SLOT: Phase 11 enables checkout.
-            'checkoutEnabled' => false,
+            'gateways' => $currency ? $gateways->availableFor($currency) : [],
+            // An unfinished payment holds the entries until it expires.
+            'pendingOrder' => $pending ? [
+                'number' => $pending->number,
+                'total' => $pending->totalMoney()->format(),
+                'expiresAt' => $pending->expires_at?->toIso8601ZuluString(),
+            ] : null,
+            'checkoutEnabled' => $edition?->acceptsSubmissionsAt(now()) ?? false,
         ]);
     }
 

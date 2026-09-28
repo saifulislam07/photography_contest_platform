@@ -12,8 +12,21 @@ const props = defineProps({
     price: { type: Object, default: null },
     currency: { type: Object, default: null },
     timezone: { type: String, default: null },
+    gateways: { type: Array, default: () => [] },
+    pendingOrder: { type: Object, default: null },
     checkoutEnabled: { type: Boolean, default: false },
 });
+
+const checkoutForm = useForm({ gateway: props.gateways[0]?.key ?? '' });
+const isFree = computed(() => props.price?.total.amount === 0);
+
+function checkout() {
+    checkoutForm.post(route('account.checkout'), { preserveScroll: true });
+}
+
+function cancelPending() {
+    router.post(route('account.orders.cancel', props.pendingOrder.number), {}, { preserveScroll: true });
+}
 
 const couponForm = useForm({ code: '' });
 
@@ -135,11 +148,37 @@ const daysUntilRise = computed(() => {
                     <InputError :message="couponForm.errors.code" />
                 </form>
 
-                <!-- CHECKOUT SLOT: Phase 11 enables the button. -->
-                <button type="button" class="btn mt-5 w-full bg-ink text-white disabled:cursor-not-allowed disabled:opacity-40" :disabled="!checkoutEnabled || !price?.payable">
-                    {{ $t('Checkout') }}
-                </button>
-                <p class="mt-3 text-center text-xs text-muted">{{ $t('Payment is coming next. Your entries are saved in the cart until then.') }}</p>
+                <!-- An unfinished payment holds these entries. -->
+                <div v-if="pendingOrder" class="mt-5 border-l-2 border-blue-600 bg-blue-50 px-3 py-3 text-sm text-blue-900">
+                    <p class="font-semibold">{{ $t('Payment in progress') }} · {{ pendingOrder.number }}</p>
+                    <p class="mt-1">{{ $t('If you already paid, it will be confirmed shortly. Otherwise pay again or cancel.') }}</p>
+                    <div class="mt-2 flex gap-4">
+                        <Link :href="route('account.orders.show', pendingOrder.number)" class="font-medium underline">{{ $t('View order') }}</Link>
+                        <button type="button" class="underline" @click="cancelPending">{{ $t('Cancel payment') }}</button>
+                    </div>
+                </div>
+
+                <form v-if="price && !pendingOrder" class="mt-5 space-y-3" novalidate @submit.prevent="checkout">
+                    <fieldset v-if="!isFree && gateways.length" class="space-y-2">
+                        <legend class="mb-1.5 text-xs font-medium">{{ $t('Payment method') }}</legend>
+                        <label v-for="gateway in gateways" :key="gateway.key" class="flex cursor-pointer items-center gap-3 border px-3 py-2.5 text-sm" :class="checkoutForm.gateway === gateway.key ? 'border-ink' : 'border-line'">
+                            <input v-model="checkoutForm.gateway" type="radio" name="gateway" :value="gateway.key" class="accent-[var(--color-ink)]" />
+                            {{ gateway.label }}
+                        </label>
+                    </fieldset>
+                    <p v-else-if="!isFree" class="text-sm text-accent">{{ $t('Online payment in :currency is not available yet. Please check back soon.', { currency: price.currency }) }}</p>
+
+                    <InputError :message="checkoutForm.errors.gateway || checkoutForm.errors.cart || checkoutForm.errors.code" />
+
+                    <button
+                        type="submit"
+                        class="btn w-full bg-ink text-white hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                        :disabled="checkoutForm.processing || !checkoutEnabled || !price.payable || (!isFree && !checkoutForm.gateway)"
+                    >
+                        {{ isFree ? $t('Submit entries (no payment needed)') : $t('Pay :amount', { amount: price.total.formatted }) }}
+                    </button>
+                    <p class="text-center text-xs text-muted">{{ $t('Your entries are submitted as soon as the payment is confirmed.') }}</p>
+                </form>
             </aside>
         </div>
     </UserLayout>

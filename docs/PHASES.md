@@ -162,8 +162,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: exhaustive PriceCalculator unit tests
 
 ## Phase 11A — Orders, payment core and SSLCommerz
-- [ ] Order/OrderItem/Payment, Checkout Action, gateway interface + manager, SSLCommerz, idempotent completion, reconciliation, checkout UI
-- [ ] AC: faked HTTP tests; sandbox end-to-end
+- [x] Order/OrderItem/Payment, Checkout Action, gateway interface + manager, SSLCommerz, idempotent completion, reconciliation, checkout UI
+- [~] AC: faked HTTP tests (done); sandbox end-to-end needs SSLCommerz sandbox credentials — the same flow was verified end-to-end in a browser with the test gateway
 
 ## Phase 11B — bKash, international gateway, refunds and invoices
 - [ ] bKash, international driver, refunds, invoices + credit notes, emails, admin orders

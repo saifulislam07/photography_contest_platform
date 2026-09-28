@@ -1,6 +1,7 @@
 <?php
 
-use App\Actions\Editions\ActivateEdition;
+require_once __DIR__.'/EntryTestSupport.php';
+
 use App\Actions\Entries\EntryRules;
 use App\Actions\Entries\SaveEntry;
 use App\Data\EntryData;
@@ -10,7 +11,6 @@ use App\Enums\EditionPhase;
 use App\Enums\EntryStatus;
 use App\Enums\UploadStatus;
 use App\Models\Category;
-use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\Upload;
 use App\Models\User;
@@ -19,23 +19,6 @@ use Illuminate\Validation\ValidationException;
 /**
  * Every rule of App\Actions\Entries\EntryRules (Phase 9, requirement 4).
  */
-function rulesEdition(EditionPhase $phase = EditionPhase::EarlyBird): Edition
-{
-    $edition = Edition::factory()->create();
-    app(ActivateEdition::class)->handle($edition);
-    $edition->forceFill(['current_phase' => $phase])->save();
-
-    return $edition;
-}
-
-function readyUpload(User $user, Category $category, UploadStatus $status = UploadStatus::Ready): Upload
-{
-    return Upload::factory()->for($user)->status($status)->create([
-        'edition_id' => $category->edition_id,
-        'category_id' => $category->id,
-    ]);
-}
-
 /**
  * @param  list<Upload>  $uploads
  */

@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Account\CartController;
+use App\Http\Controllers\Account\CheckoutController;
 use App\Http\Controllers\Account\ComingSoonController;
 use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\EntryController;
+use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
@@ -12,6 +14,8 @@ use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\Payments\FakeGatewayController;
+use App\Http\Controllers\Payments\GatewayCallbackController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\LegalController;
@@ -77,6 +81,12 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::delete('cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
         Route::put('cart/currency', [CartController::class, 'currency'])->name('cart.currency');
         Route::post('cart/{entry}', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.add');
+
+        // Checkout, orders and payments history
+        Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout');
+        Route::get('payments', [OrderController::class, 'index'])->name('payments');
+        Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::delete('cart/{entry}', [CartController::class, 'destroy'])->name('cart.remove');
 
         // Later phases replace these placeholders with real pages.
@@ -120,3 +130,18 @@ Route::get('user/two-factor-setup', TwoFactorSetupController::class)
 
 // CMS pages (/about, /terms …). The fallback runs only when no other route matched.
 Route::fallback([PageController::class, 'show'])->name('pages.show');
+
+// Payment gateways: return URLs and notifications. No login or CSRF token is
+// assumed (bootstrap/app.php exempts payments/*); every result is verified
+// server-side by the gateway driver.
+Route::prefix('payments')->name('payments.')->group(function () {
+    Route::get('redirect', [CheckoutController::class, 'postRedirect'])->middleware('auth')->name('redirect');
+    Route::match(['get', 'post'], '{gateway}/return/{outcome}', [GatewayCallbackController::class, 'return'])
+        ->whereIn('outcome', ['success', 'fail', 'cancel'])
+        ->name('return');
+    Route::post('{gateway}/webhook', [GatewayCallbackController::class, 'webhook'])->middleware('throttle:120,1')->name('webhook');
+
+    // LOCAL/TESTING ONLY (404 unless the fake gateway is enabled).
+    Route::get('fake/{transaction}', [FakeGatewayController::class, 'show'])->name('fake.show');
+    Route::post('fake/{transaction}', [FakeGatewayController::class, 'decide'])->name('fake.decide');
+});

@@ -8,6 +8,8 @@ enum EntryStatus: string
     case Draft = 'draft';
     /** Complete and waiting in the cart for payment. */
     case InCart = 'in_cart';
+    /** In an order that is being paid; back to in_cart if the order expires or fails. */
+    case PendingPayment = 'pending_payment';
     /** Paid (Phase 11); goes to judging. */
     case Submitted = 'submitted';
     case Withdrawn = 'withdrawn';
@@ -19,6 +21,7 @@ enum EntryStatus: string
         return match ($this) {
             self::Draft => 'Draft',
             self::InCart => 'In cart',
+            self::PendingPayment => 'Awaiting payment',
             self::Submitted => 'Submitted',
             self::Withdrawn => 'Withdrawn',
             self::Rejected => 'Rejected',
@@ -33,7 +36,7 @@ enum EntryStatus: string
      */
     public static function countingTowardsLimit(): array
     {
-        return [self::InCart, self::Submitted];
+        return [self::InCart, self::PendingPayment, self::Submitted];
     }
 
     /**

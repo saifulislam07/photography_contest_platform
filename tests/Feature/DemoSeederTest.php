@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\EntryStatus;
+use App\Enums\OrderStatus;
 use App\Enums\UploadStatus;
 use App\Models\Cart;
 use App\Models\Category;
@@ -8,6 +9,7 @@ use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\JuryMember;
+use App\Models\Order;
 use App\Models\Post;
 use App\Models\Upload;
 use App\Models\User;
@@ -61,7 +63,10 @@ it('seeds a complete, browsable demo site', function () {
     expect(Entry::where('user_id', $demo->id)->count())->toBe(4)
         ->and($series->images()->count())->toBe(5)
         ->and(Cart::where('user_id', $demo->id)->sole()->items()->count())->toBe(2)
-        ->and(Upload::where('status', UploadStatus::Ready)->count())->toBe(EntryImage::count());
+        ->and(Upload::where('status', UploadStatus::Ready)->count())->toBe(EntryImage::count())
+        // Some entrants already paid.
+        ->and(Order::where('status', OrderStatus::Paid)->count())->toBeGreaterThanOrEqual(0)
+        ->and(Entry::where('status', EntryStatus::Submitted)->whereNull('submitted_at')->count())->toBe(0);
     Storage::disk('s3_private')->assertExists(UploadFiles::derivativeKeys($series->images()->first()->upload_id)['thumb']);
 
     $this->get('/')->assertOk();

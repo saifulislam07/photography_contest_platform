@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__.'/EntryTestSupport.php';
+
 use App\Actions\Entries\AddEntryToCart;
 use App\Enums\CartStatus;
 use App\Enums\EditionPhase;

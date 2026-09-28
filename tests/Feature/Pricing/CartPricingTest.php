@@ -57,7 +57,7 @@ it('shows the live breakdown with the current tier and the coming price rise', f
             ->where('price.payable', true)
             ->where('currency.current', 'USD')
             ->where('currency.canSwitch', false)
-            ->where('checkoutEnabled', false));
+            ->where('checkoutEnabled', true));
 });
 
 it('applies a valid coupon and keeps it on the cart', function () {

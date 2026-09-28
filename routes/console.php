@@ -14,6 +14,9 @@ Schedule::command('editions:sync-phase')->everyMinute()->withoutOverlapping()->o
 // Uploads: abort stale multipart uploads, delete unused originals.
 Schedule::command('uploads:cleanup')->hourly()->withoutOverlapping()->onOneServer();
 
+// Payments: verify open payments with their gateway, expire unpaid orders.
+Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping()->onOneServer();
+
 // SEO: rebuild sitemap.xml nightly.
 Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();
 

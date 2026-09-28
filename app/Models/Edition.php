@@ -176,6 +176,11 @@ class Edition extends Model
         return $this->forced_phase ?? $this->scheduledPhaseAt($at);
     }
 
+    public function acceptsSubmissionsAt(CarbonInterface $at): bool
+    {
+        return $this->effectivePhaseAt($at)->acceptsSubmissions();
+    }
+
     /**
      * The next scheduled phase change after the given moment (none while forced).
      */

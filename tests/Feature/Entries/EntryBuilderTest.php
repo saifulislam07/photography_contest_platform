@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__.'/EntryTestSupport.php';
+
 use App\Enums\EditionPhase;
 use App\Enums\EntryStatus;
 use App\Enums\UploadStatus;

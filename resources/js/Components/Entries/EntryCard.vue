@@ -11,6 +11,7 @@ const props = defineProps({
 const badge = {
     draft: 'bg-stone text-ink',
     in_cart: 'bg-amber-100 text-amber-900',
+    pending_payment: 'bg-blue-100 text-blue-900',
     submitted: 'bg-green-100 text-green-900',
     withdrawn: 'bg-stone text-muted',
     rejected: 'bg-red-100 text-red-900',
