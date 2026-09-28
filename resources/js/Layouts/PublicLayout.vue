@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LocaleSwitcher from '@/Components/LocaleSwitcher.vue';
+import CookieBanner from '@/Components/CookieBanner.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import EmailSignupForm from '@/Components/Site/EmailSignupForm.vue';
@@ -30,11 +31,16 @@ const nav = [
 const cta = computed(() => ctaFor(page));
 const socialLabels = { instagram: 'Instagram', facebook: 'Facebook', x: 'X', youtube: 'YouTube', linkedin: 'LinkedIn' };
 const isActive = (item) => route().current(item.match);
+
+function openCookieSettings() {
+    window.dispatchEvent(new Event('open-cookie-settings'));
+}
 </script>
 
 <template>
     <Seo />
     <ImpersonationBanner />
+    <CookieBanner />
     <a href="#main" class="sr-only z-[60] bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}
     </a>
@@ -160,7 +166,11 @@ const isActive = (item) => route().current(item.match);
 
                 <div class="border-t border-line">
                     <div class="container-page flex flex-wrap items-center justify-between gap-4 py-5 text-xs text-muted">
-                        <p>&copy; {{ new Date().getFullYear() }} {{ $page.props.app.name }}</p>
+                        <p>
+                            &copy; {{ new Date().getFullYear() }} {{ $page.props.app.name }}
+                            <span aria-hidden="true" class="mx-2">·</span>
+                            <button type="button" class="hover:text-ink" @click="openCookieSettings">{{ $t('Cookie settings') }}</button>
+                        </p>
                         <ul v-if="Object.keys($page.props.app.socialLinks).length" class="flex flex-wrap gap-5 tracking-[0.14em] uppercase">
                             <li v-for="(url, network) in $page.props.app.socialLinks" :key="network">
                                 <a :href="url" target="_blank" rel="noopener noreferrer" class="hover:text-ink">{{ socialLabels[network] ?? network }}</a>

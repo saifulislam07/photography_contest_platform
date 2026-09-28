@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import CookieBanner from '@/Components/CookieBanner.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import StatusMessage from '@/Components/StatusMessage.vue';
@@ -29,6 +30,9 @@ const statusMessages = {
     'profile-information-updated': 'Your account details were saved.',
     'password-updated': 'Your password was changed.',
     'notifications-updated': 'Your email preferences were saved.',
+    'export-requested': 'We are preparing your data and will email you when it is ready.',
+    'deletion-scheduled': 'Your account is scheduled for deletion. We emailed you the details.',
+    'deletion-cancelled': 'The deletion was cancelled. Your account stays.',
     'two-factor-authentication-disabled': 'Two-factor authentication is now off.',
     'verification-link-sent': 'A new verification link has been sent to your email address.',
     'entry-saved': 'Your entry was saved.',
@@ -58,6 +62,7 @@ const moreActive = computed(() => secondary.some(isActive));
 <template>
     <Seo />
     <ImpersonationBanner />
+    <CookieBanner />
     <a href="#main" class="sr-only z-50 rounded bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}
     </a>

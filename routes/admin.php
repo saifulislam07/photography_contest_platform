@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReportController;
@@ -90,6 +91,8 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::put('watermark', [SettingsController::class, 'updateWatermark'])->middleware('can:settings.update')->name('watermark.update');
     Route::get('billing', [SettingsController::class, 'editBilling'])->name('billing');
     Route::get('moderation', [SettingsController::class, 'editModeration'])->name('moderation');
+    Route::get('privacy', [SettingsController::class, 'editPrivacy'])->name('privacy');
+    Route::put('privacy', [SettingsController::class, 'updatePrivacy'])->middleware('can:settings.update')->name('privacy.update');
     Route::put('moderation', [SettingsController::class, 'updateModeration'])->middleware('can:settings.update')->name('moderation.update');
     Route::put('billing', [SettingsController::class, 'updateBilling'])->middleware('can:settings.update')->name('billing.update');
     Route::get('analytics', [SettingsController::class, 'editAnalytics'])->name('analytics');
@@ -178,6 +181,10 @@ Route::get('reports', [ReportController::class, 'index'])->middleware('can:repor
 Route::post('reports/export', [ReportController::class, 'export'])->middleware(['can:reports.export', 'throttle:10,1'])->name('reports.export');
 Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
 Route::get('exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
+
+// Privacy requests (exports, deletions) and guardian consents
+Route::get('privacy', [PrivacyRequestController::class, 'index'])->middleware('can:privacy.view')->name('privacy.index');
+Route::post('privacy/{privacyRequest}/cancel', [PrivacyRequestController::class, 'cancel'])->middleware('can:privacy.manage')->name('privacy.cancel');
 
 // Activity log
 Route::get('activity', [ActivityController::class, 'index'])->middleware('can:activity.view')->name('activity.index');

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Account;
 
+use App\Enums\PrivacyRequestType;
 use App\Http\Controllers\Controller;
+use App\Models\PrivacyRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,20 @@ class SettingsController extends Controller
                 'required' => $user->requiresTwoFactor(),
             ],
             'status' => $request->session()->get('status'),
+            'privacy' => [
+                'exports' => PrivacyRequest::query()->where('user_id', $user->id)->where('type', PrivacyRequestType::Export)
+                    ->latest('id')->limit(3)->get()
+                    ->map(fn (PrivacyRequest $export) => [
+                        'id' => $export->id,
+                        'status' => $export->status->value,
+                        'statusLabel' => __($export->status->label()),
+                        'requestedAt' => $export->created_at?->toIso8601ZuluString(),
+                        'expiresAt' => $export->expires_at?->toIso8601ZuluString(),
+                        'downloadUrl' => $export->isDownloadable() ? route('account.privacy.download', $export) : null,
+                    ]),
+                'deletionScheduledFor' => PrivacyRequest::query()->where('user_id', $user->id)->openDeletion()->value('scheduled_for'),
+                'graceDays' => PrivacyRequest::GRACE_DAYS,
+            ],
         ]);
     }
 

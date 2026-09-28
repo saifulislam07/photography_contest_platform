@@ -60,8 +60,14 @@
                     min="0"
                     max="100"
                     :value="$edition->settings->minimumAge"
-                    hint="Leave empty for no minimum."
+                    hint="Leave empty for no minimum. When set, entrants must give their date of birth."
                 />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-admin::input name="settings[youth_min_age]" label="Youth categories: youngest age" type="number" min="0" max="25"
+                        :value="$edition->settings->youthMinAge" />
+                    <x-admin::input name="settings[youth_max_age]" label="Youth categories: oldest age" type="number" min="0" max="25"
+                        :value="$edition->settings->youthMaxAge" hint="Age on the day of entering. Entrants under 18 need a guardian's consent." />
+                </div>
                 <x-admin::checkbox
                     name="settings[show_scores_in_results]"
                     label="Show judges' scores in personal results"

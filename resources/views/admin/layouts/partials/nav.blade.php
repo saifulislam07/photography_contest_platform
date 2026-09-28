@@ -102,9 +102,14 @@
     </a>
 @endcan
 
-@canany(['emails.view', 'settings.view', 'activity.view'])
+@canany(['emails.view', 'settings.view', 'activity.view', 'privacy.view'])
     <p class="{{ $heading }}">System</p>
 @endcanany
+@can('privacy.view')
+    <a href="{{ route('admin.privacy.index') }}" class="{{ $link('admin.privacy.*') }}" title="Privacy requests">
+        <x-admin::icon name="terms" /><span class="collapsed:lg:hidden">Privacy requests</span>
+    </a>
+@endcan
 @can('activity.view')
     <a href="{{ route('admin.activity.index') }}" class="{{ $link('admin.activity.*') }}" title="Activity log">
         <x-admin::icon name="activity" /><span class="collapsed:lg:hidden">Activity log</span>

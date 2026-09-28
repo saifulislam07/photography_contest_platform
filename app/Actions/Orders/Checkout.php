@@ -12,8 +12,10 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Edition;
 use App\Models\Entry;
+use App\Models\GuardianConsent;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Entries\AgePolicy;
 use App\Services\Payments\OrderNumbers;
 use App\Services\Pricing\CartPricing;
 use App\Services\Pricing\CouponUsage;
@@ -36,6 +38,7 @@ class Checkout
         private readonly OrderNumbers $numbers,
         private readonly ReleaseOrder $release,
         private readonly CompleteOrder $complete,
+        private readonly AgePolicy $age,
     ) {
         //
     }
@@ -45,6 +48,8 @@ class Checkout
      */
     public function handle(User $user, Edition $edition): Order
     {
+        $this->ensureGuardianConsent($user, $edition);
+
         $order = DB::transaction(function () use ($user, $edition) {
             // Serialise checkouts of this user (two tabs, double clicks).
             User::query()->whereKey($user->id)->lockForUpdate()->first();
@@ -127,5 +132,27 @@ class Checkout
         }
 
         return $order->refresh();
+    }
+
+    /**
+     * Entrants under 18 pay only after a parent or guardian confirmed (Phase 14).
+     *
+     * @throws ValidationException
+     */
+    private function ensureGuardianConsent(User $user, Edition $edition): void
+    {
+        if (! $this->age->isMinor($user, $edition)) {
+            return;
+        }
+
+        $confirmed = GuardianConsent::query()
+            ->where('user_id', $user->id)->where('edition_id', $edition->id)
+            ->whereNotNull('confirmed_at')->exists();
+
+        if (! $confirmed) {
+            throw ValidationException::withMessages([
+                'guardian' => __('Because you are under 18, a parent or guardian must confirm your entry before you can pay.'),
+            ]);
+        }
     }
 }

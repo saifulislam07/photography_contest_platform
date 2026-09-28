@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CmsNavigation;
 use App\Services\Impersonation;
+use App\Services\Privacy\CookieConsentManager;
 use App\Services\UiTranslations;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
@@ -60,6 +61,8 @@ class HandleInertiaRequests extends Middleware
                 'by' => $impersonator->name,
                 'stopUrl' => route('impersonation.stop'),
             ] : null,
+            // Accepted cookie categories, or null while the visitor has not chosen (shows the banner).
+            'cookieConsent' => fn () => app(CookieConsentManager::class)->current($request),
             'turnstile' => [
                 'enabled' => (bool) config('services.turnstile.enabled'),
                 'siteKey' => config('services.turnstile.site_key'),

@@ -56,6 +56,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Mail providers post bounce webhooks; mail clients post one-click unsubscribes (signed URL).
         $middleware->validateCsrfTokens(except: ['payments/*', 'webhooks/mail/*', 'email/unsubscribe/*']);
 
+        // Read by scripts before they load (analytics); holds no secret.
+        $middleware->encryptCookies(except: ['cookie_consent']);
+
         $middleware->web(append: [
             SetLocale::class,
             EnsureNotBlocked::class,

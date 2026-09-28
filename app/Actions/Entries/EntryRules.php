@@ -12,6 +12,7 @@ use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\Upload;
 use App\Models\User;
+use App\Services\Entries\AgePolicy;
 use App\Services\Entries\EntryAllowance;
 use Illuminate\Validation\ValidationException;
 
@@ -25,8 +26,10 @@ use Illuminate\Validation\ValidationException;
  */
 class EntryRules
 {
-    public function __construct(private readonly EntryAllowance $allowance)
-    {
+    public function __construct(
+        private readonly EntryAllowance $allowance,
+        private readonly AgePolicy $age,
+    ) {
         //
     }
 
@@ -38,6 +41,7 @@ class EntryRules
         $errors = [
             ...$this->edition($category),
             ...$this->account($user),
+            ...$this->ageErrors($user, $category),
             ...($complete ? $this->allowanceErrors($user, $category, $entry) : []),
             ...$this->imageCount($category, $data, $complete),
             ...$this->uploads($user, $category, $data, $entry),
@@ -81,6 +85,16 @@ class EntryRules
         }
 
         return [];
+    }
+
+    /**
+     * Date of birth, minimum age and youth age range (App\Services\Entries\AgePolicy).
+     *
+     * @return array<string, string>
+     */
+    private function ageErrors(User $user, Category $category): array
+    {
+        return $this->account($user) === [] && $this->edition($category) === [] ? $this->age->errors($user, $category) : [];
     }
 
     /**

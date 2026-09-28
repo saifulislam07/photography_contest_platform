@@ -9,8 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\Edition;
 use App\Models\Entry;
+use App\Models\GuardianConsent;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryPresenter;
 use App\Services\Payments\GatewayManager;
@@ -73,6 +75,8 @@ class CartController extends Controller
                 'expiresAt' => $pending->expires_at?->toIso8601ZuluString(),
             ] : null,
             'checkoutEnabled' => $edition?->acceptsSubmissionsAt(now()) ?? false,
+            // Under 18: a parent or guardian must confirm before checkout.
+            'guardian' => $edition ? $this->guardian($user, $edition) : null,
         ]);
     }
 
@@ -153,5 +157,27 @@ class CartController extends Controller
     {
         /** @var User */
         return $request->user();
+    }
+
+    /**
+     * @return array{required: bool, consent: array{name: string, email: string, requestedAt: string, confirmed: bool}|null}|null
+     */
+    private function guardian(User $user, Edition $edition): ?array
+    {
+        if (! app(AgePolicy::class)->isMinor($user, $edition)) {
+            return null;
+        }
+
+        $consent = GuardianConsent::query()->where('user_id', $user->id)->where('edition_id', $edition->id)->first();
+
+        return [
+            'required' => true,
+            'consent' => $consent ? [
+                'name' => $consent->guardian_name,
+                'email' => $consent->guardian_email,
+                'requestedAt' => $consent->requested_at->toIso8601ZuluString(),
+                'confirmed' => $consent->isConfirmed(),
+            ] : null,
+        ];
     }
 }

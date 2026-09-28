@@ -320,6 +320,62 @@ class TemplateCatalog
                 Refunds follow the contest rules; we will contact you if one applies.
                 MD),
 
+            new TemplateDefinition('guardian.consent_request', $t, 'Parental consent request',
+                'Sent to the parent or guardian named by an entrant under 18; they confirm from the link.',
+                ['guardian_name' => 'Nasrin Rahman', 'entrant_name' => 'Arif Rahman', 'edition_name' => 'Photo Contest 2027', 'confirm_url' => 'https://example.com/guardian-consent/abc', 'rules_url' => 'https://example.com/rules'],
+                '{{entrant_name}} asks for your consent to enter {{edition_name}}',
+                <<<'MD'
+                # Your consent is needed
+
+                Hello {{guardian_name}}, {{entrant_name}} would like to enter {{edition_name}}. Because they are under 18, they need the agreement of a parent or legal guardian, and they named you.
+
+                [button url="{{confirm_url}}"]Review and give consent[/button]
+
+                You can read the [contest rules]({{rules_url}}) first. If you do not know {{entrant_name}} or do not agree, ignore this email — nothing happens without your consent.
+                MD),
+
+            new TemplateDefinition('privacy.export_ready', $t, 'Data export ready',
+                'The copy of their data a user asked for can be downloaded.',
+                ['name' => 'Ayesha Rahman', 'download_url' => 'https://example.com/account/privacy/exports/1', 'expires_at' => 'Oct 12, 2026'],
+                'Your data export is ready',
+                <<<'MD'
+                # Your data is ready
+
+                Hello {{name}}, the copy of your data you asked for is ready. Sign in to download it; the file and the image links in it work until **{{expires_at}}**.
+
+                [button url="{{download_url}}"]Download my data[/button]
+
+                If you did not ask for this, change your password and contact us at {{support_email}}.
+                MD),
+
+            new TemplateDefinition('privacy.deletion_scheduled', $t, 'Account deletion scheduled',
+                'Confirms a deletion request and how to cancel it during the grace period.',
+                ['name' => 'Ayesha Rahman', 'deletion_date' => 'Oct 19, 2026', 'settings_url' => 'https://example.com/account/settings'],
+                'Your account will be deleted on {{deletion_date}}',
+                <<<'MD'
+                # Your account is scheduled for deletion
+
+                Hello {{name}}, as you asked, your account will be deleted on **{{deletion_date}}**. Until then you can change your mind.
+
+                [button url="{{settings_url}}"]Cancel the deletion[/button]
+
+                If you did not ask for this, sign in and cancel it straight away, then change your password.
+                MD),
+
+            new TemplateDefinition('privacy.deletion_completed', $t, 'Account deleted',
+                'The last email to a user, sent when their deletion has been carried out.',
+                ['name' => 'Ayesha Rahman', 'kept_records' => 'Nothing about you is kept.'],
+                'Your account has been deleted',
+                <<<'MD'
+                # Your account has been deleted
+
+                Hello {{name}}, your account and personal data have been deleted.
+
+                {{kept_records}}
+
+                Thank you for taking part in {{site_name}}.
+                MD),
+
             new TemplateDefinition('export.ready', $t, 'Export ready (staff)',
                 'Tells a staff member that the report or export they asked for can be downloaded.',
                 ['name' => 'Farhana Akter', 'export_name' => 'Paid orders (1 Jan 2027 – 31 Jan 2027)', 'rows' => '1,284', 'download_url' => 'https://example.com/admin/exports/abc/download'],

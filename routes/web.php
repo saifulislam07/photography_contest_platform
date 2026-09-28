@@ -7,12 +7,14 @@ use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\EntryController;
 use App\Http\Controllers\Account\InvoiceController;
 use App\Http\Controllers\Account\OrderController;
+use App\Http\Controllers\Account\PrivacyController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\GuardianConsentController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MailWebhookController;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Payments\FakeGatewayController;
 use App\Http\Controllers\Payments\GatewayCallbackController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\Site\ContactController;
+use App\Http\Controllers\Site\CookieConsentController;
 use App\Http\Controllers\Site\EmailUnsubscribeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PublicPagesController;
@@ -48,6 +51,13 @@ Route::post('newsletter', [SubscriptionController::class, 'subscribeNewsletter']
 Route::get('newsletter/confirm/{token}', [SubscriptionController::class, 'confirmNewsletter'])->middleware('throttle:20,1')->name('newsletter.confirm');
 Route::get('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'showUnsubscribe'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'unsubscribe'])->middleware('signed')->name('newsletter.unsubscribe.store');
+
+// Cookie banner choice
+Route::post('cookie-consent', [CookieConsentController::class, 'store'])->middleware('throttle:30,1')->name('cookie-consent.store');
+
+// Guardian confirms a minor's entry from the emailed link (no account needed).
+Route::get('guardian-consent/{token}', [GuardianConsentController::class, 'show'])->middleware('throttle:30,1')->name('guardian-consent.show');
+Route::post('guardian-consent/{token}', [GuardianConsentController::class, 'confirm'])->middleware('throttle:10,1')->name('guardian-consent.confirm');
 
 // Staff impersonating a user: back to their own account (see App\Services\Impersonation).
 Route::post('impersonation/stop', [ImpersonationController::class, 'stop'])->middleware('auth')->name('impersonation.stop');
@@ -80,6 +90,15 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
         Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
+
+        // Your data: export and account deletion (Phase 14)
+        Route::post('privacy/exports', [PrivacyController::class, 'export'])->middleware('throttle:6,1')->name('privacy.export');
+        Route::get('privacy/exports/{privacyRequest}', [PrivacyController::class, 'download'])->name('privacy.download');
+        Route::post('privacy/deletion', [PrivacyController::class, 'requestDeletion'])->middleware('throttle:6,1')->name('privacy.deletion');
+        Route::delete('privacy/deletion', [PrivacyController::class, 'cancelDeletion'])->name('privacy.deletion.cancel');
+
+        // Entrants under 18: ask a parent or guardian to consent (Phase 14)
+        Route::post('guardian-consent', [GuardianConsentController::class, 'request'])->middleware('throttle:6,1')->name('guardian-consent');
 
         // Entry builder and My Entries
         Route::get('entries', [EntryController::class, 'index'])->name('entries.index');

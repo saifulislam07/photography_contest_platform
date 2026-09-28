@@ -1,16 +1,18 @@
 <script setup>
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import UserLayout from '@/Layouts/UserLayout.vue';
 import { trans } from '@/i18n';
+import { formatDateTime } from '@/utils/dates';
 
 const props = defineProps({
     account: { type: Object, required: true },
     notifications: { type: Object, required: true },
     twoFactor: { type: Object, required: true },
+    privacy: { type: Object, required: true },
 });
 
 const accountForm = useForm({ name: props.account.name, email: props.account.email });
@@ -38,6 +40,28 @@ function savePassword() {
 
 function saveNotifications() {
     notificationForm.put(route('account.settings.notifications'), { preserveScroll: true });
+}
+
+// Your data (Phase 14): export, cookie choices, account deletion.
+const exportForm = useForm({});
+const deletionForm = useForm({ password: '' });
+
+function requestExport() {
+    exportForm.post(route('account.privacy.export'), { preserveScroll: true });
+}
+
+function requestDeletion() {
+    if (confirm(trans('Delete your account? You have :days days to change your mind.', { days: props.privacy.graceDays }))) {
+        deletionForm.post(route('account.privacy.deletion'), { preserveScroll: true, onFinish: () => deletionForm.reset() });
+    }
+}
+
+function cancelDeletion() {
+    router.delete(route('account.privacy.deletion.cancel'), { preserveScroll: true });
+}
+
+function openCookieSettings() {
+    window.dispatchEvent(new Event('open-cookie-settings'));
 }
 
 function turnOffTwoFactor() {
@@ -116,6 +140,49 @@ function turnOffTwoFactor() {
                 </label>
                 <div class="max-w-xs"><PrimaryButton :disabled="notificationForm.processing">{{ $t('Save preferences') }}</PrimaryButton></div>
             </form>
+
+            <section class="space-y-4 rounded-xl border border-line bg-white p-5">
+                <h2 class="font-semibold">{{ $t('Your data') }}</h2>
+                <div>
+                    <p class="text-sm text-muted">{{ $t('Download a copy of your account, entries, orders and consents, with links to your original photos. We email you when it is ready.') }}</p>
+                    <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <button type="button" class="rounded-md border border-ink px-4 py-2 text-sm font-medium hover:bg-ink hover:text-white" :disabled="exportForm.processing" @click="requestExport">
+                            {{ $t('Request my data') }}
+                        </button>
+                        <button type="button" class="text-sm text-muted underline-offset-4 hover:text-ink hover:underline" @click="openCookieSettings">{{ $t('Cookie settings') }}</button>
+                    </div>
+                    <InputError :message="exportForm.errors.export" />
+                    <ul v-if="privacy.exports.length" class="mt-3 divide-y divide-line border-y border-line text-sm">
+                        <li v-for="item in privacy.exports" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <span>{{ formatDateTime(item.requestedAt) }} · <span class="text-muted">{{ item.statusLabel }}</span></span>
+                            <a v-if="item.downloadUrl" :href="item.downloadUrl" class="font-medium text-accent hover:underline">
+                                {{ $t('Download (until :date)', { date: formatDateTime(item.expiresAt) }) }}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="border-t border-line pt-4">
+                    <h3 class="text-sm font-semibold">{{ $t('Delete account') }}</h3>
+                    <div v-if="privacy.deletionScheduledFor" class="mt-2 border-l-2 border-amber-500 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+                        <p>{{ $t('Your account will be deleted on :date.', { date: formatDateTime(privacy.deletionScheduledFor) }) }}</p>
+                        <button type="button" class="mt-2 font-medium underline" @click="cancelDeletion">{{ $t('Cancel the deletion') }}</button>
+                    </div>
+                    <form v-else class="mt-2 space-y-3" novalidate @submit.prevent="requestDeletion">
+                        <p class="text-sm text-muted">
+                            {{ $t('Your account is deleted after :days days, and you can cancel until then. If you have paid entry fees we keep your orders, invoices and submitted entries without your name or contact details, as our privacy policy explains.', { days: privacy.graceDays }) }}
+                        </p>
+                        <div class="max-w-xs">
+                            <InputLabel for="delete_password" :value="$t('Confirm with your password')" />
+                            <TextInput id="delete_password" v-model="deletionForm.password" type="password" autocomplete="current-password" />
+                            <InputError :message="deletionForm.errors.password" />
+                        </div>
+                        <button type="submit" class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50" :disabled="deletionForm.processing || !deletionForm.password">
+                            {{ $t('Delete my account') }}
+                        </button>
+                    </form>
+                </div>
+            </section>
         </div>
     </UserLayout>
 </template>

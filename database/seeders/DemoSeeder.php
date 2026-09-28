@@ -20,17 +20,21 @@ use App\Enums\ModerationAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PricingModel;
+use App\Enums\PrivacyRequestStatus;
+use App\Enums\PrivacyRequestType;
 use App\Enums\Role;
 use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\CookieConsent;
 use App\Models\Coupon;
 use App\Models\Edition;
 use App\Models\EmailLog;
 use App\Models\EmailSuppression;
 use App\Models\Entry;
 use App\Models\Faq;
+use App\Models\GuardianConsent;
 use App\Models\JuryMember;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
@@ -38,6 +42,7 @@ use App\Models\Order;
 use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Post;
+use App\Models\PrivacyRequest;
 use App\Models\Prize;
 use App\Models\Profile;
 use App\Models\ReminderSend;
@@ -45,6 +50,7 @@ use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
 use App\Models\User;
+use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
 use App\Services\StorageHealth;
@@ -176,6 +182,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Moderation, duplicates and a blocked account…');
         $this->operations($current);
+
+        $this->command->info('Privacy requests and consents…');
+        $this->privacy($current);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -601,8 +610,24 @@ class DemoSeeder extends Seeder
             ->inRandomOrder()->limit($this->entrantCount)->get();
         $faker = fake();
 
+        $age = app(AgePolicy::class);
+
         foreach ($entrants as $entrant) {
-            foreach ($categories->random(random_int(1, 3)) as $category) {
+            // Only categories the entrant's age allows (youth range, minimum age).
+            $allowed = $categories->filter(fn (Category $category) => $age->errors($entrant, $category) === []);
+
+            if ($allowed->isEmpty()) {
+                continue;
+            }
+
+            // Entrants under 18 have a parent's confirmed consent, so they can pay.
+            if ($age->isMinor($entrant, $edition)) {
+                $consent = new GuardianConsent(['user_id' => $entrant->id, 'edition_id' => $edition->id, 'guardian_name' => $faker->name(), 'guardian_email' => $faker->safeEmail(), 'requested_ip' => $faker->ipv4(), 'requested_at' => now()->subDays(3)]);
+                $consent->issueToken();
+                $consent->forceFill(['confirmed_at' => now()->subDays(2), 'confirmed_ip' => $faker->ipv4(), 'confirmed_user_agent' => 'Mozilla/5.0'])->save();
+            }
+
+            foreach ($allowed->random(min($allowed->count(), random_int(1, 3))) as $category) {
                 $series = $category->type === CategoryType::Series;
                 $this->demoEntry(
                     $entrant,
@@ -858,5 +883,38 @@ class DemoSeeder extends Seeder
         $spammer = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
             ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->doesntHave('entries')->inRandomOrder()->first();
         $spammer?->forceFill(['blocked_at' => now()->subDays(3), 'blocked_reason' => 'Created several accounts to get the first-entry discount.'])->save();
+    }
+
+    /**
+     * Admin → Privacy requests has something to show: exports, a scheduled and a
+     * completed deletion, a guardian consent still waiting, cookie choices.
+     */
+    private function privacy(Edition $edition): void
+    {
+        $people = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->whereNull('blocked_at')->inRandomOrder()->limit(8)->get();
+
+        if ($people->count() < 5) {
+            return;
+        }
+
+        PrivacyRequest::query()->create(['user_id' => $people[0]->id, 'type' => PrivacyRequestType::Export, 'status' => PrivacyRequestStatus::Ready,
+            'completed_at' => now()->subHours(5), 'expires_at' => now()->addDays(6)]);
+        PrivacyRequest::query()->create(['user_id' => $people[1]->id, 'type' => PrivacyRequestType::Export, 'status' => PrivacyRequestStatus::Expired,
+            'completed_at' => now()->subDays(20), 'expires_at' => now()->subDays(13)]);
+        PrivacyRequest::query()->create(['user_id' => $people[2]->id, 'type' => PrivacyRequestType::Deletion, 'status' => PrivacyRequestStatus::Scheduled,
+            'scheduled_for' => now()->addDays(9)]);
+        PrivacyRequest::query()->create(['user_id' => null, 'type' => PrivacyRequestType::Deletion, 'status' => PrivacyRequestStatus::Completed,
+            'outcome' => 'deleted', 'scheduled_for' => now()->subDays(30), 'completed_at' => now()->subDays(30)]);
+
+        $waiting = new GuardianConsent(['user_id' => $people[3]->id, 'edition_id' => $edition->id, 'guardian_name' => 'Rokeya Begum',
+            'guardian_email' => 'rokeya.guardian@example.test', 'requested_ip' => '203.0.113.20', 'requested_at' => now()->subHours(20)]);
+        $waiting->issueToken();
+        $waiting->save();
+
+        foreach ($people as $i => $person) {
+            CookieConsent::query()->create(['consent_id' => (string) Str::uuid(), 'user_id' => $person->id,
+                'categories' => $i % 3 === 0 ? ['necessary'] : ['necessary', 'analytics', 'marketing']]);
+        }
     }
 }

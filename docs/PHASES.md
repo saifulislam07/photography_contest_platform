@@ -178,8 +178,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: permission, moderation, impersonation, export tests
 
 ## Phase 14 — Legal and privacy compliance
-- [ ] Cookie consent, data export, deletion/anonymisation, age + guardian consent, retention, privacy requests admin
-- [ ] AC: consent, export, deletion paths, guardian flow, age range tests
+- [x] Cookie consent, data export, deletion/anonymisation, age + guardian consent, retention, privacy requests admin
+- [x] AC: consent, export, deletion paths, guardian flow, age range tests
 
 ## Phase 15 — Judging setup
 - [ ] Judge, JudgingRound, round entries, assignments generator, conflicts, admin UI, emails

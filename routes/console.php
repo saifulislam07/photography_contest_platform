@@ -21,6 +21,10 @@ Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping()
 // Email: deadline / price-increase reminders and abandoned carts (de-duplicated).
 Schedule::command('reminders:send')->hourly()->withoutOverlapping()->onOneServer();
 
+// Privacy: due account deletions and expired data exports; retention purges.
+Schedule::command('privacy:process')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('privacy:retention')->dailyAt('04:00')->withoutOverlapping()->onOneServer();
+
 // Exports: delete files older than 7 days.
 Schedule::command('model:prune', ['--model' => [Export::class]])->daily()->onOneServer();
 

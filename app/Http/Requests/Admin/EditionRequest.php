@@ -30,6 +30,8 @@ class EditionRequest extends FormRequest
             'settings' => ['array'],
             'settings.entries_editable_after_submission' => ['boolean'],
             'settings.minimum_age' => ['nullable', 'integer', 'between:0,100'],
+            'settings.youth_min_age' => ['nullable', 'integer', 'between:0,25'],
+            'settings.youth_max_age' => ['nullable', 'integer', 'between:0,25', 'gte:settings.youth_min_age'],
             'settings.allow_currency_switch' => ['boolean'],
             'settings.show_scores_in_results' => ['boolean'],
             'settings.participation_certificates' => ['boolean'],
@@ -44,6 +46,8 @@ class EditionRequest extends FormRequest
         return [
             'default_currency' => 'currency',
             'settings.minimum_age' => 'minimum age',
+            'settings.youth_min_age' => 'youth minimum age',
+            'settings.youth_max_age' => 'youth maximum age',
         ];
     }
 }

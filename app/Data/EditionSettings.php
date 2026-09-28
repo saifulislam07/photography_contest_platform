@@ -13,6 +13,9 @@ final readonly class EditionSettings
         public bool $entriesEditableAfterSubmission = false,
         // Phase 14: minimum entrant age (null = no minimum).
         public ?int $minimumAge = null,
+        // Phase 14: age range (inclusive) accepted by youth categories.
+        public int $youthMinAge = 12,
+        public int $youthMaxAge = 17,
         // Phase 18: show judges' scores in personal results emails.
         public bool $showScoresInResults = false,
         // Phase 18: issue participation certificates.
@@ -31,6 +34,8 @@ final readonly class EditionSettings
         return new self(
             entriesEditableAfterSubmission: (bool) ($data['entries_editable_after_submission'] ?? false),
             minimumAge: isset($data['minimum_age']) && $data['minimum_age'] !== '' ? (int) $data['minimum_age'] : null,
+            youthMinAge: isset($data['youth_min_age']) && $data['youth_min_age'] !== '' ? (int) $data['youth_min_age'] : 12,
+            youthMaxAge: isset($data['youth_max_age']) && $data['youth_max_age'] !== '' ? (int) $data['youth_max_age'] : 17,
             showScoresInResults: (bool) ($data['show_scores_in_results'] ?? false),
             participationCertificates: (bool) ($data['participation_certificates'] ?? false),
             allowCurrencySwitch: (bool) ($data['allow_currency_switch'] ?? false),
@@ -45,6 +50,8 @@ final readonly class EditionSettings
         return [
             'entries_editable_after_submission' => $this->entriesEditableAfterSubmission,
             'minimum_age' => $this->minimumAge,
+            'youth_min_age' => $this->youthMinAge,
+            'youth_max_age' => $this->youthMaxAge,
             'show_scores_in_results' => $this->showScoresInResults,
             'participation_certificates' => $this->participationCertificates,
             'allow_currency_switch' => $this->allowCurrencySwitch,

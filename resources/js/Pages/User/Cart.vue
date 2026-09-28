@@ -15,6 +15,7 @@ const props = defineProps({
     gateways: { type: Array, default: () => [] },
     pendingOrder: { type: Object, default: null },
     checkoutEnabled: { type: Boolean, default: false },
+    guardian: { type: Object, default: null }, // under 18: { required, consent }
 });
 
 const checkoutForm = useForm({ gateway: props.gateways[0]?.key ?? '' });
@@ -26,6 +27,17 @@ function checkout() {
 
 function cancelPending() {
     router.post(route('account.orders.cancel', props.pendingOrder.number), {}, { preserveScroll: true });
+}
+
+// Entrants under 18: a parent or guardian confirms by email before checkout.
+const guardianForm = useForm({
+    guardian_name: props.guardian?.consent?.name ?? '',
+    guardian_email: props.guardian?.consent?.email ?? '',
+});
+const guardianBlocks = computed(() => props.guardian?.required && !props.guardian?.consent?.confirmed);
+
+function requestGuardianConsent() {
+    guardianForm.post(route('account.guardian-consent'), { preserveScroll: true });
 }
 
 const couponForm = useForm({ code: '' });
@@ -158,6 +170,34 @@ const daysUntilRise = computed(() => {
                     </div>
                 </div>
 
+                <!-- Under 18: guardian consent before checkout. -->
+                <section v-if="guardian?.required" class="mt-5 border-l-2 px-3 py-3 text-sm" :class="guardianBlocks ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-emerald-600 bg-emerald-50 text-emerald-900'">
+                    <template v-if="guardian.consent?.confirmed">
+                        <p class="font-semibold">{{ $t('Parental consent confirmed') }}</p>
+                        <p class="mt-1">{{ $t(':name agreed to your entry.', { name: guardian.consent.name }) }}</p>
+                    </template>
+                    <template v-else>
+                        <p class="font-semibold">{{ $t('A parent or guardian must agree') }}</p>
+                        <p class="mt-1">{{ $t('Because you are under 18, we email a parent or guardian a link to confirm your entry. You can pay once they have confirmed.') }}</p>
+                        <p v-if="guardian.consent" class="mt-2">{{ $t('Waiting for :email to confirm.', { email: guardian.consent.email }) }}</p>
+                        <form class="mt-3 space-y-2" novalidate @submit.prevent="requestGuardianConsent">
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-medium">{{ $t("Parent's or guardian's name") }}</span>
+                                <input v-model="guardianForm.guardian_name" type="text" required maxlength="150" autocomplete="off" class="w-full border border-line bg-white px-3 py-2 text-sm text-ink" />
+                                <InputError :message="guardianForm.errors.guardian_name" />
+                            </label>
+                            <label class="block">
+                                <span class="mb-1 block text-xs font-medium">{{ $t('Their email address') }}</span>
+                                <input v-model="guardianForm.guardian_email" type="email" required maxlength="255" autocomplete="off" class="w-full border border-line bg-white px-3 py-2 text-sm text-ink" />
+                                <InputError :message="guardianForm.errors.guardian_email" />
+                            </label>
+                            <button type="submit" class="btn w-full border border-ink bg-white text-ink hover:bg-ink hover:text-white" :disabled="guardianForm.processing">
+                                {{ guardian.consent ? $t('Send the email again') : $t('Ask for consent') }}
+                            </button>
+                        </form>
+                    </template>
+                </section>
+
                 <form v-if="price && !pendingOrder" class="mt-5 space-y-3" novalidate @submit.prevent="checkout">
                     <fieldset v-if="!isFree && gateways.length" class="space-y-2">
                         <legend class="mb-1.5 text-xs font-medium">{{ $t('Payment method') }}</legend>
@@ -168,12 +208,12 @@ const daysUntilRise = computed(() => {
                     </fieldset>
                     <p v-else-if="!isFree" class="text-sm text-accent">{{ $t('Online payment in :currency is not available yet. Please check back soon.', { currency: price.currency }) }}</p>
 
-                    <InputError :message="checkoutForm.errors.gateway || checkoutForm.errors.cart || checkoutForm.errors.code" />
+                    <InputError :message="checkoutForm.errors.gateway || checkoutForm.errors.cart || checkoutForm.errors.code || checkoutForm.errors.guardian" />
 
                     <button
                         type="submit"
                         class="btn w-full bg-ink text-white hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-                        :disabled="checkoutForm.processing || !checkoutEnabled || !price.payable || (!isFree && !checkoutForm.gateway)"
+                        :disabled="checkoutForm.processing || !checkoutEnabled || !price.payable || guardianBlocks || (!isFree && !checkoutForm.gateway)"
                     >
                         {{ isFree ? $t('Submit entries (no payment needed)') : $t('Pay :amount', { amount: price.total.formatted }) }}
                     </button>

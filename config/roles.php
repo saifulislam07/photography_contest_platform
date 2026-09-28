@@ -25,6 +25,7 @@ return [
         'reports' => ['view', 'export'],
         'emails' => ['view', 'update'],
         'activity' => ['view'],
+        'privacy' => ['view', 'manage'],
         'settings' => ['view', 'update'],
     ],
 
@@ -43,7 +44,7 @@ return [
 
         'support' => [
             'users.view', 'users.update', 'users.block', 'users.impersonate',
-            'entries.view', 'orders.view', 'cms.view', 'emails.view',
+            'entries.view', 'orders.view', 'cms.view', 'emails.view', 'privacy.view', 'privacy.manage',
         ],
 
         'judge' => ['judging.score'],

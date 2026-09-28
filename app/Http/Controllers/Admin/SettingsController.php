@@ -8,6 +8,7 @@ use App\Settings\BillingSettings;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\ModerationSettings;
+use App\Settings\RetentionSettings;
 use App\Settings\SeoSettings;
 use App\Settings\WatermarkSettings;
 use Illuminate\Contracts\View\View;
@@ -204,6 +205,27 @@ class SettingsController extends Controller
         $this->log('moderation');
 
         return back()->with('status', 'Reason templates saved.');
+    }
+
+    public function editPrivacy(RetentionSettings $settings): View
+    {
+        return view('admin::settings.privacy', ['settings' => $settings]);
+    }
+
+    public function updatePrivacy(Request $request, RetentionSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'purge_originals_after_months' => ['nullable', 'integer', 'between:1,120'],
+            'purge_logs_after_days' => ['nullable', 'integer', 'between:30,3650'],
+        ]);
+
+        $settings->purge_originals_after_months = isset($data['purge_originals_after_months']) ? (int) $data['purge_originals_after_months'] : null;
+        $settings->purge_logs_after_days = isset($data['purge_logs_after_days']) ? (int) $data['purge_logs_after_days'] : null;
+        $settings->save();
+
+        $this->log('retention');
+
+        return back()->with('status', 'Retention settings saved. They apply at the next daily run.');
     }
 
     public function editAnalytics(AnalyticsSettings $settings): View

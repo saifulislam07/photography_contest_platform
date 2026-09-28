@@ -7,6 +7,7 @@
         'mail' => ['Email / SMTP', 'mail'],
         'billing' => ['Billing', 'money'],
         'moderation' => ['Moderation', 'warning'],
+        'privacy' => ['Privacy', 'terms'],
         'storage' => ['Storage', 'storage'],
         'sitemap' => ['Sitemap', 'sitemap'],
         'watermark' => ['Watermark', 'watermark'],
