@@ -33,6 +33,7 @@ const tone = {
                         <th class="px-4 py-3">{{ $t('Date') }}</th>
                         <th class="px-4 py-3">{{ $t('Entries') }}</th>
                         <th class="px-4 py-3">{{ $t('Status') }}</th>
+                        <th class="px-4 py-3">{{ $t('Invoice') }}</th>
                         <th class="px-4 py-3 text-right">{{ $t('Total') }}</th>
                     </tr>
                 </thead>
@@ -42,6 +43,11 @@ const tone = {
                         <td class="px-4 py-3 whitespace-nowrap text-muted">{{ formatDateTime(order.paidAt ?? order.createdAt) }}</td>
                         <td class="px-4 py-3 tabular-nums">{{ order.entries }}</td>
                         <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-medium" :class="tone[order.status]">{{ order.statusLabel }}</span></td>
+                        <td class="px-4 py-3">
+                            <template v-for="invoice in order.invoices" :key="invoice.number">
+                                <a v-if="invoice.ready" :href="invoice.url" class="mr-3 underline underline-offset-4 hover:text-accent">{{ invoice.number }}</a>
+                            </template>
+                        </td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ order.total }}</td>
                     </tr>
                 </tbody>

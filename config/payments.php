@@ -1,6 +1,8 @@
 <?php
 
+use App\Services\Payments\Gateways\BkashGateway;
 use App\Services\Payments\Gateways\FakeGateway;
+use App\Services\Payments\Gateways\InternationalCardGateway;
 use App\Services\Payments\Gateways\SSLCommerzGateway;
 
 /*
@@ -44,7 +46,31 @@ return [
             'currencies' => ['USD', 'BDT'],
         ],
 
-        // Phase 11B: bKash (BDT) and the international card gateway (USD).
+        'bkash' => [
+            'driver' => BkashGateway::class,
+            'label' => 'bKash',
+            'enabled' => (bool) env('BKASH_ENABLED', false),
+            'sandbox' => (bool) env('BKASH_SANDBOX', true),
+            'app_key' => env('BKASH_APP_KEY'),
+            'app_secret' => env('BKASH_APP_SECRET'),
+            'username' => env('BKASH_USERNAME'),
+            'password' => env('BKASH_PASSWORD'),
+            'currencies' => ['BDT'],
+            'timeout' => 30,
+        ],
+
+        // International cards (USD). A documented skeleton until a provider is chosen;
+        // see App\Services\Payments\Gateways\InternationalCardGateway.
+        'card' => [
+            'driver' => InternationalCardGateway::class,
+            'label' => 'Credit / debit card',
+            'enabled' => (bool) env('INTL_GATEWAY_ENABLED', false),
+            'sandbox' => (bool) env('INTL_GATEWAY_SANDBOX', true),
+            'public_key' => env('INTL_GATEWAY_PUBLIC_KEY'),
+            'secret_key' => env('INTL_GATEWAY_SECRET_KEY'),
+            'webhook_secret' => env('INTL_GATEWAY_WEBHOOK_SECRET'),
+            'currencies' => ['USD'],
+        ],
     ],
 
 ];

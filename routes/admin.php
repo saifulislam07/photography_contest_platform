@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FeeTierController;
 use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
@@ -59,6 +60,15 @@ Route::middleware('can:editions.force-phase')->group(function () {
     Route::delete('editions/{edition}/force-phase', [EditionStateController::class, 'clearForce'])->name('editions.clear-phase');
 });
 
+// Orders, payments and refunds
+Route::middleware('can:orders.view')->group(function () {
+    Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('invoices/{invoice}', [OrderController::class, 'invoice'])->name('invoices.download');
+});
+Route::post('orders/{order}/verify', [OrderController::class, 'verify'])->middleware(['can:orders.verify', 'throttle:20,1'])->name('orders.verify');
+Route::post('orders/{order}/refunds', [OrderController::class, 'refund'])->middleware(['can:refunds.issue', 'throttle:20,1'])->name('orders.refund');
+
 // Site settings
 Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->group(function () {
     Route::get('general', [SettingsController::class, 'editGeneral'])->name('general');
@@ -69,6 +79,8 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::put('branding', [SettingsController::class, 'updateBranding'])->middleware('can:settings.update')->name('branding.update');
     Route::get('watermark', [SettingsController::class, 'editWatermark'])->name('watermark');
     Route::put('watermark', [SettingsController::class, 'updateWatermark'])->middleware('can:settings.update')->name('watermark.update');
+    Route::get('billing', [SettingsController::class, 'editBilling'])->name('billing');
+    Route::put('billing', [SettingsController::class, 'updateBilling'])->middleware('can:settings.update')->name('billing.update');
     Route::get('analytics', [SettingsController::class, 'editAnalytics'])->name('analytics');
     Route::put('analytics', [SettingsController::class, 'updateAnalytics'])->middleware('can:settings.update')->name('analytics.update');
     Route::get('mail', [MailSettingsController::class, 'edit'])->name('mail');

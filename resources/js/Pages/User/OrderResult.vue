@@ -8,7 +8,8 @@ import { formatDateTime } from '@/utils/dates';
 const props = defineProps({ order: { type: Object, required: true } });
 
 const state = computed(() => {
-    if (['paid', 'refunded', 'partially_refunded'].includes(props.order.status)) return 'success';
+    if (['refunded', 'partially_refunded'].includes(props.order.status)) return 'refunded';
+    if (props.order.status === 'paid') return 'success';
     if (props.order.status === 'pending') return 'pending';
     return 'failed';
 });
@@ -25,6 +26,7 @@ onBeforeUnmount(() => clearInterval(timer));
 const copy = {
     success: { title: 'Payment received', text: 'Thank you! Your entries are submitted and will go to the jury.', tone: 'border-green-700 bg-green-50 text-green-900' },
     pending: { title: 'Confirming your payment…', text: 'This usually takes a few seconds. You can leave this page; we will finish it in the background.', tone: 'border-blue-600 bg-blue-50 text-blue-900' },
+    refunded: { title: 'Refunded', text: 'Money was returned for this order. The credit note is below.', tone: 'border-amber-600 bg-amber-50 text-amber-900' },
     failed: { title: 'Payment not completed', text: 'No money was taken for this attempt. Your entries are back in your cart, so you can try again.', tone: 'border-red-600 bg-red-50 text-red-900' },
 };
 </script>
@@ -64,6 +66,13 @@ const copy = {
                         <dd class="tabular-nums">{{ order.total }}</dd>
                     </div>
                 </dl>
+                <p v-if="order.refunded" class="mt-3 text-sm text-amber-900">{{ $t('Refunded: :amount', { amount: order.refunded }) }}</p>
+                <ul v-if="order.invoices.length" class="mt-4 flex flex-wrap gap-4 text-sm">
+                    <li v-for="invoice in order.invoices" :key="invoice.number">
+                        <a v-if="invoice.ready" :href="invoice.url" class="font-medium underline underline-offset-4 hover:text-accent">{{ invoice.type }} {{ invoice.number }} (PDF)</a>
+                        <span v-else class="text-muted">{{ invoice.type }} {{ invoice.number }} — {{ $t('being prepared…') }}</span>
+                    </li>
+                </ul>
                 <p class="mt-4 text-xs text-muted">
                     {{ order.statusLabel }}
                     <template v-if="order.gateway"> · {{ order.gateway }}</template>

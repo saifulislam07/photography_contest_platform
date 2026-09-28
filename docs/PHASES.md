@@ -166,8 +166,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [~] AC: faked HTTP tests (done); sandbox end-to-end needs SSLCommerz sandbox credentials — the same flow was verified end-to-end in a browser with the test gateway
 
 ## Phase 11B — bKash, international gateway, refunds and invoices
-- [ ] bKash, international driver, refunds, invoices + credit notes, emails, admin orders
-- [ ] AC: token refresh, webhook signature, refunds, invoice numbering under concurrency
+- [x] bKash, international driver (documented skeleton + real webhook signatures; fake driver locally), refunds, invoices + credit notes, emails, admin orders
+- [x] AC: token refresh, webhook signature, refunds, invoice numbering under concurrency (multi-process test)
 
 ## Phase 12 — Email templates and notifications
 - [ ] EmailTemplate + TemplateMailable, admin editor, reminders, abandoned cart, announcements, EmailLog, bounces, unsubscribe

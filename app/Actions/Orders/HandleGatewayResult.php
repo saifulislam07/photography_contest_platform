@@ -5,7 +5,9 @@ namespace App\Actions\Orders;
 use App\Data\GatewayResult;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Mail\PaymentFailed;
 use App\Models\Order;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Applies what a gateway confirmed: success completes the order (idempotent),
@@ -46,7 +48,12 @@ class HandleGatewayResult
                 // A late failure notice must not undo a payment that succeeded.
                 if ($payment->status->isOpen()) {
                     $payment->forceFill(['status' => $result->status])->save();
-                    $this->release->handle($order, $result->status === PaymentStatus::Cancelled ? OrderStatus::Cancelled : OrderStatus::Failed);
+                    $released = $this->release->handle($order, $result->status === PaymentStatus::Cancelled ? OrderStatus::Cancelled : OrderStatus::Failed);
+
+                    // A decline gets an email with a retry link; the entrant who cancelled knows.
+                    if ($result->status === PaymentStatus::Failed && $released->status === OrderStatus::Failed) {
+                        Mail::to($order->user()->firstOrFail())->queue(new PaymentFailed($released));
+                    }
                 }
                 break;
 

@@ -4,6 +4,7 @@ namespace App\Services\Payments\Gateways;
 
 use App\Data\GatewayRedirect;
 use App\Data\GatewayResult;
+use App\Data\Money;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
@@ -144,6 +145,37 @@ class SSLCommerzGateway extends BaseGateway
         }
 
         return new GatewayResult($payment, PaymentStatus::Pending, 'Not confirmed yet.', $response);
+    }
+
+    /**
+     * Refund API (by the bank transaction id from the validation response).
+     */
+    public function refund(Payment $payment, Money $amount): GatewayResult
+    {
+        $bankTransactionId = $payment->raw_response['bank_tran_id'] ?? null;
+
+        if (blank($bankTransactionId)) {
+            return new GatewayResult($payment, PaymentStatus::Failed, __('The bank transaction id of this payment is unknown; refund it in the SSLCommerz panel.'));
+        }
+
+        $response = $this->get('/validator/api/merchantTransIDvalidationAPI.php', [
+            'bank_tran_id' => $bankTransactionId,
+            'refund_amount' => number_format($amount->toMajor(), 2, '.', ''),
+            'refund_remarks' => 'Entry fee refund',
+            'refe_id' => $payment->gateway_transaction_id,
+            'store_id' => $this->config['store_id'],
+            'store_passwd' => $this->config['store_password'],
+            'format' => 'json',
+        ]);
+
+        $ok = ($response['APIConnect'] ?? null) === 'DONE' && in_array(strtolower((string) ($response['status'] ?? '')), ['success', 'processing'], true);
+
+        return new GatewayResult(
+            $payment,
+            $ok ? PaymentStatus::Succeeded : PaymentStatus::Failed,
+            $ok ? 'Refund accepted.' : (string) ($response['errorReason'] ?? 'Refund refused.'),
+            [...$response, 'refund_id' => $response['refund_ref_id'] ?? null],
+        );
     }
 
     /**

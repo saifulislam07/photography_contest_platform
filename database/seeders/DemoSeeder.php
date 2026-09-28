@@ -48,6 +48,7 @@ use Database\Seeders\Support\DemoImages;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -126,6 +127,9 @@ class DemoSeeder extends Seeder
         }
 
         app(ActivityLogStatus::class)->disable();
+        // Run queued work (invoice PDFs) right away, and never send real emails from demo data.
+        config(['queue.default' => 'sync']);
+        Mail::fake();
         // Generate image conversions now instead of queueing them.
         config(['media-library.queue_conversions_by_default' => false]);
 

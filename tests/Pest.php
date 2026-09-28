@@ -20,6 +20,9 @@ pest()->extend(TestCase::class)
     ->beforeEach(fn () => $this->seed(RolesAndPermissionsSeeder::class))
     ->in('Feature');
 
+// Integration tests see committed data (other processes), so no RefreshDatabase.
+pest()->extend(TestCase::class)->in('Integration');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

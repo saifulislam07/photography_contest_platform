@@ -5,6 +5,7 @@
         'seo' => ['SEO', 'seo'],
         'analytics' => ['Analytics', 'analytics'],
         'mail' => ['Email / SMTP', 'mail'],
+        'billing' => ['Billing', 'money'],
         'storage' => ['Storage', 'storage'],
         'sitemap' => ['Sitemap', 'sitemap'],
         'watermark' => ['Watermark', 'watermark'],

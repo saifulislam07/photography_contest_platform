@@ -30,7 +30,7 @@ class OrderController extends Controller
             'orders' => Order::query()
                 ->where('user_id', $user->id)
                 ->withCount('items')
-                ->with('payments')
+                ->with('payments', 'invoices')
                 ->latest('id')
                 ->limit(100)
                 ->get()
@@ -43,7 +43,7 @@ class OrderController extends Controller
     {
         abort_unless($order->isOwnedBy($request->user()), 404);
 
-        $order->load('items.entry.category', 'payments');
+        $order->load('items.entry.category', 'payments', 'invoices');
 
         seo()->title(__('Order :number', ['number' => $order->number]))->noindex();
 
@@ -90,6 +90,13 @@ class OrderController extends Controller
             'createdAt' => $order->created_at?->toIso8601ZuluString(),
             'paidAt' => $order->paid_at?->toIso8601ZuluString(),
             'expiresAt' => $order->expires_at?->toIso8601ZuluString(),
+            'invoices' => $order->invoices->map(fn ($invoice) => [
+                'number' => $invoice->number,
+                'type' => $invoice->type->label(),
+                'ready' => $invoice->path !== null,
+                'url' => route('account.invoices.download', $invoice),
+            ])->values()->all(),
+            'refunded' => $order->refundedAmount() > 0 ? (new Money($order->refundedAmount(), $order->currency))->format() : null,
             'gateway' => $payment ? (string) config("payments.gateways.{$payment->gateway}.label", $payment->gateway) : ($order->total === 0 ? __('No payment needed') : null),
         ];
     }

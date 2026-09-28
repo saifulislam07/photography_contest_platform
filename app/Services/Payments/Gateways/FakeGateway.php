@@ -4,10 +4,12 @@ namespace App\Services\Payments\Gateways;
 
 use App\Data\GatewayRedirect;
 use App\Data\GatewayResult;
+use App\Data\Money;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * LOCAL/TESTING ONLY: a pretend gateway. Its "payment page" lets you approve,
@@ -37,6 +39,13 @@ class FakeGateway extends BaseGateway
         $payment = $this->findPayment($request->string('tran_id')->toString());
 
         return $payment ? $this->verify($payment) : GatewayResult::unknown('Unknown tran_id.');
+    }
+
+    public function refund(Payment $payment, Money $amount): GatewayResult
+    {
+        $this->log->info($this->key, 'refund', ['payment' => $payment->id, 'amount' => $amount->amount]);
+
+        return new GatewayResult($payment, PaymentStatus::Succeeded, 'Fake refund.', ['refund_id' => 'FAKE-RF-'.Str::upper(Str::random(8)), 'amount' => $amount->amount]);
     }
 
     public function verify(Payment $payment): GatewayResult

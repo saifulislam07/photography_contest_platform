@@ -46,6 +46,13 @@
     @endcan
 @endif
 
+@can('orders.view')
+    <p class="{{ $heading }}">Sales</p>
+    <a href="{{ route('admin.orders.index') }}" class="{{ $link('admin.orders.*') }}" title="Orders">
+        <x-admin::icon name="money" /><span class="collapsed:lg:hidden">Orders</span>
+    </a>
+@endcan
+
 @can('cms.view')
     <p class="{{ $heading }}">Content</p>
     <a href="{{ route('admin.pages.index') }}" class="{{ $link('admin.pages.*') }}" title="Pages">

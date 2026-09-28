@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\CheckoutController;
 use App\Http\Controllers\Account\ComingSoonController;
 use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\EntryController;
+use App\Http\Controllers\Account\InvoiceController;
 use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
@@ -87,6 +88,7 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::get('payments', [OrderController::class, 'index'])->name('payments');
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+        Route::get('invoices/{invoice}', InvoiceController::class)->name('invoices.download');
         Route::delete('cart/{entry}', [CartController::class, 'destroy'])->name('cart.remove');
 
         // Later phases replace these placeholders with real pages.

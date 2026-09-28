@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Settings\AnalyticsSettings;
+use App\Settings\BillingSettings;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\SeoSettings;
@@ -144,6 +145,35 @@ class SettingsController extends Controller
         $this->log('watermark');
 
         return back()->with('status', 'Watermark saved. It applies to images processed from now on.');
+    }
+
+    public function editBilling(BillingSettings $settings): View
+    {
+        return view('admin::settings.billing', ['settings' => $settings]);
+    }
+
+    public function updateBilling(Request $request, BillingSettings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'organizer_name' => ['required', 'string', 'max:150'],
+            'organizer_address' => ['required', 'string', 'max:500'],
+            'organizer_email' => ['required', 'email', 'max:255'],
+            'tax_id' => ['nullable', 'string', 'max:60'],
+            'invoice_footer' => ['nullable', 'string', 'max:500'],
+            'refund_window_days' => ['required', 'integer', 'between:0,365'],
+        ]);
+
+        $settings->organizer_name = $data['organizer_name'];
+        $settings->organizer_address = $data['organizer_address'];
+        $settings->organizer_email = $data['organizer_email'];
+        $settings->tax_id = $data['tax_id'] ?? null;
+        $settings->invoice_footer = $data['invoice_footer'] ?? null;
+        $settings->refund_window_days = (int) $data['refund_window_days'];
+        $settings->save();
+
+        $this->log('billing');
+
+        return back()->with('status', 'Billing settings saved. New invoices use them.');
     }
 
     public function editAnalytics(AnalyticsSettings $settings): View

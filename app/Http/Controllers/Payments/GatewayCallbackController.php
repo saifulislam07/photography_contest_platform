@@ -8,6 +8,7 @@ use App\Jobs\ProcessGatewayWebhook;
 use App\Services\Payments\GatewayManager;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\PaymentLog;
+use App\Services\Payments\VerifiesWebhookSignatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -39,7 +40,13 @@ class GatewayCallbackController extends Controller
 
     public function webhook(Request $request, string $gateway): Response
     {
-        $this->driver($gateway); // 404 for unknown/disabled gateways
+        $driver = $this->driver($gateway); // 404 for unknown/disabled gateways
+
+        if ($driver instanceof VerifiesWebhookSignatures && ! $driver->verifyWebhookSignature($request)) {
+            (new PaymentLog)->warning($gateway, 'webhook signature rejected', ['ip' => $request->ip()]);
+
+            return response('Invalid signature', 400);
+        }
 
         (new PaymentLog)->info($gateway, 'webhook received', ['payload' => $request->all()]);
         ProcessGatewayWebhook::dispatch($gateway, $request->all(), array_filter([

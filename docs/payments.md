@@ -37,3 +37,38 @@ Every gateway call is logged to `storage/logs/payments-*.log`, secrets redacted 
 
 Set `PAYMENTS_FAKE_ENABLED=true` (local only). The cart then offers "Test payment (no real money)":
 a page with Approve / Decline / Cancel that runs the same return, verification and completion path.
+
+## bKash (BDT)
+
+Tokenized checkout v1.2.0-beta. `.env`: `BKASH_ENABLED=true`, `BKASH_SANDBOX=true`, `BKASH_APP_KEY`,
+`BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`.
+
+- The id_token is cached (expires_in − 2 min) and renewed with the refresh token; a refused refresh
+  falls back to a new grant.
+- Callback `/payments/bkash/return/success?paymentID=…&status=success|failure|cancel`: on success the
+  payment is **executed** server-side and amount/currency are checked. A repeated callback finds the
+  payment completed via the status query; completion is idempotent. bKash sends no webhooks, so
+  reconciliation covers lost callbacks.
+
+## International cards (USD)
+
+`InternationalCardGateway` is a **documented skeleton** until a provider is chosen (TODOs in the
+class). Webhook signatures are real: header `X-Signature: t=<unix>,v1=<hex>`, HMAC-SHA256 of
+`"<t>.<raw body>"` with `INTL_GATEWAY_WEBHOOK_SECRET`, 5-minute replay window; invalid → 400 before
+anything is queued. Keep `INTL_GATEWAY_ENABLED=false` until the driver is implemented.
+
+## Refunds
+
+Admin → Orders → order → Refund (permission `refunds.issue`, finance). Full or partial, through the
+original gateway's refund API. Partial → `partially_refunded`; everything back → `refunded` and the
+entries are withdrawn. The refund window (Settings → Billing) only shows a warning.
+
+## Invoices and credit notes
+
+On `OrderPaid` an invoice is issued (`INV-<year>-000001`), its PDF rendered on the queue, and the
+"payment received" email sent with the PDF attached. Every successful refund gets a credit note
+(`CN-<year>-000001`) and a "refund processed" email. Numbers come from `App\Services\Sequences`: one
+atomic `INSERT … ON DUPLICATE KEY UPDATE LAST_INSERT_ID(…)` inside the document's transaction, so
+they never skip or repeat, even with parallel workers (tests/Integration). Organizer details:
+Settings → Billing. PDFs live on the private `local` disk; entrants download their own from the
+Payments page.

@@ -104,6 +104,30 @@ class Order extends Model
         return $this->hasMany(Payment::class)->latest('id');
     }
 
+    /**
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->orderBy('id');
+    }
+
+    /**
+     * Money already given back (succeeded refunds), in minor units.
+     */
+    public function refundedAmount(): int
+    {
+        return (int) $this->refunds()->where('status', 'succeeded')->sum('amount');
+    }
+
     public function totalMoney(): Money
     {
         return new Money($this->total, $this->currency);
