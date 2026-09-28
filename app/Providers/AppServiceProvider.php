@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Listeners\AuthActivitySubscriber;
+use App\Listeners\MailDeliverySubscriber;
 use App\Models\User;
 use App\Services\MailConfigurator;
 use App\Services\Uploads\MultipartStorage;
@@ -63,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
             : Password::min(8));
 
         Event::subscribe(AuthActivitySubscriber::class);
+        Event::subscribe(MailDeliverySubscriber::class);
 
         $this->configureRateLimiting();
     }
@@ -78,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
         // Upload API: starting/completing uploads, and the (much more frequent) part signing.
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by('uploads:'.($request->user()->id ?? $request->ip())));
         RateLimiter::for('upload-parts', fn (Request $request) => Limit::perMinute(1200)->by('upload-parts:'.($request->user()->id ?? $request->ip())));
+
+        // Outgoing mail, shared by all queue workers (TemplateMailable middleware).
+        RateLimiter::for('mail', fn () => Limit::perMinute(max(1, (int) config('notifications.rate_limit_per_minute'))));
 
         // Notify-me and newsletter sign-ups.
         RateLimiter::for('subscribe', fn (Request $request) => [

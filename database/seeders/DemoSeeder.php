@@ -12,6 +12,8 @@ use App\Enums\ColorMode;
 use App\Enums\CouponAudience;
 use App\Enums\CouponType;
 use App\Enums\EditionPhase;
+use App\Enums\EmailCategory;
+use App\Enums\EmailStatus;
 use App\Enums\EntryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -23,16 +25,20 @@ use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Coupon;
 use App\Models\Edition;
+use App\Models\EmailLog;
+use App\Models\EmailSuppression;
 use App\Models\Entry;
 use App\Models\Faq;
 use App\Models\JuryMember;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
+use App\Models\Order;
 use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Post;
 use App\Models\Prize;
 use App\Models\Profile;
+use App\Models\ReminderSend;
 use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\User;
@@ -134,7 +140,7 @@ class DemoSeeder extends Seeder
         config(['media-library.queue_conversions_by_default' => false]);
 
         $this->images = new DemoImages($this->imageCacheDir);
-        $this->call([RolesAndPermissionsSeeder::class, CmsPagesSeeder::class]);
+        $this->call([RolesAndPermissionsSeeder::class, CmsPagesSeeder::class, EmailTemplateSeeder::class]);
 
         $this->command->info('Settings…');
         $this->settings();
@@ -161,6 +167,9 @@ class DemoSeeder extends Seeder
         $this->faqs();
         $this->terms();
         $this->audience();
+
+        $this->command->info('Email history…');
+        $this->emailHistory();
 
         app(ActivityLogStatus::class)->enable();
 
@@ -741,5 +750,67 @@ class DemoSeeder extends Seeder
                 'handled_at' => $i > 12 ? now()->subHours($i * 7 - 3) : null,
             ])->save();
         }
+    }
+
+    /**
+     * A believable delivery log: receipts and confirmations for the paid orders,
+     * a round of deadline reminders, and a few bounces and complaints that ended
+     * up on the suppression list. (Mail is faked while seeding, so nothing is sent.)
+     */
+    private function emailHistory(): void
+    {
+        $log = function (User $user, string $key, EmailCategory $category, string $subject, EmailStatus $status, CarbonImmutable $at, ?string $error = null) {
+            $row = EmailLog::query()->create([
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'template_key' => $key,
+                'category' => $category,
+                'subject' => $subject,
+                'status' => $status,
+                'provider_message_id' => $status === EmailStatus::Sent ? Str::uuid()->toString() : null,
+                'error' => $error,
+                'sent_at' => in_array($status, [EmailStatus::Sent, EmailStatus::Bounced, EmailStatus::Complained], true) ? $at : null,
+            ]);
+            $row->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+        };
+
+        Order::query()->whereNotNull('paid_at')->with('user', 'edition')->get()->each(function (Order $order) use ($log) {
+            $at = CarbonImmutable::parse($order->paid_at);
+            $log($order->user, 'entry.submitted', EmailCategory::Transactional, "Your entries for {$order->edition->name} are submitted", EmailStatus::Sent, $at);
+            $log($order->user, 'payment.received', EmailCategory::Transactional, "Payment received — order {$order->number}", EmailStatus::Sent, $at->addMinute());
+        });
+
+        $edition = Edition::query()->active()->first();
+        $photographers = User::query()->role(Role::Photographer->value)->inRandomOrder()->limit(24)->get();
+
+        foreach ($photographers as $i => $user) {
+            $at = CarbonImmutable::now()->subDays(2)->subMinutes($i * 3);
+            $status = match (true) {
+                $i === 3 => EmailStatus::OptedOut,
+                $i === 7 => EmailStatus::Bounced,
+                $i === 11 => EmailStatus::Complained,
+                default => EmailStatus::Sent,
+            };
+
+            $log($user, 'reminder.deadline', EmailCategory::Reminders, '7 days left to enter '.($edition->name ?? 'the contest'), $status, $at,
+                $status === EmailStatus::Bounced ? '550 5.1.1 The email account that you tried to reach does not exist' : null);
+
+            if ($edition !== null) {
+                ReminderSend::claim($user->email, "deadline:{$edition->id}:168h", $user->id);
+            }
+
+            if ($status === EmailStatus::Bounced) {
+                EmailSuppression::suppress($user->email, 'bounce', 'postmark', 'HardBounce: 550 5.1.1 user unknown');
+            }
+
+            if ($status === EmailStatus::Complained) {
+                EmailSuppression::suppress($user->email, 'complaint', 'postmark', 'Marked as spam');
+            }
+        }
+
+        EmailSuppression::suppress('old-address@example.test', 'manual', null, 'Asked by phone to stop all email');
+
+        $log($photographers->first() ?? User::query()->firstOrFail(), 'reminder.cart_abandoned', EmailCategory::Reminders,
+            'Your '.($edition->name ?? 'contest').' entries are waiting in your cart', EmailStatus::Sent, CarbonImmutable::now()->subHours(5));
     }
 }

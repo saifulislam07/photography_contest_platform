@@ -52,7 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Gateways post back (return URLs, IPN) without our CSRF token; they are verified server-side.
-        $middleware->validateCsrfTokens(except: ['payments/*']);
+        // Mail providers post bounce webhooks; mail clients post one-click unsubscribes (signed URL).
+        $middleware->validateCsrfTokens(except: ['payments/*', 'webhooks/mail/*', 'email/unsubscribe/*']);
 
         $middleware->web(append: [
             SetLocale::class,

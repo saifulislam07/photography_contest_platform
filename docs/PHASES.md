@@ -170,8 +170,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: token refresh, webhook signature, refunds, invoice numbering under concurrency (multi-process test)
 
 ## Phase 12 — Email templates and notifications
-- [ ] EmailTemplate + TemplateMailable, admin editor, reminders, abandoned cart, announcements, EmailLog, bounces, unsubscribe
-- [ ] AC: rendering, reminder de-dup, suppression, unsubscribe tests
+- [x] EmailTemplate + TemplateMailable, admin editor, reminders, abandoned cart, announcements, EmailLog, bounces (Postmark + Mailgun), unsubscribe
+- [x] AC: rendering, reminder de-dup, suppression, unsubscribe tests
 
 ## Phase 13 — Admin: entries, users and finance
 - [ ] Dashboard widgets, entries table + moderation, duplicate queue, users + impersonation, finance reports, activity log viewer

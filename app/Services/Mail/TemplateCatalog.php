@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Services\Mail;
+
+use App\Data\TemplateDefinition;
+use App\Enums\EmailCategory;
+use InvalidArgumentException;
+
+/**
+ * Every email the platform sends, with its built-in English text. The seeder
+ * copies these into email_templates; admins edit the copies. A template that is
+ * missing from the database falls back to the text here, so mail never breaks.
+ *
+ * Body syntax (see docs/email.md): Markdown, {{variables}}, and two shortcodes:
+ *   [button url="{{order_url}}"]View your order[/button]
+ *   [panel]Highlighted text[/panel]
+ */
+class TemplateCatalog
+{
+    /**
+     * Available in every template (filled in by TemplateMailable).
+     *
+     * @var array<string, string>
+     */
+    public const GLOBAL_VARIABLES = [
+        'site_name' => 'Photo Contest',
+        'site_url' => 'https://example.com',
+        'support_email' => 'support@example.com',
+    ];
+
+    /** @var array<string, TemplateDefinition>|null */
+    private ?array $definitions = null;
+
+    /**
+     * @return array<string, TemplateDefinition>
+     */
+    public function all(): array
+    {
+        return $this->definitions ??= collect($this->define())->keyBy('key')->all();
+    }
+
+    public function has(string $key): bool
+    {
+        return isset($this->all()[$key]);
+    }
+
+    public function get(string $key): TemplateDefinition
+    {
+        return $this->all()[$key] ?? throw new InvalidArgumentException("Unknown email template [{$key}].");
+    }
+
+    /**
+     * Template variables plus the global ones, with sample values for previews.
+     *
+     * @return array<string, string>
+     */
+    public function sampleData(string $key): array
+    {
+        $definition = $this->get($key);
+        $samples = self::GLOBAL_VARIABLES + $definition->variables;
+
+        if (! $definition->category->isTransactional()) {
+            $samples['unsubscribe_url'] = 'https://example.com/email/unsubscribe';
+        }
+
+        return $samples;
+    }
+
+    /**
+     * @return list<TemplateDefinition>
+     */
+    private function define(): array
+    {
+        $t = EmailCategory::Transactional;
+
+        return [
+            new TemplateDefinition('auth.verify_email', $t, 'Verify email address',
+                'Sent after registration and after an email change.',
+                ['name' => 'Ayesha Rahman', 'verify_url' => 'https://example.com/email/verify/1/abc'],
+                'Verify your email address',
+                <<<'MD'
+                # Hello {{name}},
+
+                Please confirm that this is your email address so you can enter {{site_name}}.
+
+                [button url="{{verify_url}}"]Verify email address[/button]
+
+                If you did not create an account, no further action is needed.
+                MD),
+
+            new TemplateDefinition('auth.reset_password', $t, 'Password reset',
+                'The "forgot password" link.',
+                ['name' => 'Ayesha Rahman', 'reset_url' => 'https://example.com/reset-password/abc', 'expires_minutes' => '60'],
+                'Reset your password',
+                <<<'MD'
+                # Hello {{name}},
+
+                We received a request to reset the password for your {{site_name}} account.
+
+                [button url="{{reset_url}}"]Reset password[/button]
+
+                This link expires in {{expires_minutes}} minutes. If you did not ask for a new password, you can ignore this email.
+                MD),
+
+            new TemplateDefinition('subscription.notify_confirm', $t, 'Notify-me confirmation',
+                'Double opt-in for "tell me when entries open".',
+                ['confirm_url' => 'https://example.com/notify/confirm/abc'],
+                'Confirm your {{site_name}} notification',
+                <<<'MD'
+                # Confirm your notification
+
+                You asked us to tell you when entries open for {{site_name}}. Please confirm your email address:
+
+                [button url="{{confirm_url}}"]Confirm my email[/button]
+
+                If you did not ask for this, you can ignore this email — you will not be added.
+                MD),
+
+            new TemplateDefinition('subscription.newsletter_confirm', $t, 'Newsletter confirmation',
+                'Double opt-in for the newsletter.',
+                ['confirm_url' => 'https://example.com/newsletter/confirm/abc'],
+                'Confirm your {{site_name}} newsletter subscription',
+                <<<'MD'
+                # Confirm your subscription
+
+                Please confirm that you want to receive the {{site_name}} newsletter:
+
+                [button url="{{confirm_url}}"]Confirm my email[/button]
+
+                If you did not ask for this, you can ignore this email — you will not be added.
+                MD),
+
+            new TemplateDefinition('contact.received', $t, 'Contact form (to support)',
+                'A contact form message, sent to the support address. Reply-To is the sender.',
+                ['sender_name' => 'Karim Ahmed', 'sender_email' => 'karim@example.com', 'message_subject' => 'Question about series entries', 'message' => "Hello,\nCan a series include a diptych?", 'admin_url' => 'https://example.com/admin/contact-messages/1'],
+                '[Contact] {{message_subject}}',
+                <<<'MD'
+                # {{message_subject}}
+
+                **From:** {{sender_name}} ({{sender_email}})
+
+                [panel]{{message}}[/panel]
+
+                Reply to this email to answer the sender.
+
+                [button url="{{admin_url}}"]Open in admin[/button]
+                MD),
+
+            new TemplateDefinition('payment.received', $t, 'Payment received',
+                'Payment confirmation; the invoice PDF is attached.',
+                ['name' => 'Ayesha Rahman', 'order_number' => 'PC27-000042', 'total' => '৳2,400.00', 'entry_count' => '3', 'order_url' => 'https://example.com/account/orders/42'],
+                'Payment received — order {{order_number}}',
+                <<<'MD'
+                # Thank you — payment received
+
+                Hello {{name}}, we received {{total}} for order {{order_number}}. Your {{entry_count}} entries are submitted and will go to the jury.
+
+                Your invoice is attached.
+
+                [button url="{{order_url}}"]View your order[/button]
+
+                Good luck!
+                MD),
+
+            new TemplateDefinition('payment.failed', $t, 'Payment failed',
+                'The gateway declined the payment; the entries are back in the cart.',
+                ['name' => 'Ayesha Rahman', 'order_number' => 'PC27-000042', 'total' => '৳2,400.00', 'retry_url' => 'https://example.com/account/cart'],
+                'Your payment did not go through — order {{order_number}}',
+                <<<'MD'
+                # Your payment did not go through
+
+                Hello {{name}}, the payment of {{total}} was not completed, so no money was taken. Your entries are safe in your cart.
+
+                [button url="{{retry_url}}"]Try again[/button]
+
+                If this keeps happening, try another payment method or contact us at {{support_email}}.
+                MD),
+
+            new TemplateDefinition('refund.processed', $t, 'Refund processed',
+                'A refund went through; the credit note PDF is attached.',
+                ['name' => 'Ayesha Rahman', 'order_number' => 'PC27-000042', 'amount' => '৳800.00', 'order_url' => 'https://example.com/account/orders/42'],
+                'Refund processed — order {{order_number}}',
+                <<<'MD'
+                # Refund processed
+
+                Hello {{name}}, we refunded {{amount}} for order {{order_number}}. Depending on your bank or wallet it can take a few days to appear.
+
+                The credit note is attached.
+
+                [button url="{{order_url}}"]View your order[/button]
+                MD),
+
+            new TemplateDefinition('entry.submitted', $t, 'Submission confirmation',
+                'Lists the entries that were submitted with a paid (or free) order.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'entry_count' => '2', 'entries' => 'E27-7K3QX9 — Monsoon Market (Street)', 'entries_url' => 'https://example.com/account/entries'],
+                'Your entries for {{edition_name}} are submitted',
+                <<<'MD'
+                # Your entries are in
+
+                Hello {{name}}, these {{entry_count}} entries are submitted to {{edition_name}}:
+
+                {{entries}}
+
+                You can follow them in your account. We will let you know when the results are out.
+
+                [button url="{{entries_url}}"]My entries[/button]
+                MD),
+
+            new TemplateDefinition('reminder.deadline', EmailCategory::Reminders, 'Deadline reminder',
+                'Sent before entries close (offsets in config/notifications.php) to opted-in users with drafts or an unpaid cart, and to past entrants who have not entered yet.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'deadline' => '31 March 2027, 23:59 (Asia/Dhaka)', 'time_left' => '48 hours', 'draft_count' => '2', 'entries_url' => 'https://example.com/account/entries', 'cart_url' => 'https://example.com/account/cart'],
+                '{{time_left}} left to enter {{edition_name}}',
+                <<<'MD'
+                # Entries close in {{time_left}}
+
+                Hello {{name}}, {{edition_name}} closes for entries on **{{deadline}}**.
+
+                If you have drafts or entries waiting in your cart, finish and pay for them before the deadline — unpaid entries are not judged.
+
+                [button url="{{entries_url}}"]Go to my entries[/button]
+                MD),
+
+            new TemplateDefinition('reminder.price_increase', EmailCategory::Reminders, 'Price increase reminder',
+                'Sent before the entry fee goes up (start of the regular and late periods).',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'increase_at' => '1 February 2027, 00:00 (Asia/Dhaka)', 'time_left' => '24 hours', 'next_period' => 'Regular', 'fees_url' => 'https://example.com/fees-and-deadlines', 'entries_url' => 'https://example.com/account/entries'],
+                'Entry fees for {{edition_name}} go up in {{time_left}}',
+                <<<'MD'
+                # Lower fees end in {{time_left}}
+
+                Hello {{name}}, the current entry fee for {{edition_name}} ends on **{{increase_at}}**, when the {{next_period}} price starts.
+
+                Pay for your entries before then to keep the lower price.
+
+                [button url="{{entries_url}}"]Finish my entries[/button]
+
+                [See all fees and deadlines]({{fees_url}})
+                MD),
+
+            new TemplateDefinition('reminder.cart_abandoned', EmailCategory::Reminders, 'Abandoned cart',
+                'One email when a cart with entries has not been paid for 24 hours.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'item_count' => '3', 'cart_url' => 'https://example.com/account/cart', 'deadline' => '31 March 2027, 23:59 (Asia/Dhaka)'],
+                'Your {{edition_name}} entries are waiting in your cart',
+                <<<'MD'
+                # Your entries are not submitted yet
+
+                Hello {{name}}, you have {{item_count}} entries in your cart for {{edition_name}}. They go to the jury only after payment.
+
+                [button url="{{cart_url}}"]Complete payment[/button]
+
+                Entries close on {{deadline}}.
+                MD),
+
+            new TemplateDefinition('edition.announced', EmailCategory::Marketing, 'Edition announced',
+                'Sent to the notify-me list and newsletter subscribers when an edition is announced.',
+                ['edition_name' => 'Photo Contest 2027', 'opens_at' => '1 January 2027 (Asia/Dhaka)', 'deadline' => '31 March 2027, 23:59 (Asia/Dhaka)', 'edition_url' => 'https://example.com'],
+                '{{edition_name}} is announced',
+                <<<'MD'
+                # {{edition_name}} is here
+
+                You asked us to let you know: {{edition_name}} is announced. Entries open on **{{opens_at}}** and close on {{deadline}}.
+
+                [button url="{{edition_url}}"]See categories and prizes[/button]
+                MD),
+
+            // Phase 18 sends this when results are published.
+            new TemplateDefinition('results.published', EmailCategory::Results, 'Results published',
+                'Sent to all entrants when the results of an edition are published.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'results_url' => 'https://example.com/winners/2027'],
+                'The {{edition_name}} results are out',
+                <<<'MD'
+                # The results are out
+
+                Hello {{name}}, the jury has finished and the {{edition_name}} winners are published. Thank you for taking part.
+
+                [button url="{{results_url}}"]See the winners[/button]
+                MD),
+
+            // Phase 17 sends this when an entry needs its original file checked.
+            new TemplateDefinition('verification.requested', $t, 'Verification request',
+                'Asks a shortlisted entrant for original files (RAW) to verify an entry.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'deadline' => '15 May 2027, 23:59 (Asia/Dhaka)', 'upload_url' => 'https://example.com/account/entries/1/verification'],
+                'Action needed: verify your entry {{entry_code}}',
+                <<<'MD'
+                # Your entry is shortlisted
+
+                Hello {{name}}, congratulations — "{{entry_title}}" ({{entry_code}}) is shortlisted. Before we can confirm the result, please send the original file (RAW or unedited JPEG) by **{{deadline}}**.
+
+                [button url="{{upload_url}}"]Upload original file[/button]
+
+                Entries that are not verified in time may be disqualified.
+                MD),
+        ];
+    }
+}

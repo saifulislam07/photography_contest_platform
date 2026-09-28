@@ -14,11 +14,13 @@ use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MailWebhookController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Payments\FakeGatewayController;
 use App\Http\Controllers\Payments\GatewayCallbackController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\Site\ContactController;
+use App\Http\Controllers\Site\EmailUnsubscribeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PublicPagesController;
 use App\Http\Controllers\Site\SubscriptionController;
@@ -45,6 +47,14 @@ Route::post('newsletter', [SubscriptionController::class, 'subscribeNewsletter']
 Route::get('newsletter/confirm/{token}', [SubscriptionController::class, 'confirmNewsletter'])->middleware('throttle:20,1')->name('newsletter.confirm');
 Route::get('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'showUnsubscribe'])->middleware('signed')->name('newsletter.unsubscribe');
 Route::post('newsletter/unsubscribe/{subscriber}', [SubscriptionController::class, 'unsubscribe'])->middleware('signed')->name('newsletter.unsubscribe.store');
+
+// One-click unsubscribe per email category (signed links, CSRF-exempt for RFC 8058 POSTs).
+Route::get('email/unsubscribe/{category}', [EmailUnsubscribeController::class, 'show'])->middleware('signed')->name('email.unsubscribe');
+Route::post('email/unsubscribe/{category}', [EmailUnsubscribeController::class, 'store'])->middleware(['signed', 'throttle:30,1'])->name('email.unsubscribe.store');
+
+// Bounce / spam-complaint webhooks from the mail provider (CSRF-exempt, authenticated by MAIL_WEBHOOK_SECRET).
+Route::post('webhooks/mail/postmark', [MailWebhookController::class, 'postmark'])->middleware('throttle:300,1')->name('webhooks.mail.postmark');
+Route::post('webhooks/mail/mailgun', [MailWebhookController::class, 'mailgun'])->middleware('throttle:300,1')->name('webhooks.mail.mailgun');
 
 // Versioned legal texts (fall back to the CMS page with the same slug until a version is published).
 Route::get('{type}', [LegalController::class, 'show'])->whereIn('type', ['terms', 'privacy', 'rules'])->name('legal.show');

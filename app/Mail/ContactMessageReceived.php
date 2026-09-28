@@ -3,38 +3,39 @@
 namespace App\Mail;
 
 use App\Models\ContactMessage;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
-use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 /**
  * Forwards a contact form message to the support address. Reply-To is the sender.
  */
-class ContactMessageReceived extends Mailable implements ShouldQueue
+class ContactMessageReceived extends TemplateMailable
 {
-    use Queueable, SerializesModels;
-
     public function __construct(public ContactMessage $contactMessage)
     {
-        $this->onQueue('mail');
+        parent::__construct();
+    }
+
+    public function templateKey(): string
+    {
+        return 'contact.received';
+    }
+
+    public function variables(): array
+    {
+        $message = $this->contactMessage;
+
+        return [
+            'sender_name' => $message->name.($message->user_id ? " (user #{$message->user_id})" : ''),
+            'sender_email' => $message->email,
+            'message_subject' => $message->subject,
+            'message' => $message->message,
+            'admin_url' => route('admin.contact-messages.show', $message),
+        ];
     }
 
     public function envelope(): Envelope
     {
-        return new Envelope(
-            replyTo: [new Address($this->contactMessage->email, $this->contactMessage->name)],
-            subject: '[Contact] '.$this->contactMessage->subject,
-        );
-    }
-
-    public function content(): Content
-    {
-        return new Content(markdown: 'mail.contact-message', with: [
-            'adminUrl' => route('admin.contact-messages.show', $this->contactMessage),
-        ]);
+        return parent::envelope()->replyTo($this->contactMessage->email, $this->contactMessage->name);
     }
 }

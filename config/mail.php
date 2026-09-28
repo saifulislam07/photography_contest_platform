@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    | Markdown mail: the "brand" theme and the header/button overrides live in
+    | resources/views/vendor/mail/html (the layout itself is mail.template).
+    */
+
+    'markdown' => [
+        'theme' => 'brand',
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];

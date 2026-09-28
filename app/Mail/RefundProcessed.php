@@ -3,39 +3,33 @@
 namespace App\Mail;
 
 use App\Models\Invoice;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 /**
  * Refund confirmation with the credit note PDF attached.
- * Phase 12 turns this into an admin-editable template.
  */
-class RefundProcessed extends Mailable implements ShouldQueue
+class RefundProcessed extends TemplateMailable
 {
-    use Queueable, SerializesModels;
-
     public function __construct(public Invoice $creditNote)
     {
-        $this->onQueue('mail');
+        parent::__construct();
     }
 
-    public function envelope(): Envelope
+    public function templateKey(): string
     {
-        return new Envelope(subject: __('Refund processed — order :number', ['number' => $this->creditNote->order->number]));
+        return 'refund.processed';
     }
 
-    public function content(): Content
+    public function variables(): array
     {
-        return new Content(markdown: 'mail.refund-processed', with: [
-            'order' => $this->creditNote->order,
+        $order = $this->creditNote->order;
+
+        return [
+            'name' => $order->user->name,
+            'order_number' => $order->number,
             'amount' => $this->creditNote->money()->format(),
-            'orderUrl' => route('account.orders.show', $this->creditNote->order),
-        ]);
+            'order_url' => route('account.orders.show', $order),
+        ];
     }
 
     /**

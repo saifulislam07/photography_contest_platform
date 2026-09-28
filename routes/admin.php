@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\EditionController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
 use App\Http\Controllers\Admin\EditorImageController;
+use App\Http\Controllers\Admin\EmailLogController;
+use App\Http\Controllers\Admin\EmailSuppressionController;
+use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FeeTierController;
 use App\Http\Controllers\Admin\JuryMemberController;
@@ -139,6 +142,24 @@ Route::middleware('can:cms.update')->group(function () {
     Route::post('terms/{term}/publish', [TermsVersionController::class, 'publish'])->name('terms.publish');
 });
 Route::delete('terms/{term}', [TermsVersionController::class, 'destroy'])->middleware('can:cms.delete')->name('terms.destroy');
+
+// Emails: templates, delivery log, suppression list (emails.* permissions).
+Route::prefix('emails')->name('emails.')->group(function () {
+    Route::middleware('can:emails.view')->group(function () {
+        Route::get('templates', [EmailTemplateController::class, 'index'])->name('templates.index');
+        Route::get('templates/{template}', [EmailTemplateController::class, 'edit'])->name('templates.edit');
+        Route::post('templates/{template}/preview', [EmailTemplateController::class, 'preview'])->middleware('throttle:120,1')->name('templates.preview');
+        Route::get('log', [EmailLogController::class, 'index'])->name('log');
+        Route::get('suppressions', [EmailSuppressionController::class, 'index'])->name('suppressions.index');
+    });
+    Route::middleware('can:emails.update')->group(function () {
+        Route::put('templates/{template}', [EmailTemplateController::class, 'update'])->name('templates.update');
+        Route::post('templates/{template}/test', [EmailTemplateController::class, 'test'])->middleware('throttle:10,1')->name('templates.test');
+        Route::post('templates/{template}/reset', [EmailTemplateController::class, 'reset'])->name('templates.reset');
+        Route::post('suppressions', [EmailSuppressionController::class, 'store'])->name('suppressions.store');
+        Route::delete('suppressions/{suppression}', [EmailSuppressionController::class, 'destroy'])->name('suppressions.destroy');
+    });
+});
 
 // Contact form inbox
 Route::middleware('can:cms.view')->group(function () {

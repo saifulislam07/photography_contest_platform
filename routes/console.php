@@ -17,6 +17,9 @@ Schedule::command('uploads:cleanup')->hourly()->withoutOverlapping()->onOneServe
 // Payments: verify open payments with their gateway, expire unpaid orders.
 Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping()->onOneServer();
 
+// Email: deadline / price-increase reminders and abandoned carts (de-duplicated).
+Schedule::command('reminders:send')->hourly()->withoutOverlapping()->onOneServer();
+
 // SEO: rebuild sitemap.xml nightly.
 Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();
 

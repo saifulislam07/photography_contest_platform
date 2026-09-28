@@ -33,7 +33,7 @@ return [
     'reserved_slugs' => [
         'admin', 'judge', 'user', 'login', 'logout', 'register', 'forgot-password', 'reset-password',
         'email', 'two-factor-challenge', 'auth', 'blog', 'locale', 'robots', 'sitemap', 'up', 'horizon',
-        'storage', 'build', 'api', 'account', 'categories', 'prizes', 'jury', 'fees', 'faq', 'winners', 'sponsors',
+        'storage', 'build', 'api', 'webhooks', 'account', 'categories', 'prizes', 'jury', 'fees', 'faq', 'winners', 'sponsors',
         'verify', 'go', 'a', 'press', 'vote', 'dashboard', 'entries', 'cart', 'checkout',
     ],
 

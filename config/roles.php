@@ -23,6 +23,7 @@ return [
         'cms' => ['view', 'create', 'update', 'delete'],
         'users' => ['view', 'update', 'block', 'impersonate', 'assign-roles'],
         'reports' => ['view', 'export'],
+        'emails' => ['view', 'update'],
         'settings' => ['view', 'update'],
     ],
 
@@ -32,7 +33,7 @@ return [
         'contest-manager' => [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
-            'cms.*', 'users.view', 'reports.view', 'settings.view',
+            'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view',
         ],
 
         'finance' => [
@@ -41,7 +42,7 @@ return [
 
         'support' => [
             'users.view', 'users.update', 'users.block', 'users.impersonate',
-            'entries.view', 'orders.view', 'cms.view',
+            'entries.view', 'orders.view', 'cms.view', 'emails.view',
         ],
 
         'judge' => ['judging.score'],

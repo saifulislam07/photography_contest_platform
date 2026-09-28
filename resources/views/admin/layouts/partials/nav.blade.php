@@ -75,8 +75,15 @@
     </a>
 @endcan
 
-@can('settings.view')
+@canany(['emails.view', 'settings.view'])
     <p class="{{ $heading }}">System</p>
+@endcanany
+@can('emails.view')
+    <a href="{{ route('admin.emails.templates.index') }}" class="{{ $link('admin.emails.*') }}" title="Emails">
+        <x-admin::icon name="mail" /><span class="collapsed:lg:hidden">Emails</span>
+    </a>
+@endcan
+@can('settings.view')
     <a href="{{ route('admin.settings.general') }}" class="{{ $link('admin.settings.*') }}" title="Settings">
         <x-admin::icon name="settings" /><span class="collapsed:lg:hidden">Settings</span>
     </a>

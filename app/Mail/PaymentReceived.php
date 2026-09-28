@@ -3,42 +3,34 @@
 namespace App\Mail;
 
 use App\Models\Invoice;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
 /**
  * Payment confirmation with the invoice PDF attached.
- * Phase 12 turns this into an admin-editable template.
  */
-class PaymentReceived extends Mailable implements ShouldQueue
+class PaymentReceived extends TemplateMailable
 {
-    use Queueable, SerializesModels;
-
     public function __construct(public Invoice $invoice)
     {
-        $this->onQueue('mail');
+        parent::__construct();
     }
 
-    public function envelope(): Envelope
+    public function templateKey(): string
     {
-        return new Envelope(subject: __('Payment received — order :number', ['number' => $this->invoice->order->number]));
+        return 'payment.received';
     }
 
-    public function content(): Content
+    public function variables(): array
     {
         $order = $this->invoice->order;
 
-        return new Content(markdown: 'mail.payment-received', with: [
-            'order' => $order,
-            'entries' => $order->items()->count(),
+        return [
+            'name' => $order->user->name,
+            'order_number' => $order->number,
             'total' => $order->totalMoney()->format(),
-            'orderUrl' => route('account.orders.show', $order),
-        ]);
+            'entry_count' => $order->items()->count(),
+            'order_url' => route('account.orders.show', $order),
+        ];
     }
 
     /**
