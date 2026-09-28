@@ -119,6 +119,14 @@ class Category extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<Entry, $this>
+     */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(Entry::class);
+    }
+
+    /**
      * @return HasMany<Prize, $this>
      */
     public function prizes(): HasMany

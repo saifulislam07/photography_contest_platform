@@ -1,5 +1,5 @@
 @php
-    $link = function (string $pattern): string {
+    $link = function (string|array $pattern): string {
         $base = 'group relative flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors';
 
         return request()->routeIs($pattern)
@@ -40,8 +40,14 @@
         </a>
     @endcan
     @can('judging.view')
-        <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $link('admin.editions.jury.*') }}" title="Jury">
-            <x-admin::icon name="jury" /><span class="collapsed:lg:hidden">Jury</span>
+        <a href="{{ route('admin.editions.jury.index', $current->id) }}" class="{{ $link('admin.editions.jury.*') }}" title="Jury profiles">
+            <x-admin::icon name="jury" /><span class="collapsed:lg:hidden">Jury profiles</span>
+        </a>
+        <a href="{{ route('admin.editions.judges.index', $current->id) }}" class="{{ $link('admin.editions.judges.*') }}" title="Judges">
+            <x-admin::icon name="users" /><span class="collapsed:lg:hidden">Judges</span>
+        </a>
+        <a href="{{ route('admin.editions.rounds.index', $current->id) }}" class="{{ $link(['admin.editions.rounds.*', 'admin.editions.conflicts.*']) }}" title="Judging rounds">
+            <x-admin::icon name="check" /><span class="collapsed:lg:hidden">Judging rounds</span>
         </a>
     @endcan
 @endif

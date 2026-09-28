@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Actions\Judging\DeclareConflict;
+use App\Actions\Judging\GenerateAssignments;
+use App\Actions\Judging\TransitionRound;
 use App\Actions\Moderation\ModerateEntry;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CompleteOrder;
@@ -23,6 +26,9 @@ use App\Enums\PricingModel;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\PrivacyRequestType;
 use App\Enums\Role;
+use App\Enums\RoundStage;
+use App\Enums\RoundStatus;
+use App\Enums\ScoringMethod;
 use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Models\Category;
@@ -35,6 +41,8 @@ use App\Models\EmailSuppression;
 use App\Models\Entry;
 use App\Models\Faq;
 use App\Models\GuardianConsent;
+use App\Models\Judge;
+use App\Models\JudgingRound;
 use App\Models\JuryMember;
 use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
@@ -185,6 +193,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Privacy requests and consents…');
         $this->privacy($current);
+
+        $this->command->info('Judges, rounds and assignments…');
+        $this->judging($current);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -915,6 +926,65 @@ class DemoSeeder extends Seeder
         foreach ($people as $i => $person) {
             CookieConsent::query()->create(['consent_id' => (string) Str::uuid(), 'user_id' => $person->id,
                 'categories' => $i % 3 === 0 ? ['necessary'] : ['necessary', 'analytics', 'marketing']]);
+        }
+    }
+
+    /**
+     * A jury of five demo judges (linked to the public profiles, the first one
+     * chairing), plus your own judge login from credentials.txt; an open
+     * screening round with two judges per entry for the busiest category, a
+     * draft "all judges" round for the next one, and one conflict of interest.
+     */
+    private function judging(Edition $edition): void
+    {
+        $profiles = $edition->juryMembers()->orderBy('sort_order')->get();
+
+        foreach (range(1, 5) as $i) {
+            $user = User::factory()->create(['email' => "judge{$i}@example.test", 'name' => $profiles[$i - 1]->name ?? "Demo Judge {$i}"]);
+            $user->forceFill(['two_factor_secret' => encrypt(self::DEMO_2FA_SECRET), 'two_factor_confirmed_at' => now()])->save();
+            $user->assignRole(Role::Judge->value);
+
+            Judge::query()->create(['user_id' => $user->id, 'edition_id' => $edition->id, 'jury_member_id' => $profiles[$i - 1]->id ?? null,
+                'is_chair' => $i === 1, 'is_active' => true, 'invited_at' => now()->subDays(10)]);
+        }
+
+        // Your own judge login (credentials.txt), if it is not an entrant.
+        User::query()->role(Role::Judge->value)->where('email', 'not like', '%@example.test')->get()
+            ->reject(fn (User $user) => $user->entries()->where('edition_id', $edition->id)->exists())
+            ->each(fn (User $user) => Judge::query()->firstOrCreate(['user_id' => $user->id, 'edition_id' => $edition->id], ['is_active' => true, 'invited_at' => now()]));
+
+        $busiest = $edition->categories()->withCount(['entries' => fn ($q) => $q->where('status', EntryStatus::Submitted)])->get()
+            ->sortByDesc('entries_count')->values();
+
+        if ($busiest->isEmpty() || $busiest[0]->entries_count === 0) {
+            return;
+        }
+
+        $make = function (Category $category, string $name, RoundStage $stage, ?int $perEntry) use ($edition): JudgingRound {
+            $round = new JudgingRound(['name' => $name, 'category_id' => $category->id, 'stage' => $stage, 'method' => ScoringMethod::Score,
+                'scale_min' => 1, 'scale_max' => 10, 'judges_per_entry' => $perEntry, 'show_titles' => true, 'show_series_statement' => true,
+                'advance_rule' => 'top_percent', 'advance_value' => 30, 'closes_at' => now()->addWeeks(3)]);
+            $round->edition_id = $edition->id;
+            $round->sequence = 1;
+            $round->save();
+
+            return $round;
+        };
+
+        $screening = $make($busiest[0], "{$busiest[0]->name} — screening", RoundStage::Screening, 2);
+        app(GenerateAssignments::class)->handle($screening);
+        app(TransitionRound::class)->handle($screening, RoundStatus::Open, User::query()->where('email', self::ADMIN_EMAIL)->first());
+
+        if (isset($busiest[1]) && $busiest[1]->entries_count > 0) {
+            $draft = $make($busiest[1], "{$busiest[1]->name} — screening", RoundStage::Screening, null);
+            app(GenerateAssignments::class)->handle($draft);
+        }
+
+        // One judge knows an entrant in the open round: the entry moves to another judge.
+        $assignment = $screening->assignments()->with(['judge', 'entry.user'])->first();
+
+        if ($assignment !== null) {
+            app(DeclareConflict::class)->handle($assignment->judge, $assignment->entry->user, null, 'The entrant is a former student of mine.', 'judge', $assignment->judge->user);
         }
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CmsPageController;
+use App\Http\Controllers\Admin\ConflictController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Admin\EntryController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FeeTierController;
+use App\Http\Controllers\Admin\JudgeController;
+use App\Http\Controllers\Admin\JudgingRoundController;
 use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\OrderController;
@@ -223,6 +226,33 @@ Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(f
     Route::get('jury/{juryMember}/edit', [JuryMemberController::class, 'edit'])->middleware('can:judging.manage')->name('jury.edit');
     Route::put('jury/{juryMember}', [JuryMemberController::class, 'update'])->middleware('can:judging.manage')->name('jury.update');
     Route::delete('jury/{juryMember}', [JuryMemberController::class, 'destroy'])->middleware('can:judging.manage')->name('jury.destroy');
+});
+
+// Judging setup (Phase 15): judge logins, rounds + assignments, conflicts of interest.
+Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(function () {
+    Route::middleware('can:judging.view')->group(function () {
+        Route::get('judges', [JudgeController::class, 'index'])->name('judges.index');
+        Route::get('rounds', [JudgingRoundController::class, 'index'])->name('rounds.index');
+        Route::get('rounds/create', [JudgingRoundController::class, 'create'])->middleware('can:judging.manage')->name('rounds.create');
+        Route::get('rounds/{round}', [JudgingRoundController::class, 'show'])->name('rounds.show');
+        Route::get('conflicts', [ConflictController::class, 'index'])->name('conflicts.index');
+    });
+
+    Route::middleware('can:judging.manage')->group(function () {
+        Route::post('judges', [JudgeController::class, 'store'])->middleware('throttle:30,1')->name('judges.store');
+        Route::put('judges/{judge}', [JudgeController::class, 'update'])->name('judges.update');
+        Route::delete('judges/{judge}', [JudgeController::class, 'destroy'])->name('judges.destroy');
+
+        Route::post('rounds', [JudgingRoundController::class, 'store'])->name('rounds.store');
+        Route::get('rounds/{round}/edit', [JudgingRoundController::class, 'edit'])->name('rounds.edit');
+        Route::put('rounds/{round}', [JudgingRoundController::class, 'update'])->name('rounds.update');
+        Route::delete('rounds/{round}', [JudgingRoundController::class, 'destroy'])->name('rounds.destroy');
+        Route::post('rounds/{round}/assignments', [JudgingRoundController::class, 'generate'])->middleware('throttle:20,1')->name('rounds.generate');
+        Route::post('rounds/{round}/status', [JudgingRoundController::class, 'transition'])->name('rounds.transition');
+
+        Route::post('conflicts', [ConflictController::class, 'store'])->name('conflicts.store');
+        Route::delete('conflicts/{conflict}', [ConflictController::class, 'destroy'])->name('conflicts.destroy');
+    });
 });
 
 // Categories and prizes of an edition. Scoped bindings: a category/prize of another edition is a 404.

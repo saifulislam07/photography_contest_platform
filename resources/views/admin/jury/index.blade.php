@@ -11,7 +11,7 @@
 @section('content')
     <p class="mb-4 text-sm text-gray-600">
         <a href="{{ route('admin.editions.show', $edition) }}" class="hover:underline">&larr; {{ $edition->name }}</a>
-        · Public profiles shown on the Jury page. Judge logins are set up in Phase 15.
+        · Public profiles shown on the Jury page. Judge logins: <a href="{{ route('admin.editions.judges.index', $edition) }}" class="underline">Judges</a>.
     </p>
 
     <x-admin::card>

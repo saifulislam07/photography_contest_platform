@@ -182,8 +182,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: consent, export, deletion paths, guardian flow, age range tests
 
 ## Phase 15 — Judging setup
-- [ ] Judge, JudgingRound, round entries, assignments generator, conflicts, admin UI, emails
-- [ ] AC: balanced K-assignment, conflicts, state transitions
+- [x] Judge, JudgingRound, round entries, assignments generator, conflicts, admin UI, emails
+- [x] AC: balanced K-assignment, conflicts, state transitions
 
 ## Phase 16 — Judging interface
 - [ ] JudgeLayout, blind resource + test helper, keyboard viewer, scoring API, ranking, chair view

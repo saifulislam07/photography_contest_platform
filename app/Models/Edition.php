@@ -132,6 +132,32 @@ class Edition extends Model
     }
 
     /**
+     * Judge logins (Phase 15); juryMembers are the public profiles.
+     *
+     * @return HasMany<Judge, $this>
+     */
+    public function judges(): HasMany
+    {
+        return $this->hasMany(Judge::class);
+    }
+
+    /**
+     * @return HasMany<JudgingRound, $this>
+     */
+    public function rounds(): HasMany
+    {
+        return $this->hasMany(JudgingRound::class);
+    }
+
+    /**
+     * @return HasMany<ConflictOfInterest, $this>
+     */
+    public function conflicts(): HasMany
+    {
+        return $this->hasMany(ConflictOfInterest::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function forcedBy(): BelongsTo

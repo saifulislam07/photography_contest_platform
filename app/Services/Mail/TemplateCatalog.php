@@ -376,6 +376,38 @@ class TemplateCatalog
                 Thank you for taking part in {{site_name}}.
                 MD),
 
+            new TemplateDefinition('judge.invitation', $t, 'Judge invitation',
+                'Invites someone to the jury of an edition. New accounts get a link to choose a password; two-factor setup follows on first sign-in.',
+                ['name' => 'Tanvir Hasan', 'edition_name' => 'Photo Contest 2027', 'role' => 'a member of the jury', 'action_url' => 'https://example.com/reset-password/abc', 'action_label' => 'Choose your password'],
+                'You are invited to judge {{edition_name}}',
+                <<<'MD'
+                # Welcome to the jury
+
+                Hello {{name}}, we would be honoured to have you as {{role}} of {{edition_name}}.
+
+                [button url="{{action_url}}"]{{action_label}}[/button]
+
+                For the security of the entries, judges sign in with two-factor authentication — you will set it up with an authenticator app the first time you sign in. Judging is blind: you will never see who made an image.
+
+                We will email you when your first round opens. Questions? Write to {{support_email}}.
+                MD),
+
+            new TemplateDefinition('judging.round_opened', $t, 'Judging round opened',
+                'Sent to each judge with entries in a round when the round opens.',
+                ['name' => 'Tanvir Hasan', 'round_name' => 'Street — screening', 'edition_name' => 'Photo Contest 2027', 'category' => 'Street', 'entry_count' => '240', 'closes_at' => '20 April 2027, 23:59 (Asia/Dhaka)', 'judging_url' => 'https://example.com/judge'],
+                '{{round_name}} is open for judging',
+                <<<'MD'
+                # A judging round is open
+
+                Hello {{name}}, **{{round_name}}** ({{category}}, {{edition_name}}) is open. You have **{{entry_count}}** entries to judge.
+
+                Please finish by **{{closes_at}}**.
+
+                [button url="{{judging_url}}"]Start judging[/button]
+
+                If you know an entrant or recognise an entry, declare a conflict of interest in the judging area instead of scoring it.
+                MD),
+
             new TemplateDefinition('export.ready', $t, 'Export ready (staff)',
                 'Tells a staff member that the report or export they asked for can be downloaded.',
                 ['name' => 'Farhana Akter', 'export_name' => 'Paid orders (1 Jan 2027 – 31 Jan 2027)', 'rows' => '1,284', 'download_url' => 'https://example.com/admin/exports/abc/download'],
