@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Judging\GenerateAssignments;
 use App\Actions\Judging\TransitionRound;
 use App\Enums\AdvanceRule;
+use App\Enums\AggregationMethod;
 use App\Enums\RoundStage;
 use App\Enums\RoundStatus;
 use App\Enums\ScoringMethod;
@@ -144,6 +145,8 @@ class JudgingRoundController extends Controller
             'method' => ['required', Rule::enum(ScoringMethod::class)],
             'scale_min' => ['required_if:method,score', 'nullable', 'integer', 'between:0,100'],
             'scale_max' => ['required_if:method,score', 'nullable', 'integer', 'between:1,100', 'gt:scale_min'],
+            'aggregation' => ['nullable', Rule::enum(AggregationMethod::class)],
+            'normalize_scores' => ['boolean'],
             'judges_per_entry' => ['nullable', 'integer', 'between:1,50'],
             'show_titles' => ['boolean'],
             'show_captions' => ['boolean'],
@@ -154,7 +157,9 @@ class JudgingRoundController extends Controller
             'closes_at' => ['nullable', 'date', 'after:opens_at'],
         ]);
 
-        foreach (['show_titles', 'show_captions', 'show_series_statement'] as $flag) {
+        $data['aggregation'] ??= AggregationMethod::Mean->value;
+
+        foreach (['show_titles', 'show_captions', 'show_series_statement', 'normalize_scores'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 
@@ -183,6 +188,7 @@ class JudgingRoundController extends Controller
             'stages' => RoundStage::cases(),
             'methods' => ScoringMethod::cases(),
             'rules' => AdvanceRule::cases(),
+            'aggregations' => AggregationMethod::cases(),
         ];
     }
 }

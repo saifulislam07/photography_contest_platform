@@ -14,11 +14,17 @@ import { api, readDimensions } from '@/utils/uploadApi';
  * (Golden Retriever) and resume from the parts already stored.
  *
  * v-model: list of Upload ids that finished uploading.
+ *
+ * Verification mode (`verification` prop, Phase 17): files proving a shortlisted
+ * entry — RAW, originals, PDFs — checked by extension and size, sent to the
+ * verification endpoints (open after entries close).
  */
 const props = defineProps({
-    categoryId: { type: Number, required: true },
-    // App\Data\CategoryUploadRules::toArray()
-    rules: { type: Object, required: true },
+    categoryId: { type: Number, default: null },
+    // App\Data\CategoryUploadRules::toArray() (contest images)
+    rules: { type: Object, default: null },
+    // { requestId, extensions: ['nef', …], maxFileBytes, maxFiles } (verification files)
+    verification: { type: Object, default: null },
     maxFiles: { type: Number, default: null },
     modelValue: { type: Array, default: () => [] },
 });
@@ -32,10 +38,17 @@ const input = ref(null);
 let uppy = null;
 
 const list = computed(() => Object.values(files));
-const limit = computed(() => props.maxFiles ?? props.rules.maxImages ?? 1);
+const isVerification = !!props.verification;
+const maxBytes = isVerification ? props.verification.maxFileBytes : props.rules.maxFileBytes;
+const extensions = isVerification ? props.verification.extensions.map((e) => `.${e}`) : null;
+const endpoints = isVerification
+    ? { store: route('uploads.verification.store'), sign: 'uploads.verification.parts.sign', list: 'uploads.verification.parts.index', complete: 'uploads.verification.complete' }
+    : { store: route('uploads.store'), sign: 'uploads.parts.sign', list: 'uploads.parts.index', complete: 'uploads.complete' };
+
+const limit = computed(() => props.maxFiles ?? (isVerification ? props.verification.maxFiles : props.rules.maxImages) ?? 1);
 // Failed and rejected files don't use up a slot.
 const canAddMore = computed(() => list.value.filter((f) => !['error', 'rejected'].includes(f.state)).length < limit.value);
-const accept = computed(() => props.rules.allowedMimes.join(','));
+const accept = computed(() => (isVerification ? extensions : props.rules.allowedMimes).join(','));
 
 function track(file, patch) {
     files[file.id] = { ...(files[file.id] ?? { id: file.id, name: file.name, size: file.size, progress: 0, state: 'queued', paused: false }), ...patch };
@@ -53,6 +66,13 @@ function emitIds() {
 
 /** Browser-side checks before anything is sent (the server re-checks everything). */
 async function precheck(file) {
+    if (isVerification) {
+        const ext = `.${(file.name.split('.').pop() || '').toLowerCase()}`;
+        if (!extensions.includes(ext)) return trans('This file type is not accepted.');
+        if (file.size > maxBytes) return trans('The file is larger than the :mb MB limit.', { mb: Math.round(maxBytes / MB) });
+        return null;
+    }
+
     const { rules } = props;
 
     if (!rules.allowedMimes.includes(file.type)) {
@@ -79,9 +99,9 @@ async function precheck(file) {
 
 onMounted(() => {
     uppy = new Uppy({
-        id: `photo-uploader-${props.categoryId}`,
+        id: isVerification ? `verification-uploader-${props.verification.requestId}` : `photo-uploader-${props.categoryId}`,
         autoProceed: false,
-        restrictions: { allowedFileTypes: props.rules.allowedMimes, maxFileSize: props.rules.maxFileBytes },
+        restrictions: { allowedFileTypes: isVerification ? extensions : props.rules.allowedMimes, maxFileSize: maxBytes },
     });
 
     uppy.use(AwsS3, {
@@ -90,25 +110,22 @@ onMounted(() => {
         // S3 parts must be ≥ 5 MB; stay well under the 10 000-part limit.
         getChunkSize: (file) => Math.max(8 * MB, Math.ceil(file.size / 9000)),
         async createMultipartUpload(file) {
-            const data = await api('POST', route('uploads.store'), {
-                category_id: props.categoryId,
-                filename: file.name,
-                type: file.type,
-                size: file.size,
-            });
+            const data = await api('POST', endpoints.store, isVerification
+                ? { verification_request_id: props.verification.requestId, filename: file.name, type: file.type, size: file.size }
+                : { category_id: props.categoryId, filename: file.name, type: file.type, size: file.size });
             uppy.setFileMeta(file.id, { uploadRecordId: data.upload.id });
             return { uploadId: data.uploadId, key: data.key };
         },
         async signPart(file, { partNumber, signal }) {
-            const data = await api('POST', route('uploads.parts.sign', file.meta.uploadRecordId), { partNumber }, signal);
+            const data = await api('POST', route(endpoints.sign, file.meta.uploadRecordId), { partNumber }, signal);
             return { method: 'PUT', url: data.url };
         },
         async listParts(file, { signal }) {
-            const data = await api('GET', route('uploads.parts.index', file.meta.uploadRecordId), undefined, signal);
+            const data = await api('GET', route(endpoints.list, file.meta.uploadRecordId), undefined, signal);
             return data.parts;
         },
         async completeMultipartUpload(file, { parts, signal }) {
-            const data = await api('POST', route('uploads.complete', file.meta.uploadRecordId), { parts }, signal);
+            const data = await api('POST', route(endpoints.complete, file.meta.uploadRecordId), { parts }, signal);
             return { upload: data.upload };
         },
         async abortMultipartUpload(file) {
@@ -125,8 +142,8 @@ onMounted(() => {
         serviceWorker: false,
         expires: 24 * 60 * 60 * 1000,
         indexedDB: {
-            maxFileSize: props.rules.maxFileBytes,
-            maxTotalSize: Math.min(props.rules.maxFileBytes * limit.value, 2 * 1024 * MB),
+            maxFileSize: maxBytes,
+            maxTotalSize: Math.min(maxBytes * limit.value, 2 * 1024 * MB),
         },
     });
 
@@ -265,12 +282,15 @@ const sizeLabel = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `$
             @dragleave.prevent="dragging = false"
             @drop.prevent="onDrop"
         >
-            <p class="font-medium">{{ $t('Drag your photos here') }}</p>
+            <p class="font-medium">{{ isVerification ? $t('Drag your files here') : $t('Drag your photos here') }}</p>
             <p class="mt-1 text-sm text-muted">
                 {{ $t('or') }}
                 <button type="button" class="font-medium text-accent underline" @click="input.click()">{{ $t('choose files') }}</button>
             </p>
-            <p class="mt-3 text-xs text-muted">
+            <p v-if="isVerification" class="mt-3 text-xs text-muted">
+                {{ $t('RAW, JPEG, TIFF, PNG, HEIC or PDF') }} · {{ $t('up to :mb MB', { mb: Math.round(maxBytes / MB) }) }}
+            </p>
+            <p v-else class="mt-3 text-xs text-muted">
                 {{ rules.allowedMimes.map((m) => m.split('/')[1].toUpperCase()).join(', ') }} ·
                 {{ $t('long edge at least :px px', { px: rules.minLongEdgePx }) }} ·
                 {{ $t('up to :mb MB', { mb: Math.round(rules.maxFileBytes / MB) }) }}

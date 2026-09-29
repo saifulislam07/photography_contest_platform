@@ -3,8 +3,12 @@
 namespace App\Actions\Moderation;
 
 use App\Enums\ModerationAction;
+use App\Enums\RoundStatus;
 use App\Mail\TemplateMail;
 use App\Models\Entry;
+use App\Models\JudgingRound;
+use App\Models\RoundAssignment;
+use App\Models\RoundEntry;
 use App\Models\UploadDuplicate;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -55,6 +59,13 @@ class ModerateEntry
             ])->save();
 
             if ($action !== ModerationAction::Restore) {
+                // Out of judging: the entry leaves every round that is not finalized
+                // (finalized rounds keep their record).
+                $rounds = JudgingRound::query()->where('edition_id', $locked->edition_id)
+                    ->whereIn('status', [RoundStatus::Draft, RoundStatus::Open, RoundStatus::Closed])->pluck('id');
+                RoundEntry::query()->whereIn('round_id', $rounds)->where('entry_id', $locked->id)->delete();
+                RoundAssignment::query()->whereIn('round_id', $rounds)->where('entry_id', $locked->id)->delete();
+
                 $uploadIds = $locked->images()->pluck('upload_id');
 
                 UploadDuplicate::query()

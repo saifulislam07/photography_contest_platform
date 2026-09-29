@@ -24,6 +24,10 @@
             </p>
         </div>
 
+        <div class="flex flex-wrap gap-2">
+            @if ($round->status->value !== 'draft')
+                <x-admin::button variant="secondary" icon="chart" :href="route('admin.editions.rounds.results', [$edition, $round])">Results</x-admin::button>
+            @endif
         @can('judging.manage')
             <div class="flex flex-wrap gap-2">
                 @if ($round->isEditable())
@@ -56,6 +60,7 @@
                 @endif
             </div>
         @endcan
+        </div>
     </div>
     @error('status')<p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>@enderror
     @error('round')<p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>@enderror

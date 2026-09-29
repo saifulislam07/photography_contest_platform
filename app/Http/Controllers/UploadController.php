@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\Uploads\CompleteUpload;
 use App\Actions\Uploads\StartUpload;
+use App\Actions\Uploads\StartVerificationUpload;
 use App\Enums\UploadStatus;
 use App\Models\Category;
 use App\Models\Edition;
 use App\Models\Upload;
 use App\Models\User;
+use App\Models\VerificationRequest;
 use App\Services\CurrentEdition;
 use App\Services\Uploads\MultipartStorage;
 use App\Services\Uploads\PrivateMediaUrls;
@@ -43,6 +45,28 @@ class UploadController extends Controller
             $data['type'],
             (int) $data['size'],
         );
+
+        return response()->json([
+            'uploadId' => $upload->s3_upload_id,
+            'key' => $upload->path,
+            'upload' => $upload->toClientArray(),
+        ], 201);
+    }
+
+    /**
+     * Verification files for the entrant's own open request (works after entries close).
+     */
+    public function storeVerification(Request $request, StartVerificationUpload $start): JsonResponse
+    {
+        $data = $request->validate([
+            'verification_request_id' => ['required', 'integer'],
+            'filename' => ['required', 'string', 'max:255'],
+            'type' => ['nullable', 'string', 'max:100'],
+            'size' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $verification = VerificationRequest::query()->findOrFail($data['verification_request_id']);
+        $upload = $start->handle($this->user($request), $verification, $data['filename'], (string) ($data['type'] ?? ''), (int) $data['size']);
 
         return response()->json([
             'uploadId' => $upload->s3_upload_id,
@@ -117,6 +141,9 @@ class UploadController extends Controller
     {
         // 404, not 403: never confirm that someone else's upload id exists.
         abort_unless($upload->isOwnedBy($request->user()), 404);
+
+        // The verification routes (open after entries close) serve verification files only.
+        abort_if($request->routeIs('uploads.verification.*') && ! $upload->isVerification(), 404);
     }
 
     private function ensurePending(Request $request, Upload $upload): void

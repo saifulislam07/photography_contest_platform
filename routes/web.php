@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\AppealController;
 use App\Http\Controllers\Account\CartController;
 use App\Http\Controllers\Account\CheckoutController;
 use App\Http\Controllers\Account\ComingSoonController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Account\PrivacyController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
+use App\Http\Controllers\Account\VerificationController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
@@ -108,6 +110,11 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::put('entries/{entry}', [EntryController::class, 'update'])->middleware('throttle:60,1')->name('entries.update');
         Route::delete('entries/{entry}', [EntryController::class, 'destroy'])->name('entries.destroy');
         Route::get('entries/uploads/{category}', [EntryController::class, 'available'])->name('entries.available');
+        Route::post('entries/{entry}/appeal', [AppealController::class, 'store'])->middleware('throttle:5,1')->name('entries.appeal');
+
+        // Verification of shortlisted entries (Phase 17)
+        Route::get('verification/{verification}', [VerificationController::class, 'show'])->name('verification.show');
+        Route::post('verification/{verification}', [VerificationController::class, 'submit'])->middleware('throttle:10,1')->name('verification.submit');
 
         // Cart (pricing: Phase 10, checkout: Phase 11)
         Route::get('cart', [CartController::class, 'show'])->name('cart');
@@ -135,6 +142,13 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
 Route::middleware(['auth', 'verified'])->prefix('uploads')->name('uploads.')->group(function () {
     Route::middleware('submissions.open')->group(function () {
         Route::post('/', [UploadController::class, 'store'])->middleware('throttle:uploads')->name('store');
+        Route::post('{upload}/parts', [UploadController::class, 'signPart'])->middleware('throttle:upload-parts')->name('parts.sign');
+        Route::get('{upload}/parts', [UploadController::class, 'listParts'])->middleware('throttle:upload-parts')->name('parts.index');
+        Route::post('{upload}/complete', [UploadController::class, 'complete'])->middleware('throttle:uploads')->name('complete');
+    });
+    // Verification files for shortlisted entries (Phase 17): open after entries close.
+    Route::prefix('verification')->name('verification.')->group(function () {
+        Route::post('/', [UploadController::class, 'storeVerification'])->middleware('throttle:uploads')->name('store');
         Route::post('{upload}/parts', [UploadController::class, 'signPart'])->middleware('throttle:upload-parts')->name('parts.sign');
         Route::get('{upload}/parts', [UploadController::class, 'listParts'])->middleware('throttle:upload-parts')->name('parts.index');
         Route::post('{upload}/complete', [UploadController::class, 'complete'])->middleware('throttle:uploads')->name('complete');

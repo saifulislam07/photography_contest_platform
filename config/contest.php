@@ -19,6 +19,9 @@ return [
     // How long a pending checkout holds a coupon use (Phase 11 checkout).
     'coupon_reservation_minutes' => 60,
 
+    // Entrants may appeal a disqualification once, within this many days of it.
+    'appeal_days' => 14,
+
     // Suggested timezones for the edition form (any valid IANA zone is accepted).
     'suggested_timezones' => ['Asia/Dhaka', 'UTC', 'Europe/London', 'America/New_York', 'Asia/Kolkata', 'Asia/Singapore'],
 

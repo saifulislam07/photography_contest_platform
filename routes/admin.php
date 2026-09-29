@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\AppealController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CmsPageController;
 use App\Http\Controllers\Admin\ConflictController;
@@ -29,11 +30,13 @@ use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\RoundResultsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SitemapController;
 use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\TermsVersionController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -165,6 +168,15 @@ Route::middleware('can:entries.view')->group(function () {
     Route::get('entries/{entry}', [EntryController::class, 'show'])->name('entries.show');
     Route::post('entries/{entry}/moderate', [EntryController::class, 'moderate'])->middleware('throttle:60,1')->name('entries.moderate');
     Route::get('duplicates', [DuplicateController::class, 'index'])->name('duplicates.index');
+
+    // Verification of shortlisted entries and appeals (Phase 17); decisions need entries.moderate.
+    Route::get('verification', [VerificationController::class, 'index'])->name('verification.index');
+    Route::get('verification/{verification}', [VerificationController::class, 'show'])->name('verification.show');
+    Route::get('verification/{verification}/files/{upload}', [VerificationController::class, 'download'])->name('verification.download');
+    Route::post('verification', [VerificationController::class, 'store'])->middleware('can:entries.moderate')->name('verification.store');
+    Route::post('verification/{verification}/decision', [VerificationController::class, 'decide'])->middleware('can:entries.moderate')->name('verification.decide');
+    Route::get('appeals', [AppealController::class, 'index'])->name('appeals.index');
+    Route::post('appeals/{appeal}/decision', [AppealController::class, 'decide'])->middleware('can:entries.moderate')->name('appeals.decide');
     Route::post('duplicates/{duplicate}/dismiss', [DuplicateController::class, 'dismiss'])->middleware('can:entries.moderate')->name('duplicates.dismiss');
 });
 
@@ -235,6 +247,8 @@ Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(f
         Route::get('rounds', [JudgingRoundController::class, 'index'])->name('rounds.index');
         Route::get('rounds/create', [JudgingRoundController::class, 'create'])->middleware('can:judging.manage')->name('rounds.create');
         Route::get('rounds/{round}', [JudgingRoundController::class, 'show'])->name('rounds.show');
+        Route::get('rounds/{round}/results', [RoundResultsController::class, 'show'])->name('rounds.results');
+        Route::get('rounds/{round}/results.csv', [RoundResultsController::class, 'csv'])->name('rounds.results.csv');
         Route::get('conflicts', [ConflictController::class, 'index'])->name('conflicts.index');
     });
 
@@ -249,6 +263,8 @@ Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(f
         Route::delete('rounds/{round}', [JudgingRoundController::class, 'destroy'])->name('rounds.destroy');
         Route::post('rounds/{round}/assignments', [JudgingRoundController::class, 'generate'])->middleware('throttle:20,1')->name('rounds.generate');
         Route::post('rounds/{round}/status', [JudgingRoundController::class, 'transition'])->name('rounds.transition');
+        Route::post('rounds/{round}/results/{entry}/decision', [RoundResultsController::class, 'decide'])->whereNumber('entry')->name('rounds.results.decide');
+        Route::post('rounds/{round}/advance', [RoundResultsController::class, 'advance'])->name('rounds.results.advance');
 
         Route::post('conflicts', [ConflictController::class, 'store'])->name('conflicts.store');
         Route::delete('conflicts/{conflict}', [ConflictController::class, 'destroy'])->name('conflicts.destroy');

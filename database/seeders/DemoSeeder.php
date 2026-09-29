@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Editions\ActivateEdition;
 use App\Actions\Editions\SaveEditionPhaseWindows;
+use App\Actions\Judging\AdvanceRound;
 use App\Actions\Judging\DeclareConflict;
 use App\Actions\Judging\GenerateAssignments;
 use App\Actions\Judging\TransitionRound;
@@ -11,6 +12,7 @@ use App\Actions\Moderation\ModerateEntry;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CompleteOrder;
 use App\Actions\Pricing\GenerateCoupons;
+use App\Actions\Verification\RequestVerification;
 use App\Enums\CategoryType;
 use App\Enums\ColorMode;
 use App\Enums\CouponAudience;
@@ -31,6 +33,9 @@ use App\Enums\RoundStatus;
 use App\Enums\ScoringMethod;
 use App\Enums\TermsType;
 use App\Enums\UploadStatus;
+use App\Enums\VerificationItem;
+use App\Enums\VerificationStatus;
+use App\Models\Appeal;
 use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\CookieConsent;
@@ -54,11 +59,13 @@ use App\Models\PrivacyRequest;
 use App\Models\Prize;
 use App\Models\Profile;
 use App\Models\ReminderSend;
+use App\Models\RoundEntry;
 use App\Models\Score;
 use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
 use App\Models\User;
+use App\Models\VerificationRequest;
 use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
@@ -197,6 +204,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Judges, rounds and assignments…');
         $this->judging($current);
+
+        $this->command->info('Results, verification and appeals…');
+        $this->verificationAndAppeals($current);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -976,9 +986,22 @@ class DemoSeeder extends Seeder
         app(GenerateAssignments::class)->handle($screening);
         app(TransitionRound::class)->handle($screening, RoundStatus::Open, User::query()->where('email', self::ADMIN_EMAIL)->first());
 
+        // A second category is further along: screening scored in full and advanced into a final round.
         if (isset($busiest[1]) && $busiest[1]->entries_count > 0) {
-            $draft = $make($busiest[1], "{$busiest[1]->name} — screening", RoundStage::Screening, null);
-            app(GenerateAssignments::class)->handle($draft);
+            $done = $make($busiest[1], "{$busiest[1]->name} — screening", RoundStage::Screening, 2);
+            $final = $make($busiest[1], "{$busiest[1]->name} — final", RoundStage::Final, null);
+            $final->forceFill(['sequence' => 2, 'advance_rule' => 'manual', 'advance_value' => null])->save();
+            app(GenerateAssignments::class)->handle($done);
+            app(TransitionRound::class)->handle($done, RoundStatus::Open, User::query()->where('email', self::ADMIN_EMAIL)->first());
+
+            foreach ($done->assignments()->get() as $row) {
+                Score::query()->create(['round_id' => $done->id, 'judge_id' => $row->judge_id, 'entry_id' => $row->entry_id,
+                    'value' => random_int(3, 10), 'client_revision' => (int) (microtime(true) * 1000)]);
+            }
+
+            if ($admin = User::query()->where('email', self::ADMIN_EMAIL)->first()) {
+                app(AdvanceRound::class)->handle($done, $admin);
+            }
         }
 
         // One judge knows an entrant in the open round: the entry moves to another judge.
@@ -1004,6 +1027,54 @@ class DemoSeeder extends Seeder
                 'client_revision' => (int) (microtime(true) * 1000),
             ]);
             $flagged = true;
+        }
+    }
+
+    /**
+     * The shortlist of the advanced round is asked for proof (one entrant already
+     * sent a file), and the disqualified entry has a pending appeal.
+     */
+    private function verificationAndAppeals(Edition $edition): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $advanced = Entry::query()->where('edition_id', $edition->id)->where('status', EntryStatus::Submitted)
+            ->whereIn('id', RoundEntry::query()->whereNotNull('advanced_at')->select('entry_id'))->with('user', 'category')->limit(3)->get();
+
+        if ($admin !== null && $advanced->isNotEmpty()) {
+            app(RequestVerification::class)->handle(
+                $advanced->modelKeys(),
+                [VerificationItem::OriginalFile, VerificationItem::RawFile],
+                'Congratulations — your photograph is on the shortlist. Please send the original camera file so the jury can confirm it.',
+                now()->addDays(7),
+                $admin,
+            );
+
+            // The first entrant already answered with a file from the camera.
+            $entry = $advanced->first();
+            $request = VerificationRequest::query()->where('entry_id', $entry->id)->firstOrFail();
+            $file = $this->demoUpload($entry->user, $entry->category);
+            $file->forceFill([
+                'purpose' => Upload::PURPOSE_VERIFICATION,
+                'verification_request_id' => $request->id,
+                'original_name' => 'DSC_'.random_int(1000, 9999).'.jpg',
+                'attached_at' => null,
+                'meta' => ['real_mime' => 'image/jpeg', 'camera_make' => 'NIKON CORPORATION', 'camera_model' => 'NIKON D850', 'lens' => '24-70mm f/2.8',
+                    'iso' => 200, 'aperture' => 'f/8', 'shutter' => '1/250', 'derivatives' => ['thumb' => UploadFiles::derivativeKeys($file->id)['thumb']]],
+            ])->save();
+            // The entered JPEG says another camera body: the comparison highlights it.
+            $entry->images()->with('upload')->first()?->upload?->forceFill(['meta' => ['real_mime' => 'image/jpeg', 'camera_make' => 'NIKON CORPORATION',
+                'camera_model' => 'NIKON Z 7_2', 'lens' => '24-70mm f/2.8', 'iso' => 200, 'aperture' => 'f/8', 'shutter' => '1/250', 'software' => 'Adobe Lightroom 7.2', 'gps_present' => false]])->save();
+            $request->forceFill(['status' => VerificationStatus::Submitted, 'submitted_at' => now()->subHours(5), 'user_notes' => 'Straight from the card, no edits. Happy to send the RAW too.'])->save();
+        }
+
+        $disqualified = Entry::query()->where('edition_id', $edition->id)->where('status', EntryStatus::Disqualified)->first();
+
+        if ($disqualified !== null) {
+            Appeal::query()->create([
+                'entry_id' => $disqualified->id,
+                'user_id' => $disqualified->user_id,
+                'reason' => 'I did not use any generative AI. The sky was replaced from another frame of the same scene, which the rules allow for this category. I can send both originals.',
+            ]);
         }
     }
 }

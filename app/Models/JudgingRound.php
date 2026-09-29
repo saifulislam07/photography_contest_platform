@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AdvanceRule;
+use App\Enums\AggregationMethod;
 use App\Enums\RoundStage;
 use App\Enums\RoundStatus;
 use App\Enums\ScoringMethod;
@@ -22,6 +23,8 @@ use Spatie\Activitylog\Support\LogOptions;
  *
  * @property RoundStage $stage
  * @property ScoringMethod $method
+ * @property AggregationMethod $aggregation
+ * @property Carbon|null $advanced_at
  * @property AdvanceRule $advance_rule
  * @property RoundStatus $status
  * @property Carbon|null $opens_at
@@ -29,14 +32,14 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $assignments_generated_at
  */
 #[Fillable([
-    'edition_id', 'category_id', 'name', 'stage', 'sequence', 'method', 'scale_min', 'scale_max', 'judges_per_entry',
+    'edition_id', 'category_id', 'name', 'stage', 'sequence', 'method', 'scale_min', 'scale_max', 'aggregation', 'normalize_scores', 'judges_per_entry',
     'show_titles', 'show_captions', 'show_series_statement', 'advance_rule', 'advance_value', 'opens_at', 'closes_at',
 ])]
 class JudgingRound extends Model
 {
     use LogsActivity;
 
-    protected $attributes = ['status' => 'draft'];
+    protected $attributes = ['status' => 'draft', 'aggregation' => 'mean', 'normalize_scores' => false];
 
     protected static function booted(): void
     {
@@ -54,6 +57,9 @@ class JudgingRound extends Model
         return [
             'stage' => RoundStage::class,
             'method' => ScoringMethod::class,
+            'aggregation' => AggregationMethod::class,
+            'normalize_scores' => 'boolean',
+            'advanced_at' => 'datetime',
             'advance_rule' => AdvanceRule::class,
             'status' => RoundStatus::class,
             'sequence' => 'integer',

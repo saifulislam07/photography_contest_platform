@@ -66,6 +66,20 @@
         @endif
     </a>
 @endcan
+@can('entries.view')
+    <a href="{{ route('admin.verification.index') }}" class="{{ $link('admin.verification.*') }}" title="Verification">
+        <x-admin::icon name="check" /><span class="collapsed:lg:hidden">Verification</span>
+        @if ($toDecide = \App\Models\VerificationRequest::query()->whereIn('status', ['submitted', 'expired'])->count())
+            <span class="ml-auto rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $toDecide }}</span>
+        @endif
+    </a>
+    <a href="{{ route('admin.appeals.index') }}" class="{{ $link('admin.appeals.*') }}" title="Appeals">
+        <x-admin::icon name="terms" /><span class="collapsed:lg:hidden">Appeals</span>
+        @if ($appealsPending = \App\Models\Appeal::query()->where('status', 'pending')->count())
+            <span class="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $appealsPending }}</span>
+        @endif
+    </a>
+@endcan
 @can('users.view')
     <a href="{{ route('admin.users.index') }}" class="{{ $link('admin.users.*') }}" title="Users">
         <x-admin::icon name="users" /><span class="collapsed:lg:hidden">Users</span>

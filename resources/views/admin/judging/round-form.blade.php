@@ -52,6 +52,19 @@
                 </div>
                 <x-admin::input name="scale_min" label="Scale from" type="number" min="0" max="100" :value="$round->scale_min" hint="Score method only." />
                 <x-admin::input name="scale_max" label="Scale to" type="number" min="1" max="100" :value="$round->scale_max" />
+                <div class="md:col-span-2">
+                    <label for="aggregation" class="mb-1.5 block text-sm font-medium text-gray-800">Combine scores (score method)</label>
+                    <select id="aggregation" name="aggregation" class="{{ $select }}">
+                        @foreach ($aggregations as $aggregation)
+                            <option value="{{ $aggregation->value }}" @selected(old('aggregation', $round->aggregation?->value ?? 'mean') === $aggregation->value)>{{ $aggregation->label() }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1.5 text-xs text-gray-500">Yes/no rounds count yes votes; ranking rounds use a Borda count.</p>
+                </div>
+                <div class="pt-6">
+                    <x-admin::checkbox name="normalize_scores" label="Normalise per judge (z-scores)" :checked="$round->normalize_scores"
+                        hint="Evens out strict and generous judges; useful when each entry has only some of the judges." />
+                </div>
             </div>
             <div class="mt-5 space-y-3">
                 <p class="text-sm font-medium text-gray-800">Judges see</p>

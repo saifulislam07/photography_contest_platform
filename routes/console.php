@@ -25,6 +25,9 @@ Schedule::command('reminders:send')->hourly()->withoutOverlapping()->onOneServer
 Schedule::command('privacy:process')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('privacy:retention')->dailyAt('04:00')->withoutOverlapping()->onOneServer();
 
+// Verification requests past their due date are flagged for a decision.
+Schedule::command('verification:expire')->hourly()->onOneServer();
+
 // Exports: delete files older than 7 days.
 Schedule::command('model:prune', ['--model' => [Export::class]])->daily()->onOneServer();
 

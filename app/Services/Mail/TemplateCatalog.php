@@ -435,19 +435,50 @@ class TemplateCatalog
                 [button url="{{results_url}}"]See the winners[/button]
                 MD),
 
-            // Phase 17 sends this when an entry needs its original file checked.
             new TemplateDefinition('verification.requested', $t, 'Verification request',
-                'Asks a shortlisted entrant for original files (RAW) to verify an entry.',
-                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'deadline' => '15 May 2027, 23:59 (Asia/Dhaka)', 'upload_url' => 'https://example.com/account/entries/1/verification'],
+                'Asks a shortlisted entrant for proof (original / RAW files, releases) by a due date.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'deadline' => '15 May 2027, 23:59 (Asia/Dhaka)', 'items' => 'RAW file', 'message' => 'Please include the frames before and after.', 'upload_url' => 'https://example.com/account/verification/1'],
                 'Action needed: verify your entry {{entry_code}}',
                 <<<'MD'
                 # Your entry is shortlisted
 
-                Hello {{name}}, congratulations — "{{entry_title}}" ({{entry_code}}) is shortlisted. Before we can confirm the result, please send the original file (RAW or unedited JPEG) by **{{deadline}}**.
+                Hello {{name}}, congratulations — "{{entry_title}}" ({{entry_code}}) is shortlisted. Before we can confirm the result, please send us by **{{deadline}}**:
 
-                [button url="{{upload_url}}"]Upload original file[/button]
+                {{items}}
+
+                {{message}}
+
+                [button url="{{upload_url}}"]Send the files[/button]
 
                 Entries that are not verified in time may be disqualified.
+                MD),
+
+            new TemplateDefinition('verification.accepted', $t, 'Verification accepted',
+                'The files sent for a shortlisted entry confirm it.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market'],
+                'Your entry {{entry_code}} is verified',
+                <<<'MD'
+                # Thank you — your entry is verified
+
+                Hello {{name}}, we checked the files you sent for "{{entry_title}}" ({{entry_code}}). Everything is in order.
+
+                We will let you know when the results are published.
+                MD),
+
+            new TemplateDefinition('appeal.decided', $t, 'Appeal decided',
+                'The decision on an entrant\'s appeal against a disqualification.',
+                ['name' => 'Ayesha Rahman', 'entry_code' => 'E27-7K3QX9', 'entry_title' => 'Monsoon Market', 'outcome' => 'Your appeal was upheld and the entry is back in the competition.', 'decision' => 'The frames you sent show the scene was not staged.'],
+                'Your appeal for {{entry_code}} has been decided',
+                <<<'MD'
+                # Your appeal has been decided
+
+                Hello {{name}}, we reviewed your appeal for "{{entry_title}}" ({{entry_code}}).
+
+                **{{outcome}}**
+
+                [panel]{{decision}}[/panel]
+
+                This decision is final.
                 MD),
         ];
     }

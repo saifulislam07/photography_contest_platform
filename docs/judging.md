@@ -1,7 +1,7 @@
 # Judging setup
 
-This covers setting up judging. The scoring interface is Phase 16, and aggregation and
-advancement are Phase 17.
+This covers setting up judging (Phase 15), the scoring interface (Phase 16), and
+aggregation, advancement, verification and appeals (Phase 17, at the end of this file).
 
 ## Judges
 
@@ -139,3 +139,58 @@ The header shows *All saved*, *Saving…*, *Retrying* or *Offline*.
   All 200 were saved, with the flag and the comment.
 - **Dev server:** on the local single-threaded `php artisan serve` / `php -S`, preview images are
   served through PHP and slow down saving. In production, images come straight from R2.
+
+## Results and advancement (Phase 17)
+
+`Admin → Judging rounds → a round → Results` shows the ranking. It is not blind: it lists
+thumbnails, photographers, each judge's score, ties, missing scores and the cut line.
+
+**Aggregation** (`App\Services\Judging\ScoreAggregator`, set per round):
+
+| Method | Result |
+|---|---|
+| Score (scale) | mean, sum or trimmed mean (drops the highest and lowest once there are 4 or more scores) |
+| z-score normalisation (option) | each judge's scores become `(value − judge mean) / judge sd` first, so strict and generous judges weigh the same; sd 0 → 0 |
+| Yes / no | the number of yes votes |
+| Rank | Borda count: a judge who ranks n entries gives n − position points |
+
+Ranking uses competition ranks (1, 2, 2, 4). Tied entries share a tie group, and unscored
+entries come last. Only scores of judges who are still assigned are counted.
+
+**The advance rule** (`AdvanceSelector`): top N, top % (rounded up), a minimum score, or
+manual. Everything tied at the cut line goes through (the page warns about it). Staff can
+include or exclude any entry by hand; this needs a reason and is logged.
+
+**Advancing** (`AdvanceRound`) stores `final_score` / `final_rank`, marks the selected
+entries `advanced_at`, finalises the round, and fills the next draft round of the same
+scope. When scores are missing, it needs a written reason (kept in the activity log).
+`Export CSV` downloads the full ranking, including per-judge scores and overrides, as
+UTF-8 with a BOM so Excel opens it correctly.
+
+Disqualifying or rejecting an entry removes it from every draft, open or closed round
+of the edition. Finalised rounds keep it as history.
+
+## Verification
+
+Shortlisted entrants can be asked for proof: the original file, the RAW file, frames shot
+before and after, a model or property release. You ask from the results page (tick the
+entries; the advancing ones start ticked) with a due date and a message. The entrant gets
+the `verification.requested` email with a link to `/account/verification/{id}`.
+
+- Files upload straight to private storage under `verification/{year}/{user}/`. RAW
+  formats (NEF, CR2/CR3, ARW, DNG, RAF, ORF, RW2…), JPEG, TIFF, PNG, HEIC and PDF are
+  accepted, up to `UPLOADS_VERIFICATION_MAX_MB` (default 400 MB) and 20 files. These
+  endpoints stay open after entries close. They are never cleaned up as unattached uploads.
+- Staff review the files on `Admin → Verification`: the entered image next to the files,
+  an EXIF comparison with differences highlighted, and download links. Downloads are
+  10-minute signed URLs and are logged.
+- **Verified** tells the entrant (`verification.accepted`). **Failed** disqualifies the
+  entry with the reason, which is emailed.
+- `verification:expire` (hourly) marks overdue requests **Expired**. They stay on the
+  "decide" list: staff choose whether to disqualify.
+
+## Appeals
+
+An entrant can appeal a disqualification once, within `contest.appeal_days` (14) days,
+from `My Entries`. Staff decide on `Admin → Appeals`. **Upheld** restores the entry, and
+the entrant gets the `appeal.decided` email either way. Both steps are in the activity log.

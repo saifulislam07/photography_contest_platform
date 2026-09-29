@@ -57,6 +57,19 @@ class DerivativeGenerator
         return ['keys' => $keys, 'analysis' => $analysis];
     }
 
+    /**
+     * Only a private thumbnail (verification files: no preview, no public image).
+     */
+    public function thumbnail(ImageInterface $original, string $uuid): string
+    {
+        $spec = (array) config('uploads.processing.derivatives.thumb');
+        $key = UploadFiles::derivativeKeys($uuid)['thumb'];
+        $thumb = (clone $original)->scaleDown((int) $spec['long_edge'], (int) $spec['long_edge']);
+        $this->put('private', $key, $this->jpeg($thumb, (int) $spec['quality']));
+
+        return $key;
+    }
+
     private function jpeg(ImageInterface $image, int $quality): string
     {
         // strip: drop EXIF (incl. GPS), XMP, comments. GD never writes metadata anyway.

@@ -22,14 +22,19 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $meta
  * @property Carbon|null $attached_at
  */
-#[Fillable(['user_id', 'edition_id', 'category_id', 'disk', 'path', 'original_name', 'declared_mime', 'declared_size'])]
+#[Fillable(['user_id', 'edition_id', 'category_id', 'purpose', 'verification_request_id', 'disk', 'path', 'original_name', 'declared_mime', 'declared_size'])]
 #[Hidden(['s3_upload_id'])]
 class Upload extends Model
 {
     /** @use HasFactory<UploadFactory> */
     use HasFactory, HasUuids;
 
-    protected $attributes = ['status' => 'pending'];
+    public const PURPOSE_ENTRY = 'entry';
+
+    /** A file sent to prove an entry (Phase 17): not an image of the contest. */
+    public const PURPOSE_VERIFICATION = 'verification';
+
+    protected $attributes = ['status' => 'pending', 'purpose' => self::PURPOSE_ENTRY];
 
     /**
      * @return array<string, mixed>
@@ -44,6 +49,19 @@ class Upload extends Model
             'meta' => 'array',
             'attached_at' => 'datetime',
         ];
+    }
+
+    public function isVerification(): bool
+    {
+        return $this->purpose === self::PURPOSE_VERIFICATION;
+    }
+
+    /**
+     * @return BelongsTo<VerificationRequest, $this>
+     */
+    public function verificationRequest(): BelongsTo
+    {
+        return $this->belongsTo(VerificationRequest::class);
     }
 
     /**
@@ -81,11 +99,14 @@ class Upload extends Model
     }
 
     /**
+     * Contest images not (yet) used in an entry. Verification files are never
+     * "attached" and must not be cleaned up as unused.
+     *
      * @param  Builder<self>  $query
      */
     public function scopeUnattached(Builder $query): void
     {
-        $query->whereNull('attached_at');
+        $query->whereNull('attached_at')->where('purpose', self::PURPOSE_ENTRY);
     }
 
     public function isOwnedBy(?User $user): bool
@@ -99,6 +120,11 @@ class Upload extends Model
     public static function originalKey(int $editionYear, int $userId, string $uuid, string $extension): string
     {
         return "originals/{$editionYear}/{$userId}/{$uuid}.{$extension}";
+    }
+
+    public static function verificationKey(int $editionYear, int $userId, string $uuid, string $extension): string
+    {
+        return "verification/{$editionYear}/{$userId}/{$uuid}.{$extension}";
     }
 
     /**

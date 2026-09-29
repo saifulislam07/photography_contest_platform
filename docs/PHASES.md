@@ -190,8 +190,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: blind-contract tests, access isolation, keyboard-only scoring of 200 entries (automated headless-browser run on the demo)
 
 ## Phase 17 — Score aggregation, advancement and verification
-- [ ] ScoreAggregator, round results, Advance Action, verification requests, appeals, CSV export
-- [ ] AC: aggregation unit tests, advancement, verification, appeals
+- [x] ScoreAggregator, round results, Advance Action, verification requests, appeals, CSV export
+- [x] AC: aggregation unit tests, advancement, verification, appeals
 
 ## Phase 18 — Results, awards and certificates
 - [ ] EntryResult, Award, publishing checklist + embargo, results emails, certificates + /verify, prize payouts

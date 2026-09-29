@@ -1,5 +1,7 @@
 <script setup>
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import InputError from '@/Components/InputError.vue';
 import { trans } from '@/i18n';
 
 // One entry row in My Entries / the cart.
@@ -33,6 +35,13 @@ function destroy() {
         router.delete(route('account.entries.destroy', props.entry.id), options);
     }
 }
+
+// Appeal against a disqualification (once, within the appeal window).
+const appealOpen = ref(false);
+const appealForm = useForm({ reason: '' });
+function submitAppeal() {
+    appealForm.post(route('account.entries.appeal', props.entry.id), { preserveScroll: true, onSuccess: () => (appealOpen.value = false) });
+}
 </script>
 
 <template>
@@ -51,6 +60,33 @@ function destroy() {
             <p class="text-sm text-muted">
                 {{ entry.category.name }} · {{ entry.type === 'series' ? $t(':count images', { count: entry.images.length }) : $t('Single image') }}
             </p>
+            <p v-if="entry.moderationReason" class="mt-2 text-sm text-red-800">{{ entry.moderationReason }}</p>
+
+            <!-- Shortlisted: proof requested -->
+            <div v-if="entry.verification" class="mt-3 border-l-2 border-accent bg-accent/5 px-3 py-2 text-sm">
+                <p class="font-medium">{{ $t('Your entry is shortlisted — we need to verify it.') }}</p>
+                <Link :href="entry.verification.url" class="mt-1 inline-block font-medium underline underline-offset-4 hover:text-accent">
+                    {{ entry.verification.status === 'submitted' ? $t('View what you sent') : $t('Send the files') }}
+                </Link>
+            </div>
+
+            <!-- Appeal -->
+            <p v-if="entry.appeal" class="mt-2 text-sm text-muted">{{ $t('Appeal') }}: {{ entry.appeal.statusLabel }}</p>
+            <div v-else-if="entry.appealUntil" class="mt-3 text-sm">
+                <button v-if="!appealOpen" type="button" class="font-medium underline underline-offset-4 hover:text-accent" @click="appealOpen = true">
+                    {{ $t('Appeal this decision') }}
+                </button>
+                <form v-else class="space-y-2" novalidate @submit.prevent="submitAppeal">
+                    <textarea v-model="appealForm.reason" rows="4" maxlength="3000" class="w-full border border-line p-2 text-sm"
+                              :placeholder="$t('Explain why the decision is wrong. You can appeal only once.')"></textarea>
+                    <InputError :message="appealForm.errors.reason" />
+                    <div class="flex gap-3">
+                        <button type="submit" class="btn bg-ink text-white hover:bg-accent" :disabled="appealForm.processing">{{ $t('Send appeal') }}</button>
+                        <button type="button" class="text-muted" @click="appealOpen = false">{{ $t('Cancel') }}</button>
+                    </div>
+                </form>
+            </div>
+
             <p v-if="entry.duplicateOfOwn" class="mt-2 text-xs text-amber-800">
                 {{ $t('One of these images looks very similar to another image you uploaded. Our team will check it.') }}
             </p>

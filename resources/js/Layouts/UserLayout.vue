@@ -30,6 +30,8 @@ const statusMessages = {
     'profile-information-updated': 'Your account details were saved.',
     'password-updated': 'Your password was changed.',
     'notifications-updated': 'Your email preferences were saved.',
+    'verification-submitted': 'Thank you — we received your files and will review them.',
+    'appeal-submitted': 'Your appeal was sent. We will email you the decision.',
     'export-requested': 'We are preparing your data and will email you when it is ready.',
     'deletion-scheduled': 'Your account is scheduled for deletion. We emailed you the details.',
     'deletion-cancelled': 'The deletion was cancelled. Your account stays.',

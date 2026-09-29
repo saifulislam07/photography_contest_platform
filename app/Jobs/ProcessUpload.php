@@ -71,7 +71,9 @@ class ProcessUpload implements ShouldQueue
         $temp = $this->download($upload);
 
         try {
-            $this->process($upload, $temp, $inspector, $analyzer, $derivatives, $duplicates, $images);
+            $upload->isVerification()
+                ? $this->processVerification($upload, $temp, $inspector, $derivatives, $images)
+                : $this->process($upload, $temp, $inspector, $analyzer, $derivatives, $duplicates, $images);
         } finally {
             @unlink($temp);
         }
@@ -193,6 +195,52 @@ class ProcessUpload implements ShouldQueue
                 'derivatives' => $generated['keys'],
                 'duplicate_count' => $duplicateCount,
             ],
+        ])->save();
+
+        UploadProcessed::dispatch($upload);
+    }
+
+    /**
+     * Verification files (RAW, originals, releases) are evidence, not contest
+     * images: no category rules, no public derivatives, no duplicate search.
+     * Record the fingerprint and whatever EXIF can be read, and make a
+     * thumbnail when the file is an ordinary image.
+     */
+    private function processVerification(Upload $upload, string $temp, ImageInspector $inspector, DerivativeGenerator $derivatives, ImageManager $images): void
+    {
+        $facts = $inspector->inspect($temp);
+        $mime = $facts['mime'] ?? 'application/octet-stream';
+
+        // TIFF-based RAW formats (NEF, CR2, DNG, ARW…) carry readable EXIF.
+        $exifMime = in_array($mime, ['image/jpeg', 'image/tiff'], true) ? $mime : 'image/tiff';
+        $meta = [];
+
+        try {
+            $meta = $inspector->metadata($temp, $exifMime);
+        } catch (Throwable) {
+            // Unreadable metadata is not a reason to refuse evidence.
+        }
+
+        $thumb = null;
+
+        if (in_array($mime, ['image/jpeg', 'image/png', 'image/tiff', 'image/webp'], true)
+            && ($facts['width'] ?? 0) * ($facts['height'] ?? 0) <= (int) config('uploads.processing.max_pixels')) {
+            ini_set('memory_limit', (string) config('uploads.processing.memory_limit'));
+
+            try {
+                $thumb = $derivatives->thumbnail($images->decodePath($temp)->orient(), $upload->id);
+            } catch (Throwable) {
+                $thumb = null; // e.g. TIFF without Imagick: keep the file, just no preview
+            }
+        }
+
+        $upload->forceFill([
+            'status' => UploadStatus::Ready,
+            'rejection_reason' => null,
+            'sha256' => (string) hash_file('sha256', $temp),
+            'width' => $facts['width'],
+            'height' => $facts['height'],
+            'meta' => [...$meta, 'real_mime' => $mime, 'derivatives' => $thumb ? ['thumb' => $thumb] : []],
         ])->save();
 
         UploadProcessed::dispatch($upload);

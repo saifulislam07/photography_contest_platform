@@ -3,12 +3,14 @@
 namespace App\Services\Entries;
 
 use App\Enums\EntryStatus;
+use App\Models\Appeal;
 use App\Models\Category;
 use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
 use App\Models\User;
+use App\Models\VerificationRequest;
 use App\Services\Uploads\PrivateMediaUrls;
 use Illuminate\Support\Collection;
 
@@ -30,11 +32,29 @@ class EntryPresenter
     public function list(User $user, Collection $entries): array
     {
         $flagged = $this->ownDuplicateUploadIds($entries);
+        $ids = $entries->map(fn (Entry $entry) => $entry->id)->all();
+        $verifications = VerificationRequest::query()->whereIn('entry_id', $ids)->latest('id')->get()->unique('entry_id')->keyBy('entry_id');
+        $appeals = Appeal::query()->whereIn('entry_id', $ids)->get()->keyBy('entry_id');
+        $appealDays = (int) config('contest.appeal_days', 14);
 
-        return $entries->map(fn (Entry $entry) => [
-            ...$this->entry($user, $entry),
-            'duplicateOfOwn' => $entry->images->contains(fn (EntryImage $image) => in_array($image->upload_id, $flagged, true)),
-        ])->values()->all();
+        return $entries->map(function (Entry $entry) use ($user, $flagged, $verifications, $appeals, $appealDays) {
+            $verification = $verifications[$entry->id] ?? null;
+            $appeal = $appeals[$entry->id] ?? null;
+            $appealUntil = $entry->status === EntryStatus::Disqualified && $entry->moderated_at ? $entry->moderated_at->copy()->addDays($appealDays) : null;
+
+            return [
+                ...$this->entry($user, $entry),
+                'duplicateOfOwn' => $entry->images->contains(fn (EntryImage $image) => in_array($image->upload_id, $flagged, true)),
+                'moderationReason' => in_array($entry->status, [EntryStatus::Rejected, EntryStatus::Disqualified], true) ? $entry->rejection_reason : null,
+                'verification' => $verification && $verification->status->isOpen() ? [
+                    'url' => route('account.verification.show', $verification),
+                    'status' => $verification->status->value,
+                    'dueAt' => $verification->due_at->toIso8601ZuluString(),
+                ] : null,
+                'appeal' => $appeal ? ['status' => $appeal->status->value, 'statusLabel' => __($appeal->status->label())] : null,
+                'appealUntil' => $appeal === null && $appealUntil?->isFuture() ? $appealUntil->toIso8601ZuluString() : null,
+            ];
+        })->values()->all();
     }
 
     /**

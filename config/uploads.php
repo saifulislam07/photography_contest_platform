@@ -53,6 +53,22 @@ return [
         'duplicate_max_distance' => (int) env('UPLOADS_DUPLICATE_MAX_DISTANCE', 6),
     ],
 
+    // Verification files (Phase 17): proof sent for a shortlisted entry. Checked by
+    // extension (browsers rarely know RAW MIME types); stored under verification/,
+    // never processed into public images — only a thumbnail when the file is a
+    // JPEG/PNG/TIFF.
+    'verification' => [
+        'max_bytes' => (int) env('UPLOADS_VERIFICATION_MAX_MB', 400) * 1024 * 1024,
+        'max_files' => 20,
+        'extensions' => [
+            'jpg', 'jpeg', 'png', 'tif', 'tiff', 'heic',
+            // RAW
+            'dng', 'cr2', 'cr3', 'crw', 'nef', 'nrw', 'arw', 'srf', 'sr2', 'raf', 'orf', 'rw2', 'pef', 'srw', 'x3f', '3fr', 'iiq', 'erf', 'mos', 'kdc', 'rwl',
+            // Releases and other documents
+            'pdf',
+        ],
+    ],
+
     // MIME type => file extension of the stored original.
     'extensions' => [
         'image/jpeg' => 'jpg',
