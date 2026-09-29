@@ -422,17 +422,55 @@ class TemplateCatalog
                 The link works only when you are signed in to the admin panel. Exports are deleted after 7 days.
                 MD),
 
-            // Phase 18 sends this when results are published.
-            new TemplateDefinition('results.published', EmailCategory::Results, 'Results published',
-                'Sent to all entrants when the results of an edition are published.',
-                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'results_url' => 'https://example.com/winners/2027'],
-                'The {{edition_name}} results are out',
+            // Phase 18: each entrant's personal results, once the embargo lifts.
+            new TemplateDefinition('results.published', EmailCategory::Results, 'Your results',
+                'Sent to every entrant when the results of an edition are published: the stage each of their entries reached.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'entries' => '“Monsoon Market” (Street) — Shortlisted', 'results_url' => 'https://example.com/account/results'],
+                'Your {{edition_name}} results',
                 <<<'MD'
                 # The results are out
 
-                Hello {{name}}, the jury has finished and the {{edition_name}} winners are published. Thank you for taking part.
+                Hello {{name}}, the jury has finished and the {{edition_name}} results are published. Here is how your photographs did:
 
-                [button url="{{results_url}}"]See the winners[/button]
+                {{entries}}
+
+                [button url="{{results_url}}"]See your results[/button]
+
+                Thank you for taking part — every entry was seen by the jury.
+                MD),
+
+            new TemplateDefinition('results.winner', $t, 'Congratulations to a winner',
+                'Sent to entrants whose entry won an award, with the link to enter payment details for cash prizes.',
+                ['name' => 'Ayesha Rahman', 'edition_name' => 'Photo Contest 2027', 'awards' => 'Street — First Prize — “Monsoon Market”', 'payout_url' => 'https://example.com/account/payouts/1'],
+                'Congratulations — you are an award winner of {{edition_name}}',
+                <<<'MD'
+                # Congratulations!
+
+                Hello {{name}}, the jury of {{edition_name}} has chosen your work:
+
+                {{awards}}
+
+                If your award includes prize money, please tell us how to pay you:
+
+                [button url="{{payout_url}}"]Enter your payment details[/button]
+
+                Your certificate will be in your account shortly.
+                MD),
+
+            new TemplateDefinition('payout.status', $t, 'Prize payout update',
+                'Sent to a winner whenever the status of their prize payment changes.',
+                ['name' => 'Ayesha Rahman', 'prize' => 'Street — First Prize', 'amount' => '$1,500.00', 'status' => 'Paid', 'reference' => 'TRX-20271104-001', 'message' => '', 'payout_url' => 'https://example.com/account/payouts/1'],
+                'Your prize payment: {{status}}',
+                <<<'MD'
+                # Your prize payment
+
+                Hello {{name}}, the payment of your prize **{{prize}}** ({{amount}}) is now: **{{status}}**.
+
+                Reference: {{reference}}
+
+                {{message}}
+
+                [button url="{{payout_url}}"]See the details[/button]
                 MD),
 
             new TemplateDefinition('verification.requested', $t, 'Verification request',

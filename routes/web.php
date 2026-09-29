@@ -2,20 +2,23 @@
 
 use App\Http\Controllers\Account\AppealController;
 use App\Http\Controllers\Account\CartController;
+use App\Http\Controllers\Account\CertificateController;
 use App\Http\Controllers\Account\CheckoutController;
-use App\Http\Controllers\Account\ComingSoonController;
 use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\EntryController;
 use App\Http\Controllers\Account\InvoiceController;
 use App\Http\Controllers\Account\OrderController;
+use App\Http\Controllers\Account\PayoutController;
 use App\Http\Controllers\Account\PrivacyController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\ResultsController;
 use App\Http\Controllers\Account\SettingsController;
 use App\Http\Controllers\Account\TermsAcceptanceController;
 use App\Http\Controllers\Account\VerificationController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CertificateVerificationController;
 use App\Http\Controllers\GuardianConsentController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LocaleController;
@@ -42,6 +45,9 @@ Route::get('jury', [PublicPagesController::class, 'jury'])->name('jury');
 Route::get('fees-and-deadlines', [PublicPagesController::class, 'fees'])->name('fees');
 Route::get('faq', [PublicPagesController::class, 'faq'])->name('faq');
 // Phase 19: Route::get('sponsors', …)->name('sponsors');
+
+// Public certificate check (the QR code on every certificate points here).
+Route::get('verify/{code}', CertificateVerificationController::class)->where('code', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1')->name('certificates.verify');
 
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])->middleware(['throttle:contact', 'turnstile'])->name('contact.store');
@@ -131,10 +137,12 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::get('invoices/{invoice}', InvoiceController::class)->name('invoices.download');
         Route::delete('cart/{entry}', [CartController::class, 'destroy'])->name('cart.remove');
 
-        // Later phases replace these placeholders with real pages.
-        Route::get('{section}', ComingSoonController::class)
-            ->whereIn('section', array_keys(ComingSoonController::SECTIONS))
-            ->name('section');
+        // Results, certificates and prize payouts (Phase 18) — embargoed until published.
+        Route::get('results', ResultsController::class)->name('results');
+        Route::get('certificates', [CertificateController::class, 'index'])->name('certificates');
+        Route::get('certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificates.download');
+        Route::get('payouts/{payout}', [PayoutController::class, 'show'])->name('payouts.show');
+        Route::put('payouts/{payout}', [PayoutController::class, 'update'])->middleware('throttle:10,1')->name('payouts.update');
     });
 });
 

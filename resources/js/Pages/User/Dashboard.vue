@@ -22,7 +22,7 @@ const cta = computed(() => {
     const phase = edition.value?.phase ?? 'draft';
     if (['early_bird', 'regular', 'late'].includes(phase)) return { label: 'Create an entry', href: route('account.entries.create') };
     if (['closed', 'judging'].includes(phase)) return { label: 'View my entries', href: route('account.entries.index') };
-    if (['results', 'archived'].includes(phase)) return { label: 'See my results', href: route('account.section', 'results') };
+    if (['results', 'archived'].includes(phase)) return { label: 'See my results', href: route('account.results') };
     return { label: 'Complete your profile', href: route('account.profile') };
 });
 

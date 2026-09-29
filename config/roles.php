@@ -19,6 +19,7 @@ return [
         'coupons' => ['view', 'create', 'update', 'delete'],
         'judging' => ['view', 'manage', 'score'],
         'results' => ['view', 'manage', 'publish'],
+        'payouts' => ['view', 'manage'],
         'sponsors' => ['view', 'create', 'update', 'delete', 'view-own-report'],
         'cms' => ['view', 'create', 'update', 'delete'],
         'users' => ['view', 'update', 'block', 'impersonate', 'assign-roles'],
@@ -34,12 +35,12 @@ return [
 
         'contest-manager' => [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
-            'results.*', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
+            'results.*', 'payouts.view', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
             'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
         ],
 
         'finance' => [
-            'orders.*', 'refunds.*', 'coupons.*', 'reports.*', 'entries.view', 'users.view',
+            'orders.*', 'refunds.*', 'coupons.*', 'reports.*', 'entries.view', 'users.view', 'payouts.*',
         ],
 
         'support' => [

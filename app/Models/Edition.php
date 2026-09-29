@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Sluggable\HasSlug;
@@ -28,6 +29,8 @@ use Spatie\Sluggable\SlugOptions;
  * @property EditionPhase $current_phase
  * @property EditionPhase|null $forced_phase
  * @property EditionSettings $settings
+ * @property Carbon|null $results_publish_at
+ * @property Carbon|null $results_published_at
  */
 #[Fillable(['name', 'year', 'timezone', 'default_currency', 'settings'])]
 class Edition extends Model
@@ -61,6 +64,8 @@ class Edition extends Model
             'forced_phase' => EditionPhase::class,
             'forced_at' => 'datetime',
             'settings' => AsEditionSettings::class,
+            'results_publish_at' => 'datetime',
+            'results_published_at' => 'datetime',
         ];
     }
 
@@ -155,6 +160,47 @@ class Edition extends Model
     public function conflicts(): HasMany
     {
         return $this->hasMany(ConflictOfInterest::class);
+    }
+
+    /**
+     * @return HasMany<EntryResult, $this>
+     */
+    public function entryResults(): HasMany
+    {
+        return $this->hasMany(EntryResult::class);
+    }
+
+    /**
+     * @return HasMany<Award, $this>
+     */
+    public function awards(): HasMany
+    {
+        return $this->hasMany(Award::class);
+    }
+
+    /**
+     * @return HasMany<Certificate, $this>
+     */
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
+    }
+
+    /**
+     * @return HasMany<CertificateTemplate, $this>
+     */
+    public function certificateTemplates(): HasMany
+    {
+        return $this->hasMany(CertificateTemplate::class);
+    }
+
+    /**
+     * Results are embargoed until they are published (Phase 18): nothing about
+     * stages, awards or scores may reach entrants or the public before this.
+     */
+    public function resultsArePublished(): bool
+    {
+        return $this->results_published_at !== null;
     }
 
     /**

@@ -22,6 +22,8 @@ final readonly class EditionSettings
         public bool $participationCertificates = false,
         // Phase 10: entrants may pay in another supported currency than the one for their country.
         public bool $allowCurrencySwitch = false,
+        // Phase 18: one entry may hold several awards (e.g. category winner + sponsor award).
+        public bool $allowMultipleAwards = false,
     ) {
         //
     }
@@ -39,6 +41,7 @@ final readonly class EditionSettings
             showScoresInResults: (bool) ($data['show_scores_in_results'] ?? false),
             participationCertificates: (bool) ($data['participation_certificates'] ?? false),
             allowCurrencySwitch: (bool) ($data['allow_currency_switch'] ?? false),
+            allowMultipleAwards: (bool) ($data['allow_multiple_awards'] ?? false),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class EditionSettings
             'show_scores_in_results' => $this->showScoresInResults,
             'participation_certificates' => $this->participationCertificates,
             'allow_currency_switch' => $this->allowCurrencySwitch,
+            'allow_multiple_awards' => $this->allowMultipleAwards,
         ];
     }
 }

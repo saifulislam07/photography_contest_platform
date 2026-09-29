@@ -2,6 +2,7 @@
 
 namespace App\Actions\Judging;
 
+use App\Actions\Results\ComputeResults;
 use App\Data\RankedEntry;
 use App\Enums\RoundStatus;
 use App\Models\JudgingRound;
@@ -25,6 +26,7 @@ class AdvanceRound
         private readonly ScoreAggregator $aggregator,
         private readonly AdvanceSelector $selector,
         private readonly BuildRoundEntries $buildEntries,
+        private readonly ComputeResults $computeResults,
     ) {
         //
     }
@@ -86,6 +88,9 @@ class AdvanceRound
 
             return $next;
         });
+
+        // Keep the (embargoed) entry results in step, e.g. for choosing award winners.
+        $this->computeResults->handle($round->edition);
 
         return ['selected' => count($selection['selected']), 'missing' => $missing, 'next' => $next];
     }

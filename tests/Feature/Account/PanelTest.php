@@ -43,12 +43,12 @@ it('shows a verify-email reminder to unverified users', function () {
         ->assertInertia(fn (Assert $page) => $page->where('emailVerified', false));
 });
 
-it('shows coming-soon pages for sections built later', function (string $section) {
+it('shows the results and certificates sections', function (string $name, string $component) {
     $this->actingAs(User::factory()->create())
-        ->get(route('account.section', $section))
+        ->get(route($name))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('User/ComingSoon')->where('section', $section));
-})->with(['results', 'certificates']);
+        ->assertInertia(fn (Assert $page) => $page->component($component));
+})->with([['account.results', 'User/Results'], ['account.certificates', 'User/Certificates']]);
 
 it('marks panel pages noindex', function () {
     app()->detectEnvironment(fn () => 'production');

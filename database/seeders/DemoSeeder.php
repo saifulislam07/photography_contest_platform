@@ -12,8 +12,12 @@ use App\Actions\Moderation\ModerateEntry;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CompleteOrder;
 use App\Actions\Pricing\GenerateCoupons;
+use App\Actions\Results\AssignAward;
+use App\Actions\Results\PublishResults;
 use App\Actions\Verification\RequestVerification;
+use App\Data\EditionSettings;
 use App\Enums\CategoryType;
+use App\Enums\CertificateType;
 use App\Enums\ColorMode;
 use App\Enums\CouponAudience;
 use App\Enums\CouponType;
@@ -24,9 +28,12 @@ use App\Enums\EntryStatus;
 use App\Enums\ModerationAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\PayoutMethod;
+use App\Enums\PayoutStatus;
 use App\Enums\PricingModel;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\PrivacyRequestType;
+use App\Enums\ResultStage;
 use App\Enums\Role;
 use App\Enums\RoundStage;
 use App\Enums\RoundStatus;
@@ -35,8 +42,12 @@ use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Enums\VerificationItem;
 use App\Enums\VerificationStatus;
+use App\Jobs\IssueCertificates;
 use App\Models\Appeal;
+use App\Models\Award;
 use App\Models\Category;
+use App\Models\Certificate;
+use App\Models\CertificateTemplate;
 use App\Models\ContactMessage;
 use App\Models\CookieConsent;
 use App\Models\Coupon;
@@ -44,6 +55,7 @@ use App\Models\Edition;
 use App\Models\EmailLog;
 use App\Models\EmailSuppression;
 use App\Models\Entry;
+use App\Models\EntryResult;
 use App\Models\Faq;
 use App\Models\GuardianConsent;
 use App\Models\Judge;
@@ -57,6 +69,7 @@ use App\Models\Payment;
 use App\Models\Post;
 use App\Models\PrivacyRequest;
 use App\Models\Prize;
+use App\Models\PrizePayout;
 use App\Models\Profile;
 use App\Models\ReminderSend;
 use App\Models\RoundEntry;
@@ -173,7 +186,7 @@ class DemoSeeder extends Seeder
         $this->command->info('Editions, categories, prizes and jury (downloads photos on first run)…');
         $year = (int) now()->format('Y');
         $current = $this->edition($year + 1, 'current');
-        $this->edition($year, 'previous');
+        $previous = $this->edition($year, 'previous');
         $this->edition($year - 1, 'archived');
         app(ActivateEdition::class)->handle($current);
 
@@ -207,6 +220,10 @@ class DemoSeeder extends Seeder
 
         $this->command->info('Results, verification and appeals…');
         $this->verificationAndAppeals($current);
+
+        $this->command->info('Last year: published results, awards, certificates and prize payouts…');
+        $this->publishedResults($previous);
+        $this->resultsInProgress($current);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -695,7 +712,7 @@ class DemoSeeder extends Seeder
         app(CompleteOrder::class)->handle($order, $payment);
     }
 
-    private function demoEntry(User $user, Category $category, EntryStatus $status, int $images, string $title): void
+    private function demoEntry(User $user, Category $category, EntryStatus $status, int $images, string $title): Entry
     {
         $entry = new Entry(['title' => $title, 'ai_declaration' => 'none', 'editing_declaration_accepted' => $status !== EntryStatus::Draft]);
         $entry->forceFill([
@@ -722,6 +739,8 @@ class DemoSeeder extends Seeder
         if ($status === EntryStatus::InCart) {
             app(CartService::class)->openOrCreate($user, $category->edition_id)->items()->create(['entry_id' => $entry->id]);
         }
+
+        return $entry;
     }
 
     /**
@@ -1076,5 +1095,148 @@ class DemoSeeder extends Seeder
                 'reason' => 'I did not use any generative AI. The sky was replaced from another frame of the same scene, which the rules allow for this category. I can send both originals.',
             ]);
         }
+    }
+
+    /**
+     * Last year's edition, judged and published: four entries per category went
+     * through screening and a final, every prize has a winner and a citation,
+     * certificates are issued and prize payouts are in every state. The demo
+     * photographer won Street — First Place and still has to send payment details.
+     */
+    private function publishedResults(Edition $edition): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $photographer = User::query()->where('email', self::PHOTOGRAPHER_EMAIL)->first();
+        $entrants = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->where('email', '!=', self::PHOTOGRAPHER_EMAIL)->whereNotNull('email_verified_at')->inRandomOrder()->limit(30)->get();
+
+        if ($admin === null || $photographer === null || $entrants->count() < 5 || ! app(StorageHealth::class)->probe((string) config('uploads.disk'))['ok']) {
+            return;
+        }
+
+        $edition->settings = new EditionSettings(entriesEditableAfterSubmission: true, minimumAge: 13, participationCertificates: true, allowMultipleAwards: true);
+        $edition->save();
+
+        $faker = fake();
+        $citations = [
+            'A decisive moment, seen with patience and framed without a wasted inch.',
+            'Light does the storytelling here; the jury kept coming back to it.',
+            'Tender and unsentimental — a picture that trusts its viewer.',
+            'The composition is daring, and it holds together perfectly.',
+            'An image that stays with you long after you look away.',
+            'Quiet, precise and full of life at its edges.',
+        ];
+        $pick = 0;
+        $rank = function (JudgingRound $round, array $entries, int $advance): void {
+            foreach (array_values($entries) as $i => $entry) {
+                RoundEntry::query()->forceCreate([
+                    'round_id' => $round->id, 'entry_id' => $entry->id,
+                    'final_score' => round(9.4 - $i * 0.7 + random_int(0, 20) / 100, 2), 'final_rank' => $i + 1,
+                    'advanced_at' => $i < $advance ? now()->subDays(40) : null,
+                ]);
+            }
+        };
+
+        $fourths = [];
+
+        foreach ($edition->categories()->orderBy('sort_order')->get() as $index => $category) {
+            $series = $category->type === CategoryType::Series;
+            $people = $entrants->slice(($index * 5) % max(1, $entrants->count() - 4), 5)->values();
+            $entries = [];
+
+            foreach ($people as $i => $person) {
+                $owner = $index === 0 && $i === 0 ? $photographer : $person; // the demo photographer wins the first category
+                $title = $index === 0 && $i === 0 ? 'Crossing, 7 a.m.' : ucfirst($faker->words(random_int(2, 3), true));
+                $entry = $this->demoEntry($owner, $category, EntryStatus::Submitted, $series ? 4 : 1, $title);
+                $entry->forceFill(['submitted_at' => now()->subDays(200 + $i)])->save();
+                $entries[] = $entry;
+            }
+
+            $make = function (string $name, RoundStage $stage, int $sequence) use ($edition, $category): JudgingRound {
+                $round = new JudgingRound(['name' => "{$category->name} — {$name}", 'category_id' => $category->id, 'stage' => $stage, 'method' => ScoringMethod::Score,
+                    'scale_min' => 1, 'scale_max' => 10, 'judges_per_entry' => null, 'advance_rule' => 'top_n', 'advance_value' => 3]);
+                $round->edition_id = $edition->id;
+                $round->sequence = $sequence;
+                $round->save();
+                $round->forceFill(['status' => RoundStatus::Finalized, 'opens_at' => now()->subDays(160), 'closes_at' => now()->subDays(60), 'advanced_at' => now()->subDays(45)])->save();
+
+                return $round;
+            };
+
+            $rank($make('screening', RoundStage::Screening, 1), $entries, 4);
+            $rank($make('final', RoundStage::Final, 2), array_slice($entries, 0, 4), 0);
+            $fourths[] = $entries[3];
+
+            // Category prizes to the three finalists, in order.
+            foreach ($edition->prizes()->where('category_id', $category->id)->orderBy('rank')->get() as $p => $prize) {
+                Award::query()->create(['edition_id' => $edition->id, 'prize_id' => $prize->id, 'entry_id' => $entries[$p]->id, 'level' => 'winner',
+                    'citation' => ['en' => $citations[$pick++ % count($citations)]], 'sort_order' => $prize->sort_order]);
+            }
+        }
+
+        // Overall prizes: the best first-place entries, a series, and an honorable mention for a fourth-placed finalist.
+        $firsts = Award::query()->where('edition_id', $edition->id)->whereHas('prize', fn ($q) => $q->where('rank', 1)->whereNotNull('category_id'))->pluck('entry_id');
+        $seriesEntry = Entry::query()->where('edition_id', $edition->id)->where('type', CategoryType::Series)->whereIn('id', $firsts)->value('id') ?? $firsts[1] ?? $firsts[0];
+        $third = $fourths[1]->id ?? $fourths[0]->id; // a finalist without a category prize
+
+        foreach ($edition->prizes()->whereNull('category_id')->orderBy('rank')->get() as $prize) {
+            [$entryId, $level] = match ((int) $prize->rank) {
+                1 => [$firsts[2] ?? $firsts[0], 'winner'],
+                2 => [$seriesEntry, 'winner'],
+                default => [$third, 'honorable_mention'],
+            };
+            Award::query()->create(['edition_id' => $edition->id, 'prize_id' => $prize->id, 'entry_id' => $entryId, 'level' => $level,
+                'citation' => ['en' => $citations[$pick++ % count($citations)]], 'sort_order' => 100 + $prize->rank]);
+        }
+
+        // A custom winner certificate, the rest use the default design.
+        CertificateTemplate::query()->create(['edition_id' => $edition->id, 'type' => 'winner', 'heading' => 'Certificate of Excellence',
+            'body' => CertificateType::Winner->defaultBody(), 'orientation' => 'landscape', 'font' => 'serif',
+            'text_color' => '#1a1a1a', 'accent_color' => '#8a6d1d', 'layout' => CertificateTemplate::DEFAULT_LAYOUT,
+            'signatures' => [['name' => 'Rina Chowdhury', 'title' => 'Chair of the jury', 'image_path' => null], ['name' => 'Arif Hasan', 'title' => 'Festival director', 'image_path' => null]]]);
+
+        app(PublishResults::class)->handle($edition, $admin);
+        $edition->forceFill(['results_published_at' => now()->subDays(30)])->save();
+        // Issued on publication day: re-render so the PDFs carry that date.
+        Certificate::query()->where('edition_id', $edition->id)->update(['issued_at' => now()->subDays(30)]);
+        IssueCertificates::dispatchSync($edition);
+
+        // Payouts in every state (the demo photographer's is still waiting for details).
+        $statuses = [PayoutStatus::Paid, PayoutStatus::Paid, PayoutStatus::Processing, PayoutStatus::DetailsReceived, PayoutStatus::Failed];
+        PrizePayout::query()->whereHas('award', fn ($q) => $q->where('edition_id', $edition->id))->where('user_id', '!=', $photographer->id)
+            ->with('user')->orderBy('id')->get()
+            ->each(function (PrizePayout $payout, int $i) use ($statuses, $faker, $admin) {
+                $status = $statuses[$i % count($statuses)];
+                $payout->forceFill([
+                    'method' => PayoutMethod::Wise,
+                    'details' => ['account_holder' => $payout->user->name, 'email' => $faker->safeEmail()],
+                    'details_submitted_at' => now()->subDays(25),
+                    'status' => $status,
+                    'reference' => in_array($status, [PayoutStatus::Paid, PayoutStatus::Processing], true) ? 'WISE-'.random_int(100000, 999999) : null,
+                    'paid_at' => $status === PayoutStatus::Paid ? now()->subDays(12) : null,
+                    'notes' => $status === PayoutStatus::Failed ? 'Wise returned the transfer: the email is not linked to an account.' : null,
+                    'updated_by' => $admin->id,
+                ])->save();
+            });
+    }
+
+    /**
+     * This year's results are being prepared: one category's first prize is
+     * already chosen, everything else is still open on the checklist.
+     */
+    private function resultsInProgress(Edition $edition): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $finalist = EntryResult::query()->where('edition_id', $edition->id)->where('computed_stage', 'finalist')
+            ->whereHas('entry', fn ($q) => $q->where('status', EntryStatus::Submitted))->with('entry')->orderBy('rank')->first();
+        $prize = $finalist ? $edition->prizes()->where('category_id', $finalist->entry->category_id)->where('rank', 1)->first() : null;
+
+        if ($admin && $prize) {
+            app(AssignAward::class)->handle($prize, $finalist->entry, ResultStage::Winner,
+                ['en' => 'Patient, close and never intrusive — the jury was unanimous.'], $admin);
+        }
+
+        $edition->settings = new EditionSettings(entriesEditableAfterSubmission: true, minimumAge: 13, participationCertificates: true);
+        $edition->save();
     }
 }

@@ -78,6 +78,11 @@
                     label="Issue participation certificates"
                     :checked="$edition->settings->participationCertificates"
                 />
+                <x-admin::checkbox
+                    name="settings[allow_multiple_awards]"
+                    label="An entry may hold more than one award (e.g. category winner and a sponsor award)"
+                    :checked="$edition->settings->allowMultipleAwards"
+                />
             </div>
         </x-admin::card>
 

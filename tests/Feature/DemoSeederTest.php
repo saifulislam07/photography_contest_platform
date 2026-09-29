@@ -2,15 +2,19 @@
 
 use App\Enums\EntryStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PayoutStatus;
 use App\Enums\UploadStatus;
+use App\Models\Award;
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\Certificate;
 use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\JuryMember;
 use App\Models\Order;
 use App\Models\Post;
+use App\Models\PrizePayout;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\Uploads\UploadFiles;
@@ -60,14 +64,24 @@ it('seeds a complete, browsable demo site', function () {
     $demo = User::where('email', DemoSeeder::PHOTOGRAPHER_EMAIL)->firstOrFail();
     $series = Entry::where('user_id', $demo->id)->where('type', 'series')->where('status', EntryStatus::InCart)->firstOrFail();
 
-    expect(Entry::where('user_id', $demo->id)->count())->toBe(4)
+    expect(Entry::where('user_id', $demo->id)->where('edition_id', $current->id)->count())->toBe(4)
         ->and($series->images()->count())->toBe(5)
         ->and(Cart::where('user_id', $demo->id)->sole()->items()->count())->toBe(2)
-        ->and(Upload::where('status', UploadStatus::Ready)->count())->toBe(EntryImage::count())
+        ->and(Upload::where('status', UploadStatus::Ready)->where('purpose', Upload::PURPOSE_ENTRY)->count())->toBe(EntryImage::count())
         // Some entrants already paid.
         ->and(Order::where('status', OrderStatus::Paid)->count())->toBeGreaterThanOrEqual(0)
         ->and(Entry::where('status', EntryStatus::Submitted)->whereNull('submitted_at')->count())->toBe(0);
     Storage::disk('s3_private')->assertExists(UploadFiles::derivativeKeys($series->images()->first()->upload_id)['thumb']);
+
+    // Last year: results published, every prize awarded, certificates issued, payouts open.
+    $previous = Edition::where('year', $current->year - 1)->sole();
+    $won = Entry::where('user_id', $demo->id)->where('edition_id', $previous->id)->sole();
+    expect($previous->resultsArePublished())->toBeTrue()
+        ->and(Award::where('edition_id', $previous->id)->count())->toBe($previous->prizes()->count())
+        ->and(Certificate::where('edition_id', $previous->id)->count())->toBe(Entry::where('edition_id', $previous->id)->count())
+        ->and($won->awards()->count())->toBeGreaterThanOrEqual(1)
+        ->and(PrizePayout::where('user_id', $demo->id)->value('status'))->toBe(PayoutStatus::AwaitingDetails)
+        ->and($current->fresh()->resultsArePublished())->toBeFalse();
 
     $this->get('/')->assertOk();
     $this->get('/categories')->assertOk();

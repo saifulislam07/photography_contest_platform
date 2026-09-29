@@ -19,8 +19,8 @@ const items = [
     { label: 'My Entries', route: 'account.entries.index', match: 'account.entries.*', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5', primary: true },
     { label: 'Cart', route: 'account.cart', icon: 'M3 4h2l2 12h11l2-8H6M9 20h.01M17 20h.01', primary: true },
     { label: 'Payments', route: 'account.payments', match: ['account.payments', 'account.orders.*'], icon: 'M3 7h18v10H3zM3 11h18' },
-    { label: 'Results', route: 'account.section', params: 'results', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z' },
-    { label: 'Certificates', route: 'account.section', params: 'certificates', icon: 'M6 3h12v18l-6-4-6 4z' },
+    { label: 'Results', route: 'account.results', match: ['account.results', 'account.payouts.*'], icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z' },
+    { label: 'Certificates', route: 'account.certificates', icon: 'M6 3h12v18l-6-4-6 4z' },
     { label: 'Profile', route: 'account.profile', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', primary: true },
     { label: 'Settings', route: 'account.settings', icon: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 01-.1 1.2l2 1.6-2 3.4-2.4-1a7 7 0 01-2 1.2L14 21h-4l-.5-2.6a7 7 0 01-2-1.2l-2.4 1-2-3.4 2-1.6A7 7 0 015 12' },
 ];
@@ -32,6 +32,7 @@ const statusMessages = {
     'notifications-updated': 'Your email preferences were saved.',
     'verification-submitted': 'Thank you — we received your files and will review them.',
     'appeal-submitted': 'Your appeal was sent. We will email you the decision.',
+    'payout-details-saved': 'Thank you — your payment details are saved. We will email you when the prize is paid.',
     'export-requested': 'We are preparing your data and will email you when it is ready.',
     'deletion-scheduled': 'Your account is scheduled for deletion. We emailed you the details.',
     'deletion-cancelled': 'The deletion was cancelled. Your account stays.',

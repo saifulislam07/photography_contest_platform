@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\VerificationItem;
 use App\Enums\VerificationStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -71,6 +72,16 @@ class VerificationRequest extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /**
+     * Not decided yet: requested, submitted or expired.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereIn('status', [VerificationStatus::Requested, VerificationStatus::Submitted, VerificationStatus::Expired]);
     }
 
     /**

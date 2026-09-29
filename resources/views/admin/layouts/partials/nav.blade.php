@@ -50,6 +50,11 @@
             <x-admin::icon name="check" /><span class="collapsed:lg:hidden">Judging rounds</span>
         </a>
     @endcan
+    @can('results.view')
+        <a href="{{ route('admin.editions.results.index', $current->id) }}" class="{{ $link('admin.editions.results.*') }}" title="Results & awards">
+            <x-admin::icon name="prizes" /><span class="collapsed:lg:hidden">Results &amp; awards</span>
+        </a>
+    @endcan
 @endif
 
 @canany(['entries.view', 'users.view'])
@@ -86,12 +91,20 @@
     </a>
 @endcan
 
-@canany(['orders.view', 'reports.view'])
+@canany(['orders.view', 'reports.view', 'payouts.view'])
     <p class="{{ $heading }}">Sales</p>
 @endcanany
 @can('orders.view')
     <a href="{{ route('admin.orders.index') }}" class="{{ $link('admin.orders.*') }}" title="Orders">
         <x-admin::icon name="money" /><span class="collapsed:lg:hidden">Orders</span>
+    </a>
+@endcan
+@can('payouts.view')
+    <a href="{{ route('admin.payouts.index') }}" class="{{ $link('admin.payouts.*') }}" title="Prize payouts">
+        <x-admin::icon name="money" /><span class="collapsed:lg:hidden">Prize payouts</span>
+        @if ($toPay = \App\Models\PrizePayout::query()->where('status', 'details_received')->count())
+            <span class="ml-auto rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $toPay }}</span>
+        @endif
     </a>
 @endcan
 @can('reports.view')

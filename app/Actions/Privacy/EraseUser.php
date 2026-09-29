@@ -3,6 +3,7 @@
 namespace App\Actions\Privacy;
 
 use App\Models\Cart;
+use App\Models\Certificate;
 use App\Models\ContactMessage;
 use App\Models\CookieConsent;
 use App\Models\EmailLog;
@@ -12,6 +13,7 @@ use App\Models\NewsletterSubscriber;
 use App\Models\NotifyRequest;
 use App\Models\Order;
 use App\Models\PrivacyRequest;
+use App\Models\PrizePayout;
 use App\Models\ReminderSend;
 use App\Models\Upload;
 use App\Models\User;
@@ -29,7 +31,8 @@ use Illuminate\Support\Str;
  * - No order ever took money → everything is deleted, including stored files.
  * - Otherwise the account is anonymised: personal data goes, while orders,
  *   payments, invoices and submitted entries (needed for accounting and for
- *   published results) are kept, attached to an anonymous user.
+ *   published results) are kept, attached to an anonymous user. Certificates
+ *   lose the name and PDF; prize payouts lose the payment details.
  *
  * @return 'deleted'|'anonymized'
  */
@@ -63,6 +66,14 @@ class EraseUser
         NewsletterSubscriber::query()->where('email', $email)->delete();
         NotifyRequest::query()->where('email', $email)->delete();
         ContactMessage::query()->where('user_id', $user->id)->orWhere('email', $email)->delete();
+
+        // Certificates (Phase 18): the PDFs go; a kept certificate no longer names anyone.
+        foreach (Certificate::query()->where('user_id', $user->id)->whereNotNull('pdf_path')->cursor() as $certificate) {
+            Storage::disk($certificate->disk)->delete((string) $certificate->pdf_path);
+        }
+        Certificate::query()->where('user_id', $user->id)->update(['recipient_name' => 'Name withheld', 'pdf_path' => null]);
+        // Prize payouts: the bank / wallet details go; amount, status and reference stay for accounting.
+        PrizePayout::query()->where('user_id', $user->id)->update(['details' => null]);
 
         if (! $keepsRecords) {
             $this->deleteEverything($user);

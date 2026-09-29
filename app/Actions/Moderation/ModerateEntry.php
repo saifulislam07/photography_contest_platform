@@ -5,7 +5,10 @@ namespace App\Actions\Moderation;
 use App\Enums\ModerationAction;
 use App\Enums\RoundStatus;
 use App\Mail\TemplateMail;
+use App\Models\Award;
+use App\Models\Certificate;
 use App\Models\Entry;
+use App\Models\EntryResult;
 use App\Models\JudgingRound;
 use App\Models\RoundAssignment;
 use App\Models\RoundEntry;
@@ -72,6 +75,15 @@ class ModerateEntry
                     ->whereNull('reviewed_at')
                     ->where(fn ($query) => $query->whereIn('upload_id', $uploadIds)->orWhereIn('matched_upload_id', $uploadIds))
                     ->update(['reviewed_at' => now(), 'review_outcome' => 'actioned', 'reviewed_by' => $actor->id]);
+
+                // Results (Phase 18): unpublished awards and results go; issued certificates are revoked.
+                if (! $locked->edition()->value('results_published_at')) {
+                    Award::query()->where('entry_id', $locked->id)->delete();
+                    EntryResult::query()->where('entry_id', $locked->id)->delete();
+                }
+                Certificate::query()->where('entry_id', $locked->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            } else {
+                Certificate::query()->where('entry_id', $locked->id)->update(['revoked_at' => null]);
             }
 
             activity('moderation')

@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AppealController;
+use App\Http\Controllers\Admin\AwardController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CmsPageController;
 use App\Http\Controllers\Admin\ConflictController;
 use App\Http\Controllers\Admin\ContactMessageController;
@@ -25,11 +27,13 @@ use App\Http\Controllers\Admin\JudgingRoundController;
 use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ResultsController;
 use App\Http\Controllers\Admin\RoundResultsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SitemapController;
@@ -270,6 +274,39 @@ Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(f
         Route::delete('conflicts/{conflict}', [ConflictController::class, 'destroy'])->name('conflicts.destroy');
     });
 });
+
+// Results, awards and certificates (Phase 18): results.view to look, results.manage to change,
+// results.publish to lift the embargo.
+Route::prefix('editions/{edition}/results')->name('editions.results.')->scopeBindings()->group(function () {
+    Route::middleware('can:results.view')->group(function () {
+        Route::get('/', [ResultsController::class, 'index'])->name('index');
+        Route::get('entries', [ResultsController::class, 'entries'])->name('entries');
+        Route::get('awards', [AwardController::class, 'index'])->name('awards');
+        Route::get('certificates', [CertificateController::class, 'index'])->name('certificates');
+        Route::get('certificates/templates/{type}', [CertificateController::class, 'edit'])->name('certificates.template');
+        Route::get('certificates/templates/{type}/preview', [CertificateController::class, 'preview'])->middleware('throttle:30,1')->name('certificates.preview');
+        Route::get('certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificates.download');
+    });
+
+    Route::middleware('can:results.manage')->group(function () {
+        Route::post('compute', [ResultsController::class, 'compute'])->name('compute');
+        Route::post('entries/{entryResult}/override', [ResultsController::class, 'override'])->name('override');
+        Route::post('awards', [AwardController::class, 'store'])->name('awards.store');
+        Route::delete('awards/{award}', [AwardController::class, 'destroy'])->name('awards.destroy');
+        Route::put('certificates/templates/{type}', [CertificateController::class, 'update'])->name('certificates.template.update');
+        Route::post('certificates/generate', [CertificateController::class, 'generate'])->middleware('throttle:6,1')->name('certificates.generate');
+    });
+
+    Route::middleware('can:results.publish')->group(function () {
+        Route::put('schedule', [ResultsController::class, 'schedule'])->name('schedule');
+        Route::post('publish', [ResultsController::class, 'publish'])->middleware('throttle:6,1')->name('publish');
+    });
+});
+
+// Prize payouts (finance): payouts.view to see, payouts.manage to reveal details and update.
+Route::get('payouts', [PayoutController::class, 'index'])->middleware('can:payouts.view')->name('payouts.index');
+Route::get('payouts/{payout}', [PayoutController::class, 'show'])->middleware('can:payouts.manage')->name('payouts.show');
+Route::put('payouts/{payout}', [PayoutController::class, 'update'])->middleware('can:payouts.manage')->name('payouts.update');
 
 // Categories and prizes of an edition. Scoped bindings: a category/prize of another edition is a 404.
 // Prizes share the categories.* permissions.

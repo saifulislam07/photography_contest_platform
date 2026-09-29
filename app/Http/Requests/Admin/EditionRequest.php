@@ -35,6 +35,7 @@ class EditionRequest extends FormRequest
             'settings.allow_currency_switch' => ['boolean'],
             'settings.show_scores_in_results' => ['boolean'],
             'settings.participation_certificates' => ['boolean'],
+            'settings.allow_multiple_awards' => ['boolean'],
         ];
     }
 

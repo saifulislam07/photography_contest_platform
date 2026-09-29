@@ -34,6 +34,10 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Tests fake these disks; keep a local demo .env (UPLOADS_DISK=local…) from leaking in. -->
+        <env name="UPLOADS_DISK" value="s3_private"/>
+        <env name="UPLOADS_PUBLIC_DISK" value="s3_public"/>
+        <env name="PAYMENTS_FAKE_ENABLED" value="false"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

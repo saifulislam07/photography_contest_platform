@@ -29,6 +29,9 @@ removes. The organiser's privacy policy must match this document. The code is in
 | Orders, payments, refunds that took money | — | **kept**: accounting and tax obligations |
 | Unpaid orders (pending, failed, cancelled, expired) | deleted | deleted |
 | Invoices and credit notes (PDFs include the buyer's name and email as issued) | — | **kept**: legal requirement to keep issued invoices |
+| Entry results and awards (stage, rank, jury citation) | deleted with the entries | **kept**: part of the published results |
+| Certificates (code, entry title, award) and their PDFs | deleted | row **kept** so the code still verifies, but the name becomes "Name withheld"; PDF deleted |
+| Prize payouts: payment details (encrypted) | deleted | details deleted; amount, status, reference and dates **kept** for accounting |
 | Carts | deleted | deleted |
 | Terms acceptances (version, date, IP) | deleted | **kept**: proof of the terms the kept entries were submitted under |
 | Guardian consent (guardian name, email, IP) | deleted | **kept**: proof of consent for a minor's kept entries |

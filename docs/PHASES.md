@@ -194,8 +194,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: aggregation unit tests, advancement, verification, appeals
 
 ## Phase 18 — Results, awards and certificates
-- [ ] EntryResult, Award, publishing checklist + embargo, results emails, certificates + /verify, prize payouts
-- [ ] AC: embargo, checklist, verification page, encrypted payouts
+- [x] EntryResult, Award, publishing checklist + embargo, results emails, certificates + /verify, prize payouts
+- [x] AC: embargo, checklist, verification page, encrypted payouts
 
 ## Phase 19 — Sponsors
 - [ ] Sponsor, SponsorTier, EditionSponsor, FK on prizes, placements, click/impression tracking, sponsor-viewer dashboard
