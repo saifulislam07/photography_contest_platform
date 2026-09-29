@@ -30,16 +30,14 @@
                     </div>
 
                     @if ($award)
-                        <a href="{{ route('admin.entries.show', $award->entry) }}" class="mt-4 flex items-center gap-3 rounded-lg bg-gray-50 p-2 hover:bg-gray-100">
-                            <span class="size-14 shrink-0 overflow-hidden rounded bg-gray-200">
-                                @if ($thumbs[$award->id])<img src="{{ $thumbs[$award->id] }}" alt="" class="size-full object-cover">@endif
-                            </span>
-                            <span class="min-w-0 text-sm">
+                        <div class="mt-4 flex items-center gap-3 rounded-lg bg-gray-50 p-2">
+                            <x-admin::photo :photo="$photos[$award->id]" :caption="$award->entry->code.' · '.($award->entry->title ?: 'Untitled')" class="size-14 shrink-0 rounded" />
+                            <a href="{{ route('admin.entries.show', $award->entry) }}" class="min-w-0 text-sm hover:text-accent">
                                 <span class="block font-mono text-xs text-gray-500">{{ $award->entry->code }} · {{ $award->entry->category->name }}</span>
                                 <span class="block truncate font-medium">{{ $award->entry->title ?: 'Untitled' }}</span>
                                 <span class="block text-xs text-gray-500">{{ $award->entry->user->name }} · {{ $award->entry->user->country }}</span>
-                            </span>
-                        </a>
+                            </a>
+                        </div>
                     @endif
 
                     @can('results.manage')

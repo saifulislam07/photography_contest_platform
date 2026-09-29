@@ -12,7 +12,7 @@ use App\Models\Entry;
 use App\Models\EntryResult;
 use App\Models\Prize;
 use App\Models\User;
-use App\Services\Uploads\PrivateMediaUrls;
+use App\Services\Entries\AdminPhotos;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  */
 class AwardController extends Controller
 {
-    public function index(Request $request, Edition $edition, PrivateMediaUrls $media): View
+    public function index(Request $request, Edition $edition, AdminPhotos $photos): View
     {
         $prizes = Prize::query()->where('edition_id', $edition->id)->with('category')
             ->orderByRaw('category_id is not null')->orderBy('category_id')->orderBy('rank')->orderBy('sort_order')->get();
@@ -44,8 +44,8 @@ class AwardController extends Controller
             'edition' => $edition,
             'groups' => $prizes->groupBy(fn (Prize $prize) => $prize->category ? (string) $prize->category->name : 'Overall prizes'),
             'awards' => $awards,
-            'thumbs' => $awards->mapWithKeys(fn (Award $award) => [
-                $award->id => ($upload = $award->entry->images->first()?->upload) ? $media->url($viewer, $upload, 'thumb') : null,
+            'photos' => $awards->mapWithKeys(fn (Award $award) => [
+                $award->id => $photos->for($viewer, $award->entry->images->first()?->upload),
             ]),
             'candidates' => fn (Prize $prize) => $finalists->filter(fn (EntryResult $r) => $prize->category_id === null || $r->entry->category_id === $prize->category_id),
             'locales' => config('contest.locales'),

@@ -15,9 +15,9 @@ use App\Models\RoundEntry;
 use App\Models\Score;
 use App\Models\User;
 use App\Models\VerificationRequest;
+use App\Services\Entries\AdminPhotos;
 use App\Services\Judging\AdvanceSelector;
 use App\Services\Judging\ScoreAggregator;
-use App\Services\Uploads\PrivateMediaUrls;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ class RoundResultsController extends Controller
         //
     }
 
-    public function show(Request $request, Edition $edition, JudgingRound $round, PrivateMediaUrls $media): View
+    public function show(Request $request, Edition $edition, JudgingRound $round, AdminPhotos $photos): View
     {
         $data = $this->data($round);
         $viewer = $request->user();
@@ -48,8 +48,8 @@ class RoundResultsController extends Controller
             ...$data,
             'edition' => $edition,
             'round' => $round->load('category'),
-            'thumbs' => $data['entries']->mapWithKeys(fn (Entry $entry) => [
-                $entry->id => ($upload = $entry->images->first()?->upload) ? $media->url($viewer, $upload, 'thumb') : null,
+            'photos' => $data['entries']->mapWithKeys(fn (Entry $entry) => [
+                $entry->id => $photos->for($viewer, $entry->images->first()?->upload),
             ]),
             'previous' => $round->previousRound(),
             // Latest verification request per entry (Phase 17), to ask the shortlist for proof.

@@ -75,19 +75,17 @@
                                 @if ($row->tieGroup)<span class="block text-[10px] font-semibold uppercase text-violet-700">tie {{ $row->tieGroup }}</span>@endif
                             </td>
                             <td>
-                                <a href="{{ route('admin.entries.show', $entry) }}" class="flex items-center gap-3">
-                                    <span class="size-12 shrink-0 overflow-hidden rounded bg-gray-100">
-                                        @if ($thumbs[$entry->id])<img src="{{ $thumbs[$entry->id] }}" alt="" class="size-full object-cover" loading="lazy">@endif
-                                    </span>
-                                    <span class="min-w-0">
+                                <div class="flex items-center gap-3">
+                                    <x-admin::photo :photo="$photos[$entry->id]" :caption="$entry->code.' · '.($entry->title ?: 'Untitled')" class="size-12 shrink-0 rounded" />
+                                    <a href="{{ route('admin.entries.show', $entry) }}" class="min-w-0">
                                         <span class="block font-mono text-xs text-gray-500">{{ $entry->code }}</span>
                                         <span class="block max-w-48 truncate font-medium hover:text-accent">{{ $entry->title ?: 'Untitled' }}</span>
                                         @if ($row->flags)<span class="text-xs text-violet-700">⚑ {{ $row->flags }}</span>@endif
                                         @if ($v = $verifications[$entry->id] ?? null)
                                             <span class="block text-xs"><x-admin::badge :tone="$v->status->tone()">Proof: {{ $v->status->label() }}</x-admin::badge></span>
                                         @endif
-                                    </span>
-                                </a>
+                                    </a>
+                                </div>
                             </td>
                             <td class="text-gray-600">{{ $entry->user->name }}<span class="block text-xs text-gray-400">{{ $entry->user->country }}</span></td>
                             <td class="text-right font-semibold tabular-nums">{{ $row->score === null ? '—' : rtrim(rtrim(number_format($row->score, 3), '0'), '.') }}</td>

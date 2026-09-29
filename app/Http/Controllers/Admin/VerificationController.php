@@ -11,7 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Upload;
 use App\Models\User;
 use App\Models\VerificationRequest;
-use App\Services\Uploads\PrivateMediaUrls;
+use App\Services\Entries\AdminPhotos;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -89,7 +89,7 @@ class VerificationController extends Controller
         return back()->with('status', $message);
     }
 
-    public function show(Request $request, VerificationRequest $verification, PrivateMediaUrls $media): View
+    public function show(Request $request, VerificationRequest $verification, AdminPhotos $photos): View
     {
         $verification->load(['entry.user', 'entry.category', 'entry.images.upload', 'uploads', 'decider:id,name']);
         $viewer = $request->user();
@@ -97,12 +97,12 @@ class VerificationController extends Controller
 
         return view('admin::verification.show', [
             'verification' => $verification,
-            'entryPreview' => $entryImage ? $media->url($viewer, $entryImage, 'preview') : null,
+            'entryPhoto' => $photos->for($viewer, $entryImage),
             'entryMeta' => (array) ($entryImage->meta ?? []),
             'entryUpload' => $entryImage,
             'files' => $verification->uploads->sortBy('created_at')->values()->map(fn (Upload $upload) => [
                 'upload' => $upload,
-                'thumb' => $upload->status === UploadStatus::Ready && isset($upload->meta['derivatives']['thumb']) ? $media->url($viewer, $upload, 'thumb') : null,
+                'photo' => $upload->status === UploadStatus::Ready && isset($upload->meta['derivatives']['thumb']) ? $photos->for($viewer, $upload) : null,
                 'meta' => (array) ($upload->meta ?? []),
             ]),
             'compared' => self::COMPARED,

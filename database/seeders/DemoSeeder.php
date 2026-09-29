@@ -782,7 +782,7 @@ class DemoSeeder extends Seeder
             'height' => $height,
             'sha256' => hash_file('sha256', $source),
             'attached_at' => now(),
-            'meta' => ['real_mime' => 'image/jpeg', 'camera' => 'Demo camera', 'gps_present' => false],
+            'meta' => ['real_mime' => 'image/jpeg', ...$this->demoExif()],
         ])->save();
 
         Storage::disk($upload->disk)->put($upload->path, (string) file_get_contents($source));
@@ -1354,5 +1354,38 @@ class DemoSeeder extends Seeder
 
         return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$width}\" height=\"64\" viewBox=\"0 0 {$width} 64\">{$shape}"
             ."<text x=\"56\" y=\"41\" font-family=\"Georgia, 'Times New Roman', serif\" font-size=\"24\" font-weight=\"700\" letter-spacing=\"0.3\" fill=\"{$text}\">{$label}</text></svg>";
+    }
+
+    /**
+     * Plausible camera metadata for a demo upload (what ProcessUpload reads from real files).
+     *
+     * @return array<string, mixed>
+     */
+    private function demoExif(): array
+    {
+        $kits = [
+            ['NIKON CORPORATION', 'NIKON Z 7_2', ['NIKKOR Z 24-70mm f/4 S', 'NIKKOR Z 85mm f/1.8 S']],
+            ['Canon', 'Canon EOS R5', ['RF24-105mm F4 L IS USM', 'RF50mm F1.8 STM']],
+            ['SONY', 'ILCE-7M4', ['FE 35mm F1.8', 'FE 70-200mm F2.8 GM OSS II']],
+            ['FUJIFILM', 'X-T5', ['XF23mmF1.4 R LM WR', 'XF16-55mmF2.8 R LM WR']],
+            ['Apple', 'iPhone 15 Pro', ['iPhone 15 Pro back triple camera 6.765mm f/1.78']],
+        ];
+        [$make, $model, $lenses] = $kits[array_rand($kits)];
+        $lens = $lenses[array_rand($lenses)];
+        preg_match('/(\d+)(?:-\d+)?mm/', $lens, $m);
+
+        return [
+            'camera_make' => $make,
+            'camera_model' => $model,
+            'lens' => $lens,
+            'focal_length_mm' => (float) ($m[1] ?? 35),
+            'aperture' => fake()->randomElement(['1.8', '2.8', '4', '5.6', '8', '11']),
+            'shutter' => fake()->randomElement(['1/1000', '1/500', '1/250', '1/125', '1/60', '1/15', '2']),
+            'iso' => fake()->randomElement([64, 100, 200, 400, 800, 1600, 3200]),
+            'taken_at' => fake()->dateTimeBetween('-2 years', '-2 weeks')->format('Y-m-d H:i'),
+            'software' => fake()->randomElement(['Adobe Lightroom Classic 13.2', 'Capture One 23', 'Adobe Photoshop 25.4', null]),
+            'colour_profile' => fake()->randomElement(['sRGB IEC61966-2.1', 'Adobe RGB (1998)', 'Display P3']),
+            'gps_present' => fake()->boolean(30),
+        ];
     }
 }

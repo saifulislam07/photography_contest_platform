@@ -2,6 +2,7 @@
 import Sortable from 'sortablejs';
 import 'trix';
 import 'trix/dist/trix.css';
+import { initPhotoViewer } from './admin/photo-viewer';
 import { initAdminUi, notify } from './admin/ui';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -147,6 +148,7 @@ function bindSortables(root = document) {
 
 document.addEventListener('DOMContentLoaded', () => {
     initAdminUi();
+    initPhotoViewer();
     renderLocalTimes();
     bindZonedInputs();
     bindSortables();

@@ -23,15 +23,13 @@
             <div class="grid gap-4 md:grid-cols-2">
                 <x-admin::card title="Entered image" :flush="true">
                     <div class="flex h-80 items-center justify-center bg-gray-900">
-                        @if ($entryPreview)<img src="{{ $entryPreview }}" alt="" class="max-h-80 w-full object-contain">@endif
+                        @if ($entryPhoto)<x-admin::photo :photo="$entryPhoto" :src="$entryPhoto['preview']" :caption="'Entered: '.$entry->code" class="w-full cursor-zoom-in bg-gray-900" img-class="mx-auto max-h-80 w-full object-contain" />@endif
                     </div>
                 </x-admin::card>
                 <x-admin::card title="Files sent" :flush="true">
                     @forelse ($files as $file)
                         <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-3 last:border-0">
-                            <span class="size-14 shrink-0 overflow-hidden rounded bg-gray-100">
-                                @if ($file['thumb'])<img src="{{ $file['thumb'] }}" alt="" class="size-full object-cover">@endif
-                            </span>
+                            <x-admin::photo :photo="$file['photo']" :caption="$file['upload']->original_name" class="size-14 shrink-0 rounded" />
                             <span class="min-w-0 flex-1 text-sm">
                                 <span class="block truncate font-medium">{{ $file['upload']->original_name }}</span>
                                 <span class="block text-xs text-gray-500">

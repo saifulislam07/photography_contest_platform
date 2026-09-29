@@ -14,8 +14,8 @@ use App\Models\Edition;
 use App\Models\EntryResult;
 use App\Models\PrizePayout;
 use App\Models\User;
+use App\Services\Entries\AdminPhotos;
 use App\Services\Results\ResultsChecklist;
-use App\Services\Uploads\PrivateMediaUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +47,7 @@ class ResultsController extends Controller
         ]);
     }
 
-    public function entries(Request $request, Edition $edition, PrivateMediaUrls $media): View
+    public function entries(Request $request, Edition $edition, AdminPhotos $photos): View
     {
         $stage = ResultStage::tryFrom((string) $request->query('stage'));
         $results = EntryResult::query()->where('edition_id', $edition->id)
@@ -65,8 +65,8 @@ class ResultsController extends Controller
             'results' => $results,
             'stage' => $stage,
             'categories' => $edition->categories()->orderBy('sort_order')->get(),
-            'thumbs' => $results->getCollection()->mapWithKeys(fn (EntryResult $r) => [
-                $r->id => ($upload = $r->entry->images->first()?->upload) ? $media->url($viewer, $upload, 'thumb') : null,
+            'photos' => $results->getCollection()->mapWithKeys(fn (EntryResult $r) => [
+                $r->id => $photos->for($viewer, $r->entry->images->first()?->upload),
             ]),
             'overridable' => array_filter(ResultStage::cases(), fn (ResultStage $s) => ! $s->atLeast(ResultStage::HonorableMention)),
         ]);

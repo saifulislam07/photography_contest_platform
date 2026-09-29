@@ -38,9 +38,8 @@
                     <div class="grid md:grid-cols-5">
                         <div class="flex items-center justify-center bg-gray-900 md:col-span-3">
                             @if ($row['preview'])
-                                <a href="{{ $row['preview'] }}" target="_blank" rel="noopener" class="block w-full">
-                                    <img src="{{ $row['preview'] }}" alt="" class="mx-auto block h-auto max-h-[560px] w-full object-contain">
-                                </a>
+                                <x-admin::photo :photo="$row['photo']" :src="$row['preview']" :caption="$entry->code.' · '.($row['image']->title ?: $entry->title ?: 'Untitled')"
+                                    class="w-full cursor-zoom-in bg-gray-900" img-class="mx-auto block h-auto max-h-[560px] w-full object-contain" />
                             @else
                                 <p class="p-10 text-sm text-gray-400">{{ $row['upload']?->status?->value === 'ready' ? 'Preview unavailable' : 'Still processing' }}</p>
                             @endif

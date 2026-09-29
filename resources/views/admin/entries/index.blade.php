@@ -103,13 +103,9 @@
                                         <td><input type="checkbox" name="ids[]" value="{{ $entry->id }}" class="rounded border-gray-300 text-accent" data-bulk-item aria-label="Select {{ $entry->code }}"></td>
                                     @endif
                                     <td>
-                                        <a href="{{ route('admin.entries.show', $entry) }}" class="flex items-center gap-3">
-                                            <span class="size-12 shrink-0 overflow-hidden rounded-md bg-gray-100">
-                                                @if ($thumbs[$entry->id])
-                                                    <img src="{{ $thumbs[$entry->id] }}" alt="" class="size-full object-cover" loading="lazy">
-                                                @endif
-                                            </span>
-                                            <span class="min-w-0">
+                                        <div class="flex items-center gap-3">
+                                            <x-admin::photo :photo="$photos[$entry->id]" :caption="$entry->code.' · '.($entry->title ?: 'Untitled')" class="size-12 shrink-0 rounded-md" />
+                                            <a href="{{ route('admin.entries.show', $entry) }}" class="min-w-0">
                                                 <span class="block truncate font-medium hover:text-accent">{{ $entry->title ?: 'Untitled' }}</span>
                                                 <span class="flex items-center gap-1.5 text-xs text-gray-500">
                                                     <span class="font-mono">{{ $entry->code }}</span>
@@ -117,8 +113,8 @@
                                                     @if (in_array($entry->id, $flagged, true))<x-admin::badge tone="amber">Duplicate?</x-admin::badge>@endif
                                                     @if ($entry->ai_declaration->value !== 'none')<x-admin::badge tone="violet">AI</x-admin::badge>@endif
                                                 </span>
-                                            </span>
-                                        </a>
+                                            </a>
+                                        </div>
                                     </td>
                                     <td>
                                         <a href="{{ auth()->user()->can('users.view') ? route('admin.users.show', $entry->user_id) : '#' }}" class="hover:text-accent">{{ $entry->user->name }}</a>

@@ -40,15 +40,13 @@
                             @php($entry = $result->entry)
                             <tr>
                                 <td>
-                                    <a href="{{ route('admin.entries.show', $entry) }}" class="flex items-center gap-3">
-                                        <span class="size-11 shrink-0 overflow-hidden rounded bg-gray-100">
-                                            @if ($thumbs[$result->id])<img src="{{ $thumbs[$result->id] }}" alt="" class="size-full object-cover" loading="lazy">@endif
-                                        </span>
-                                        <span class="min-w-0">
+                                    <div class="flex items-center gap-3">
+                                        <x-admin::photo :photo="$photos[$result->id]" :caption="$entry->code.' · '.($entry->title ?: 'Untitled')" class="size-11 shrink-0 rounded" />
+                                        <a href="{{ route('admin.entries.show', $entry) }}" class="min-w-0">
                                             <span class="block font-mono text-xs text-gray-500">{{ $entry->code }} · {{ $entry->category->name }}</span>
                                             <span class="block max-w-52 truncate font-medium hover:text-accent">{{ $entry->title ?: 'Untitled' }}</span>
-                                        </span>
-                                    </a>
+                                        </a>
+                                    </div>
                                 </td>
                                 <td class="text-gray-600">{{ $entry->user->name }}<span class="block text-xs text-gray-400">{{ $entry->user->country }}</span></td>
                                 <td>

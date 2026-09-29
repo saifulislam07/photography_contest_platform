@@ -2,6 +2,8 @@
 @import 'tailwindcss';
 
 @source '../views/admin/**/*.blade.php';
+@source '../views/sponsor/**/*.blade.php';
+@source '../js/admin/**/*.js';
 
 /* Admin design tokens (light, neutral; accent follows the brand colour). */
 @theme {

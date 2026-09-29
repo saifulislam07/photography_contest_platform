@@ -14,8 +14,8 @@ use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\Export;
-use App\Models\Upload;
 use App\Models\UploadDuplicate;
+use App\Services\Entries\AdminPhotos;
 use App\Services\Entries\EntryFilters;
 use App\Services\Uploads\PrivateMediaUrls;
 use App\Settings\ModerationSettings;
@@ -37,6 +37,7 @@ class EntryController extends Controller
     public function __construct(
         private readonly EntryFilters $filters,
         private readonly PrivateMediaUrls $media,
+        private readonly AdminPhotos $photos,
     ) {
         //
     }
@@ -59,8 +60,8 @@ class EntryController extends Controller
             'entries' => $entries,
             'filters' => $filters,
             'flagged' => $flagged,
-            'thumbs' => $entries->getCollection()->mapWithKeys(fn (Entry $entry) => [
-                $entry->id => ($upload = $entry->images->first()?->upload) ? $this->media->url($request->user(), $upload, 'thumb') : null,
+            'photos' => $entries->getCollection()->mapWithKeys(fn (Entry $entry) => [
+                $entry->id => $this->photos->for($request->user(), $entry->images->first()?->upload),
             ]),
             'editions' => Edition::query()->orderByDesc('year')->pluck('name', 'id'),
             'categories' => Category::query()->where('edition_id', $filters['edition'])->ordered()->get(),
@@ -104,8 +105,9 @@ class EntryController extends Controller
             'images' => $entry->images->map(fn (EntryImage $image) => [
                 'image' => $image,
                 'upload' => $image->upload,
-                'preview' => $this->media->url($viewer, $image->upload, 'preview'),
-                'exif' => $this->exif($image->upload),
+                'photo' => $photo = $this->photos->for($viewer, $image->upload),
+                'preview' => $photo['preview'] ?? null,
+                'exif' => $photo['exif'] ?? [],
             ]),
             'duplicates' => $duplicates,
             'order' => $entry->paidOrder(),
@@ -218,30 +220,5 @@ class EntryController extends Controller
             ->whereIn('entry_id', $entries->pluck('id'))
             ->whereIn('upload_id', EntryFilters::flaggedUploadIds())
             ->distinct()->pluck('entry_id')->map(fn ($id) => (int) $id)->all();
-    }
-
-    /**
-     * The EXIF facts worth showing (GPS only as yes/no — coordinates are never stored).
-     *
-     * @return array<string, string>
-     */
-    private function exif(?Upload $upload): array
-    {
-        $meta = (array) ($upload->meta ?? []);
-        $camera = trim(($meta['camera_make'] ?? '').' '.($meta['camera_model'] ?? ''));
-
-        return array_filter([
-            'Camera' => $camera,
-            'Lens' => (string) ($meta['lens'] ?? ''),
-            'Focal length' => isset($meta['focal_length_mm']) ? $meta['focal_length_mm'].' mm' : '',
-            'Aperture' => isset($meta['aperture']) ? 'f/'.$meta['aperture'] : '',
-            'Shutter' => (string) ($meta['shutter'] ?? ''),
-            'ISO' => (string) ($meta['iso'] ?? ''),
-            'Taken' => (string) ($meta['taken_at'] ?? ''),
-            'Software' => (string) ($meta['software'] ?? ''),
-            'GPS in file' => isset($meta['gps_present']) ? ($meta['gps_present'] ? 'Yes (stripped)' : 'No') : '',
-            'Size' => $upload?->width ? "{$upload->width} × {$upload->height} px" : '',
-            'Colour profile' => (string) ($meta['colour_profile'] ?? ''),
-        ], fn (string $value) => $value !== '');
     }
 }
