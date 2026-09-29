@@ -26,9 +26,9 @@ class EditionStateController extends Controller
         return back()->with('status', "{$edition->name} is now the active edition.");
     }
 
-    public function clone(Edition $edition, CloneEdition $cloneEdition): RedirectResponse
+    public function clone(Request $request, Edition $edition, CloneEdition $cloneEdition): RedirectResponse
     {
-        $clone = $cloneEdition->handle($edition);
+        $clone = $cloneEdition->handle($edition, $request->boolean('copy_sponsors'));
 
         return redirect()->route('admin.editions.show', $clone)
             ->with('status', "Created {$clone->name} as a draft with dates shifted by one year.");

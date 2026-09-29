@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import PrizeList from '@/Components/Site/PrizeList.vue';
+import SponsorStrip from '@/Components/Site/SponsorStrip.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 
 const props = defineProps({ category: { type: Object, required: true } });
@@ -89,5 +90,6 @@ const tags = computed(() => [props.category.typeLabel, props.category.isMonochro
                 </Link>
             </aside>
         </div>
+        <SponsorStrip placement="category_page" />
     </PublicLayout>
 </template>

@@ -50,6 +50,11 @@
             <x-admin::icon name="check" /><span class="collapsed:lg:hidden">Judging rounds</span>
         </a>
     @endcan
+    @can('sponsors.view')
+        <a href="{{ route('admin.editions.sponsors.index', $current->id) }}" class="{{ $link(['admin.editions.sponsors.*', 'admin.sponsors.*']) }}" title="Sponsors">
+            <x-admin::icon name="subscribers" /><span class="collapsed:lg:hidden">Sponsors</span>
+        </a>
+    @endcan
     @can('results.view')
         <a href="{{ route('admin.editions.results.index', $current->id) }}" class="{{ $link('admin.editions.results.*') }}" title="Results & awards">
             <x-admin::icon name="prizes" /><span class="collapsed:lg:hidden">Results &amp; awards</span>

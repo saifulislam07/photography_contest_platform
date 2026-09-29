@@ -28,6 +28,9 @@ Schedule::command('privacy:retention')->dailyAt('04:00')->withoutOverlapping()->
 // Verification requests past their due date are flagged for a decision.
 Schedule::command('verification:expire')->hourly()->onOneServer();
 
+// Sponsor impressions and clicks: Redis → sponsor_stats, once a day.
+Schedule::command('sponsors:flush-stats')->dailyAt('00:10')->onOneServer();
+
 // Results scheduled for a moment are published then (if the checklist is complete).
 Schedule::command('results:publish-scheduled')->everyMinute()->onOneServer()->withoutOverlapping();
 

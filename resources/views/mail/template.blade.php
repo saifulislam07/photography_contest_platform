@@ -22,6 +22,14 @@
 @endif
 
 @endforeach
+@if (! empty($sponsors))
+<p style="margin-top:28px;text-align:center;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a8680;">{{ __('With the support of') }}</p>
+<p style="text-align:center;">
+@foreach ($sponsors as $sponsor)
+<a href="{{ $sponsor['url'] }}" style="display:inline-block;margin:6px 12px;color:#6b6760;text-decoration:none;">@if ($sponsor['logo'])<img src="{{ $sponsor['logo'] }}" alt="{{ $sponsor['name'] }}" height="28" style="height:28px;width:auto;border:0;">@else{{ $sponsor['name'] }}@endif</a>
+@endforeach
+</p>
+@endif
 @if ($unsubscribeUrl)
 <x-slot:subcopy>
 <x-mail::subcopy>

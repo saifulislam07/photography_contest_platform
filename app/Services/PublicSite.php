@@ -110,6 +110,12 @@ class PublicSite
             'rank' => $prize->rank,
             'cash' => $prize->formattedCash(),
             'description' => $prize->description,
+            // Sponsor awards (Phase 19): the sponsor's logo next to the prize.
+            'sponsor' => $prize->sponsor ? [
+                'name' => $prize->sponsor->name,
+                'logo' => $prize->sponsor->logoUrl(),
+                'url' => route('sponsors.go', [$prize->sponsor, 'prizes_page']),
+            ] : null,
         ];
     }
 

@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import SponsorStrip from '@/Components/Site/SponsorStrip.vue';
 import UserLayout from '@/Layouts/UserLayout.vue';
 import { formatDate } from '@/utils/dates';
 
@@ -97,7 +98,14 @@ const shareable = (entry) => entry.result && ['winner', 'honorable_mention', 'fi
                         <p class="text-sm text-muted">{{ entry.category }}</p>
 
                         <div v-for="award in entry.awards ?? []" :key="award.title" class="mt-3 border-l-2 border-accent bg-accent/5 px-3 py-2">
-                            <p class="font-medium">{{ award.title }}</p>
+                            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                                {{ award.title }}
+                                <a v-if="award.sponsor" :href="award.sponsor.url" target="_blank" rel="noopener sponsored" class="inline-flex items-center gap-1.5 text-xs font-normal text-muted hover:text-ink">
+                                    {{ $t('sponsored by') }}
+                                    <img v-if="award.sponsor.logo" :src="award.sponsor.logo" :alt="award.sponsor.name" class="h-4 w-auto max-w-20 object-contain" />
+                                    <span v-else>{{ award.sponsor.name }}</span>
+                                </a>
+                            </p>
                             <p v-if="award.citation" class="mt-1 font-serif text-[15px] italic leading-relaxed">“{{ award.citation }}”</p>
                             <p v-if="award.payout" class="mt-2 text-sm">
                                 {{ $t('Prize money') }}: <strong>{{ award.payout.amount }}</strong> ·
@@ -120,5 +128,9 @@ const shareable = (entry) => entry.result && ['winner', 'honorable_mention', 'fi
                 </article>
             </div>
         </section>
+
+        <div v-if="editions.some((e) => e.published)" class="mt-10 border-t border-line pt-6">
+            <SponsorStrip placement="results_page" variant="compact" :title="$t('The awards are supported by')" />
+        </div>
     </UserLayout>
 </template>

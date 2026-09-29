@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -19,6 +20,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property array<string, bool>|null $notification_preferences
+ * @property int|null $sponsor_id
  */
 #[Fillable(['name', 'email', 'password', 'country', 'terms_accepted_at'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
@@ -139,6 +141,21 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * The sponsor a sponsor-viewer login reports on (Phase 19).
+     *
+     * @return BelongsTo<Sponsor, $this>
+     */
+    public function sponsor(): BelongsTo
+    {
+        return $this->belongsTo(Sponsor::class);
+    }
+
+    public function isSponsorViewer(): bool
+    {
+        return $this->hasRole(Role::SponsorViewer->value) && $this->sponsor_id !== null;
+    }
+
+    /**
      * @return HasMany<SocialAccount, $this>
      */
     public function socialAccounts(): HasMany
@@ -163,7 +180,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function usesPhotographerPanel(): bool
     {
-        return $this->hasRole(Role::Photographer->value) || ! $this->isStaff();
+        return $this->hasRole(Role::Photographer->value) || (! $this->isStaff() && ! $this->hasRole(Role::SponsorViewer->value));
     }
 
     public function isSuperAdmin(): bool

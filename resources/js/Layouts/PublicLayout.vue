@@ -6,6 +6,7 @@ import CookieBanner from '@/Components/CookieBanner.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import EmailSignupForm from '@/Components/Site/EmailSignupForm.vue';
+import SponsorStrip from '@/Components/Site/SponsorStrip.vue';
 import { ctaFor } from '@/utils/phaseCta';
 
 const page = usePage();
@@ -18,15 +19,16 @@ onBeforeUnmount(() => {
 // Lock page scroll behind the full-screen mobile menu.
 watch(menuOpen, (open) => document.documentElement.classList.toggle('overflow-hidden', open));
 
-const nav = [
+const nav = computed(() => [
     { label: 'Categories', route: 'categories.index', match: 'categories.*' },
     { label: 'Prizes', route: 'prizes', match: 'prizes' },
     { label: 'Jury', route: 'jury', match: 'jury' },
     { label: 'Fees & Deadlines', route: 'fees', match: 'fees' },
+    ...((page.props.sponsors ?? []).length ? [{ label: 'Sponsors', route: 'sponsors', match: 'sponsors' }] : []),
     { label: 'News', route: 'blog.index', match: 'blog.*' },
     { label: 'FAQ', route: 'faq', match: 'faq' },
     { label: 'Contact', route: 'contact', match: 'contact' },
-];
+]);
 
 const cta = computed(() => ctaFor(page));
 const socialLabels = { instagram: 'Instagram', facebook: 'Facebook', x: 'X', youtube: 'YouTube', linkedin: 'LinkedIn' };
@@ -146,7 +148,7 @@ function openCookieSettings() {
                     <nav class="md:col-span-3 md:col-start-7" :aria-label="$t('Contest')">
                         <p class="eyebrow mb-4 text-muted">{{ $t('Contest') }}</p>
                         <ul class="space-y-2.5 text-sm">
-                            <li v-for="item in nav.slice(0, 4)" :key="item.route">
+                            <li v-for="item in nav.slice(0, 5)" :key="item.route">
                                 <Link :href="route(item.route)" class="hover:text-accent">{{ $t(item.label) }}</Link>
                             </li>
                         </ul>
@@ -162,6 +164,12 @@ function openCookieSettings() {
                             <li><Link :href="route('blog.index')" class="hover:text-accent">{{ $t('News') }}</Link></li>
                         </ul>
                     </nav>
+                </div>
+
+                <div v-if="($page.props.sponsors ?? []).some((s) => s.placements.includes('footer'))" class="border-t border-line">
+                    <div class="container-page py-6">
+                        <SponsorStrip placement="footer" variant="compact" :title="$t('Our partners')" />
+                    </div>
                 </div>
 
                 <div class="border-t border-line">

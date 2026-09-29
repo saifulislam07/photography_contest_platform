@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DuplicateController;
 use App\Http\Controllers\Admin\EditionController;
+use App\Http\Controllers\Admin\EditionSponsorController;
 use App\Http\Controllers\Admin\EditionStateController;
 use App\Http\Controllers\Admin\EditionTimelineController;
 use App\Http\Controllers\Admin\EditorImageController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Admin\ResultsController;
 use App\Http\Controllers\Admin\RoundResultsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SitemapController;
+use App\Http\Controllers\Admin\SponsorController;
 use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\TermsVersionController;
 use App\Http\Controllers\Admin\UserController;
@@ -300,6 +302,33 @@ Route::prefix('editions/{edition}/results')->name('editions.results.')->scopeBin
     Route::middleware('can:results.publish')->group(function () {
         Route::put('schedule', [ResultsController::class, 'schedule'])->name('schedule');
         Route::post('publish', [ResultsController::class, 'publish'])->middleware('throttle:6,1')->name('publish');
+    });
+});
+
+// Sponsors (Phase 19): sponsors.view to look, create/update/delete to change.
+Route::middleware('can:sponsors.view')->group(function () {
+    Route::get('sponsors', [SponsorController::class, 'index'])->name('sponsors.index');
+    Route::get('sponsors/create', [SponsorController::class, 'create'])->middleware('can:sponsors.create')->name('sponsors.create');
+    Route::post('sponsors', [SponsorController::class, 'store'])->middleware('can:sponsors.create')->name('sponsors.store');
+    Route::get('sponsors/{sponsor}/edit', [SponsorController::class, 'edit'])->name('sponsors.edit');
+    Route::put('sponsors/{sponsor}', [SponsorController::class, 'update'])->middleware('can:sponsors.update')->name('sponsors.update');
+    Route::delete('sponsors/{sponsor}', [SponsorController::class, 'destroy'])->middleware('can:sponsors.delete')->name('sponsors.destroy');
+    Route::post('sponsors/{sponsor}/viewers', [SponsorController::class, 'invite'])->middleware(['can:sponsors.update', 'throttle:20,1'])->name('sponsors.viewers.store');
+    Route::delete('sponsors/{sponsor}/viewers/{user}', [SponsorController::class, 'revoke'])->middleware('can:sponsors.update')->name('sponsors.viewers.destroy');
+    Route::get('sponsors/{sponsor}/report', [SponsorController::class, 'report'])->name('sponsors.report');
+    Route::get('sponsors/{sponsor}/report/{edition}.pdf', [SponsorController::class, 'pdf'])->middleware('throttle:20,1')->name('sponsors.report.pdf');
+
+    Route::prefix('editions/{edition}')->name('editions.')->scopeBindings()->group(function () {
+        Route::get('sponsors', [EditionSponsorController::class, 'index'])->name('sponsors.index');
+
+        Route::middleware('can:sponsors.update')->group(function () {
+            Route::post('sponsors', [EditionSponsorController::class, 'store'])->name('sponsors.store');
+            Route::put('sponsors/{sponsorAssignment}', [EditionSponsorController::class, 'update'])->name('sponsors.update');
+            Route::delete('sponsors/{sponsorAssignment}', [EditionSponsorController::class, 'destroy'])->name('sponsors.destroy');
+            Route::post('sponsor-tiers', [EditionSponsorController::class, 'storeTier'])->name('sponsor-tiers.store');
+            Route::put('sponsor-tiers/{sponsorTier}', [EditionSponsorController::class, 'updateTier'])->name('sponsor-tiers.update');
+            Route::delete('sponsor-tiers/{sponsorTier}', [EditionSponsorController::class, 'destroyTier'])->name('sponsor-tiers.destroy');
+        });
     });
 });
 

@@ -36,7 +36,6 @@ defineProps({
             </section>
         </div>
 
-        <!-- Sponsor awards appear here from Phase 19. -->
-        <SponsorStrip placement="prizes" />
+        <SponsorStrip placement="prizes_page" />
     </PublicLayout>
 </template>

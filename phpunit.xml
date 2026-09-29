@@ -38,6 +38,7 @@
         <env name="UPLOADS_DISK" value="s3_private"/>
         <env name="UPLOADS_PUBLIC_DISK" value="s3_public"/>
         <env name="PAYMENTS_FAKE_ENABLED" value="false"/>
+        <env name="SPONSOR_COUNTER" value="database"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -52,6 +52,7 @@ use App\Models\ContactMessage;
 use App\Models\CookieConsent;
 use App\Models\Coupon;
 use App\Models\Edition;
+use App\Models\EditionSponsor;
 use App\Models\EmailLog;
 use App\Models\EmailSuppression;
 use App\Models\Entry;
@@ -74,6 +75,9 @@ use App\Models\Profile;
 use App\Models\ReminderSend;
 use App\Models\RoundEntry;
 use App\Models\Score;
+use App\Models\Sponsor;
+use App\Models\SponsorStat;
+use App\Models\SponsorTier;
 use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
@@ -92,6 +96,7 @@ use Database\Seeders\Support\DemoImages;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File as Files;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -114,6 +119,8 @@ class DemoSeeder extends Seeder
     public const ADMIN_EMAIL = 'admin@example.test';
 
     public const PHOTOGRAPHER_EMAIL = 'photographer@example.test';
+
+    public const SPONSOR_EMAIL = 'sponsor@example.test';
 
     /** Base32 TOTP secret of the demo staff accounts (add it to an authenticator app). */
     public const DEMO_2FA_SECRET = 'JBSWY3DPEHPK3PXP';
@@ -215,6 +222,9 @@ class DemoSeeder extends Seeder
         $this->command->info('Privacy requests and consents…');
         $this->privacy($current);
 
+        $this->command->info('Sponsors, tiers and exposure statistics…');
+        $this->sponsors($current, $previous);
+
         $this->command->info('Judges, rounds and assignments…');
         $this->judging($current);
 
@@ -231,6 +241,7 @@ class DemoSeeder extends Seeder
         $this->command->table(['Login', 'Password', 'Notes'], [
             [self::ADMIN_EMAIL, 'password', '2FA secret '.self::DEMO_2FA_SECRET.' (add to an authenticator app)'],
             [self::PHOTOGRAPHER_EMAIL, 'password', 'photographer, no 2FA'],
+            [self::SPONSOR_EMAIL, 'password', 'sponsor viewer (Lumen Optics report at /sponsor)'],
         ]);
     }
 
@@ -1238,5 +1249,110 @@ class DemoSeeder extends Seeder
 
         $edition->settings = new EditionSettings(entriesEditableAfterSubmission: true, minimumAge: 13, participationCertificates: true);
         $edition->save();
+    }
+
+    /**
+     * Six sponsors with wordmark logos, tiers in both editions, placements,
+     * a sponsored prize, 60 days of exposure counts and a sponsor-viewer login.
+     */
+    private function sponsors(Edition $current, Edition $previous): void
+    {
+        $brands = [
+            // name, colour, mark, tier, placements, description
+            ['Lumen Optics', '#c8102e', 'circle', 'Title partner', ['home_strip', 'footer', 'category_page', 'prizes_page', 'results_page', 'emails'], 'Lenses and optics for photographers since 1962. Lumen sponsors the Emerging Talent Award.'],
+            ['Aperture House', '#0f766e', 'square', 'Gold', ['home_strip', 'footer', 'results_page'], 'A camera store and rental house with workshops for every level.'],
+            ['Papyrus Fine Art Print', '#8a6d1d', 'diamond', 'Gold', ['home_strip', 'footer', 'category_page'], 'Museum-grade prints; every finalist\'s image is printed by Papyrus for the exhibition.'],
+            ['Northwind Travel', '#1d4ed8', 'circle', 'Silver', ['footer', 'category_page'], 'Photo tours to the places you have always wanted to shoot.'],
+            ['Bengal Tea Co.', '#15803d', 'square', 'Silver', ['footer'], 'Single-estate tea from Sylhet — the official drink of the jury.'],
+            ['The Daily Frame', '#1a1a1a', 'diamond', 'Media partner', ['footer', 'emails'], 'A daily newsletter about photography, read by 80,000 photographers.'],
+        ];
+        $tierRanks = ['Title partner' => 1, 'Gold' => 2, 'Silver' => 3, 'Media partner' => 4];
+        $benefits = [
+            'Title partner' => 'Name in the contest title, logo on every page and email, the Emerging Talent Award.',
+            'Gold' => 'Logo on the home page, results and category pages; exhibition presence.',
+            'Silver' => 'Logo in the site footer and on category pages.',
+            'Media partner' => 'Logo in the footer and in every email.',
+        ];
+
+        $tiers = [];
+        foreach ([$current, $previous] as $edition) {
+            foreach ($tierRanks as $name => $rank) {
+                $tier = new SponsorTier(['name' => $name, 'rank' => $rank, 'benefits' => ['en' => $benefits[$name]]]);
+                $tier->edition_id = $edition->id;
+                $tier->save();
+                $tiers[$edition->id][$name] = $tier->id;
+            }
+        }
+
+        $dir = storage_path('app/demo-logos');
+        Files::ensureDirectoryExists($dir);
+
+        foreach ($brands as $order => [$name, $colour, $mark, $tier, $placements, $about]) {
+            $sponsor = Sponsor::query()->create([
+                'name' => $name,
+                'website' => 'https://'.Str::slug($name).'.example',
+                'description' => ['en' => "<p>{$about}</p>"],
+                'contact_name' => fake()->name(),
+                'contact_email' => 'partners@'.Str::slug($name).'.example',
+            ]);
+
+            foreach ([Sponsor::LOGO => '#1a1a1a', Sponsor::LOGO_DARK => '#ffffff'] as $collection => $text) {
+                $path = "{$dir}/".Str::slug($name)."-{$collection}.svg";
+                Files::put($path, $this->wordmark($name, $colour, $mark, $text));
+                $sponsor->addMedia($path)->preservingOriginal()->toMediaCollection($collection);
+            }
+
+            foreach ([$current, $previous] as $edition) {
+                EditionSponsor::query()->create([
+                    'edition_id' => $edition->id, 'sponsor_id' => $sponsor->id, 'tier_id' => $tiers[$edition->id][$tier],
+                    'placements' => $placements, 'is_visible' => true, 'sort_order' => $order,
+                ]);
+            }
+
+            // Exposure: the current edition over 60 days (weekends quieter), last year over its whole run.
+            $weight = [6, 4, 4, 2, 1.5, 2.5][$order];
+            $rows = [];
+            foreach ([[$current, 60], [$previous, 120]] as [$edition, $days]) {
+                for ($d = $days; $d >= 1; $d--) {
+                    $date = $edition->is($current) ? now()->subDays($d) : now()->subDays(200 + $d);
+                    $weekend = in_array($date->dayOfWeekIso, [5, 6], true) ? 0.7 : 1.0; // Friday/Saturday in Dhaka
+                    foreach ($placements as $placement) {
+                        $base = ['home_strip' => 140, 'footer' => 260, 'category_page' => 90, 'prizes_page' => 40, 'results_page' => 55, 'emails' => 120][$placement];
+                        $impressions = (int) round($base * $weight * $weekend * (0.7 + random_int(0, 60) / 100) * (1 + ($days - $d) / $days));
+                        $rows[] = [
+                            'sponsor_id' => $sponsor->id, 'edition_id' => $edition->id, 'date' => $date->toDateString(), 'placement' => $placement,
+                            'impressions' => $impressions, 'clicks' => (int) round($impressions * random_int(4, 22) / 1000),
+                            'created_at' => now(), 'updated_at' => now(),
+                        ];
+                    }
+                }
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                SponsorStat::query()->insert($chunk);
+            }
+
+            if ($order === 0) {
+                // Lumen sponsors the Emerging Talent Award in both years.
+                Prize::query()->whereIn('edition_id', [$current->id, $previous->id])->whereNull('category_id')->where('rank', 3)->update(['sponsor_id' => $sponsor->id]);
+
+                $viewer = User::factory()->create(['email' => self::SPONSOR_EMAIL, 'name' => 'Nadia Karim']);
+                $viewer->forceFill(['sponsor_id' => $sponsor->id])->save();
+                $viewer->assignRole(Role::SponsorViewer->value);
+            }
+        }
+    }
+
+    private function wordmark(string $name, string $colour, string $mark, string $text): string
+    {
+        $shape = match ($mark) {
+            'square' => "<rect x=\"8\" y=\"14\" width=\"36\" height=\"36\" rx=\"4\" fill=\"{$colour}\"/>",
+            'diamond' => "<rect x=\"12\" y=\"14\" width=\"30\" height=\"30\" transform=\"rotate(45 27 29)\" fill=\"{$colour}\"/>",
+            default => "<circle cx=\"26\" cy=\"32\" r=\"18\" fill=\"{$colour}\"/>",
+        };
+        $label = htmlspecialchars($name, ENT_XML1);
+        $width = 70 + (int) round(mb_strlen($name) * 13.5);
+
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$width}\" height=\"64\" viewBox=\"0 0 {$width} 64\">{$shape}"
+            ."<text x=\"56\" y=\"41\" font-family=\"Georgia, 'Times New Roman', serif\" font-size=\"24\" font-weight=\"700\" letter-spacing=\"0.3\" fill=\"{$text}\">{$label}</text></svg>";
     }
 }

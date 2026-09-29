@@ -32,6 +32,7 @@ use App\Http\Controllers\Site\CookieConsentController;
 use App\Http\Controllers\Site\EmailUnsubscribeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PublicPagesController;
+use App\Http\Controllers\Site\SponsorTrackingController;
 use App\Http\Controllers\Site\SubscriptionController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -44,7 +45,11 @@ Route::get('prizes', [PublicPagesController::class, 'prizes'])->name('prizes');
 Route::get('jury', [PublicPagesController::class, 'jury'])->name('jury');
 Route::get('fees-and-deadlines', [PublicPagesController::class, 'fees'])->name('fees');
 Route::get('faq', [PublicPagesController::class, 'faq'])->name('faq');
-// Phase 19: Route::get('sponsors', …)->name('sponsors');
+Route::get('sponsors', [PublicPagesController::class, 'sponsors'])->name('sponsors');
+
+// Sponsor exposure (Phase 19): outbound clicks and the strips' impression beacon — counts only.
+Route::get('go/s/{sponsor}/{placement}', [SponsorTrackingController::class, 'click'])->middleware('throttle:60,1')->name('sponsors.go');
+Route::post('go/i', [SponsorTrackingController::class, 'impressions'])->middleware('throttle:120,1')->name('sponsors.impressions');
 
 // Public certificate check (the QR code on every certificate points here).
 Route::get('verify/{code}', CertificateVerificationController::class)->where('code', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1')->name('certificates.verify');

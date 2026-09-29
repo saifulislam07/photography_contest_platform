@@ -22,6 +22,7 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseCont
         return match (true) {
             $user?->isStaff() === true => route('admin.dashboard'),
             $user?->isJudge() === true => route('judge.dashboard'),
+            $user?->isSponsorViewer() === true => route('sponsor.dashboard'),
             default => route('account.dashboard'),
         };
     }

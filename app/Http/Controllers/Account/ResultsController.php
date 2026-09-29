@@ -33,7 +33,7 @@ class ResultsController extends Controller
 
         $published = $entries->filter(fn (Entry $entry) => $entry->edition->resultsArePublished())->pluck('id');
         $entries->filter(fn (Entry $entry) => $published->contains($entry->id))
-            ->load(['result', 'awards.prize', 'awards.payout', 'certificates' => fn ($q) => $q->whereNull('revoked_at')]);
+            ->load(['result', 'awards.prize.sponsor.media', 'awards.payout', 'certificates' => fn ($q) => $q->whereNull('revoked_at')]);
 
         seo()->title(__('Results'))->noindex();
 
@@ -80,6 +80,11 @@ class ResultsController extends Controller
             'awards' => $entry->awards->map(fn (Award $award) => [
                 'title' => $award->title(),
                 'citation' => $award->citation,
+                'sponsor' => $award->prize->sponsor ? [
+                    'name' => $award->prize->sponsor->name,
+                    'logo' => $award->prize->sponsor->logoUrl(),
+                    'url' => route('sponsors.go', [$award->prize->sponsor, 'results_page']),
+                ] : null,
                 'payout' => $award->payout && $award->payout->user_id === $entry->user_id ? [
                     'url' => route('account.payouts.show', $award->payout),
                     'status' => $award->payout->status->value,

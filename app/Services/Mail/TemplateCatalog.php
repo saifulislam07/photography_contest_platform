@@ -376,6 +376,20 @@ class TemplateCatalog
                 Thank you for taking part in {{site_name}}.
                 MD),
 
+            new TemplateDefinition('sponsor.invitation', $t, 'Sponsor report access',
+                'Gives a sponsor\'s contact a login to their own exposure report (impressions, clicks, PDF).',
+                ['name' => 'Nadia Karim', 'sponsor_name' => 'Lumen Optics', 'action_url' => 'https://example.com/reset-password/abc', 'action_label' => 'Choose your password'],
+                'Your sponsor report for {{sponsor_name}}',
+                <<<'MD'
+                # Your sponsor report
+
+                Hello {{name}}, thank you for supporting the contest. You can now follow how {{sponsor_name}} is seen on our site and in our emails — impressions and clicks per placement, updated daily, with a PDF report per edition.
+
+                [button url="{{action_url}}"]{{action_label}}[/button]
+
+                The report shows counts only; no visitor data is collected.
+                MD),
+
             new TemplateDefinition('judge.invitation', $t, 'Judge invitation',
                 'Invites someone to the jury of an edition. New accounts get a link to choose a password; two-factor setup follows on first sign-in.',
                 ['name' => 'Tanvir Hasan', 'edition_name' => 'Photo Contest 2027', 'role' => 'a member of the jury', 'action_url' => 'https://example.com/reset-password/abc', 'action_label' => 'Choose your password'],

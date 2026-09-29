@@ -36,6 +36,7 @@ class PrizeRequest extends FormRequest
             'cash_amount' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'currency' => ['nullable', 'required_with:cash_amount', Rule::in(config('contest.currencies'))],
             'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sponsor_id' => ['nullable', 'integer', Rule::exists('sponsors', 'id')],
         ];
     }
 

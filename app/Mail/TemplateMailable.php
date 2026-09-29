@@ -4,8 +4,11 @@ namespace App\Mail;
 
 use App\Data\RenderedEmail;
 use App\Enums\EmailCategory;
+use App\Enums\SponsorPlacement;
 use App\Services\Mail\EmailTemplates;
 use App\Services\Mail\Unsubscribe;
+use App\Services\Sponsors\SponsorCounter;
+use App\Services\Sponsors\SponsorDirectory;
 use DateTimeInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -74,9 +77,36 @@ abstract class TemplateMailable extends Mailable implements ShouldQueue
     {
         return new Content(markdown: 'mail.template', with: [
             'blocks' => $this->rendered()->blocks,
+            'sponsors' => $this->sponsors(),
             'unsubscribeUrl' => $this->unsubscribeUrl(),
             'categoryLabel' => $this->category()->label(),
         ]);
+    }
+
+    /**
+     * Sponsors shown under every email (placement "emails"); each send counts as an impression.
+     *
+     * @return list<array{name: string, logo: string|null, url: string}>
+     */
+    protected function sponsors(): array
+    {
+        $directory = app(SponsorDirectory::class);
+        $editionId = current_edition()?->id;
+        $sponsors = [];
+
+        foreach ($directory->for(SponsorPlacement::Emails) as $sponsor) {
+            if ($editionId !== null) {
+                app(SponsorCounter::class)->record($sponsor['id'], $editionId, SponsorPlacement::Emails, SponsorCounter::IMPRESSIONS);
+            }
+
+            $sponsors[] = [
+                'name' => $sponsor['name'],
+                'logo' => $sponsor['logo'] !== null ? url($sponsor['logo']) : null,
+                'url' => route('sponsors.go', [$sponsor['slug'], SponsorPlacement::Emails->value]),
+            ];
+        }
+
+        return $sponsors;
     }
 
     public function headers(): Headers

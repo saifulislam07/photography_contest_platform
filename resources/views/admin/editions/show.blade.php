@@ -107,8 +107,9 @@
                     @endcan
 
                     @can('editions.create')
-                        <form method="POST" action="{{ route('admin.editions.clone', $edition) }}">
+                        <form method="POST" action="{{ route('admin.editions.clone', $edition) }}" class="space-y-2">
                             @csrf
+                            <x-admin::checkbox name="copy_sponsors" label="Also copy sponsor tiers and sponsors" :checked="true" />
                             <x-admin::button variant="secondary" class="w-full">Clone to {{ $edition->year + 1 }}</x-admin::button>
                         </form>
                     @endcan

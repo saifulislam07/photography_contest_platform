@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\SponsorPlacement;
 use App\Http\Controllers\Controller;
+use App\Models\Sponsor;
+use App\Models\SponsorTier;
 use App\Services\CurrentEdition;
 use App\Services\HomeSections;
 use App\Services\Pricing\FeeTable;
 use App\Services\PublicCategories;
 use App\Services\PublicSite;
+use App\Services\Sponsors\SponsorDirectory;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -99,6 +103,32 @@ class PublicPagesController extends Controller
         return Inertia::render('Public/Faq', ['faqGroups' => $this->site->faqGroups()]);
     }
 
-    // SPONSORS SLOT: Phase 19 adds sponsors() and the /sponsors route. Until then there is
-    // no page, and <SponsorStrip> renders nothing because the shared `sponsors` prop is empty.
+    /**
+     * Every visible sponsor of the active edition, grouped by tier.
+     */
+    public function sponsors(SponsorDirectory $directory, CurrentEdition $current): Response
+    {
+        seo()->title(__('Sponsors'))->description(__('The partners who make the contest possible.'));
+
+        $edition = $current->model();
+        $details = $edition ? Sponsor::query()->whereIn('id', array_column($directory->all(), 'id'))->get()->keyBy('id') : collect();
+        $tiers = $edition ? SponsorTier::query()->where('edition_id', $edition->id)->get()->keyBy('name') : collect();
+
+        return Inertia::render('Public/Sponsors', [
+            'intro' => $this->site->pageIntro('sponsors'),
+            'tiers' => collect($directory->for(SponsorPlacement::SponsorsPage))
+                ->groupBy(fn (array $s) => $s['tier'] ?? __('Partners'))
+                ->map(fn ($group, $name) => [
+                    'name' => (string) $name,
+                    'benefits' => $tiers->get($name)?->benefits,
+                    'sponsors' => $group->map(fn (array $s) => [
+                        'slug' => $s['slug'],
+                        'name' => $s['name'],
+                        'logo' => $s['logo'],
+                        'description' => $details->get($s['id'])?->description,
+                        'hasWebsite' => filled($s['website']),
+                    ])->values(),
+                ])->values(),
+        ]);
+    }
 }

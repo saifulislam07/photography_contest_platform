@@ -25,6 +25,16 @@
                     />
                 </div>
                 <x-admin::input name="rank" label="Rank" type="number" min="1" max="100" :value="$prize->rank" required hint="1 = first place" />
+                <div class="md:col-span-2">
+                    <x-admin::select
+                        name="sponsor_id"
+                        label="Sponsor award"
+                        :value="$prize->sponsor_id"
+                        placeholder="Not sponsored"
+                        :options="\App\Models\Sponsor::query()->orderBy('name')->pluck('name', 'id')->all()"
+                        hint="The sponsor's logo is shown with the prize and on the award."
+                    />
+                </div>
                 <x-admin::input name="sort_order" label="Sort order" type="number" min="0" :value="$prize->sort_order" hint="Tie-breaker within the same rank" />
                 <x-admin::input
                     name="cash_amount"

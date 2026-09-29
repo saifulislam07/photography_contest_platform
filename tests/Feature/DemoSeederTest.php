@@ -15,6 +15,8 @@ use App\Models\JuryMember;
 use App\Models\Order;
 use App\Models\Post;
 use App\Models\PrizePayout;
+use App\Models\Sponsor;
+use App\Models\SponsorStat;
 use App\Models\Upload;
 use App\Models\User;
 use App\Services\Uploads\UploadFiles;
@@ -83,7 +85,16 @@ it('seeds a complete, browsable demo site', function () {
         ->and(PrizePayout::where('user_id', $demo->id)->value('status'))->toBe(PayoutStatus::AwaitingDetails)
         ->and($current->fresh()->resultsArePublished())->toBeFalse();
 
+    // Sponsors with logos, tiers, exposure counts and a sponsor-viewer login.
+    $sponsorViewer = User::where('email', DemoSeeder::SPONSOR_EMAIL)->sole();
+    expect(Sponsor::count())->toBe(6)
+        ->and(Sponsor::first()->logoUrl())->not->toBeNull()
+        ->and($current->sponsorAssignments()->count())->toBe(6)
+        ->and(SponsorStat::where('edition_id', $current->id)->sum('impressions'))->toBeGreaterThan(0)
+        ->and($sponsorViewer->isSponsorViewer())->toBeTrue();
+
     $this->get('/')->assertOk();
+    $this->get('/sponsors')->assertOk();
     $this->get('/categories')->assertOk();
     $this->get('/jury')->assertOk();
 });

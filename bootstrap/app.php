@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAdminArea;
 use App\Http\Middleware\EnsureJudgeArea;
 use App\Http\Middleware\EnsureNotBlocked;
 use App\Http\Middleware\EnsurePhotographerArea;
+use App\Http\Middleware\EnsureSponsorArea;
 use App\Http\Middleware\EnsureSubmissionsOpen;
 use App\Http\Middleware\EnsureTermsAccepted;
 use App\Http\Middleware\EnsureTwoFactorCanBeDisabled;
@@ -28,6 +29,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
+
+            // A sponsor's own contacts: their exposure report only (Phase 19).
+            Route::middleware(['web', 'auth', 'verified', 'sponsor.area'])
+                ->prefix('sponsor')
+                ->name('sponsor.')
+                ->group(base_path('routes/sponsor.php'));
 
             Route::middleware(['web', 'auth', 'verified', 'judge.area', 'two-factor.required'])
                 ->prefix('judge')
@@ -54,7 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Gateways post back (return URLs, IPN) without our CSRF token; they are verified server-side.
         // Mail providers post bounce webhooks; mail clients post one-click unsubscribes (signed URL).
-        $middleware->validateCsrfTokens(except: ['payments/*', 'webhooks/mail/*', 'email/unsubscribe/*']);
+        // Sponsor strips report impressions with navigator.sendBeacon (counts only, no session change).
+        $middleware->validateCsrfTokens(except: ['payments/*', 'webhooks/mail/*', 'email/unsubscribe/*', 'go/i']);
 
         // Read by scripts before they load (analytics); holds no secret.
         $middleware->encryptCookies(except: ['cookie_consent']);
@@ -68,6 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin.area' => EnsureAdminArea::class,
+            'sponsor.area' => EnsureSponsorArea::class,
             'judge.area' => EnsureJudgeArea::class,
             'photographer.area' => EnsurePhotographerArea::class,
             'two-factor.required' => RequireTwoFactor::class,

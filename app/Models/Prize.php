@@ -66,6 +66,16 @@ class Prize extends Model
     }
 
     /**
+     * The sponsor of a sponsor award (Phase 19).
+     *
+     * @return BelongsTo<Sponsor, $this>
+     */
+    public function sponsor(): BelongsTo
+    {
+        return $this->belongsTo(Sponsor::class);
+    }
+
+    /**
      * @return BelongsTo<Category, $this>
      */
     public function category(): BelongsTo

@@ -131,8 +131,8 @@ it('groups FAQs by their heading', function () {
         ->has('faqGroups.1.items', 1));
 });
 
-it('has no sponsors page until sponsors exist (Phase 19)', function () {
-    $this->get('/sponsors')->assertNotFound();
+it('shows an empty sponsors page and no sponsor strips while there are no sponsors', function () {
+    $this->get('/sponsors')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Public/Sponsors')->where('tiers', []));
 
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('sponsors', []));
 });

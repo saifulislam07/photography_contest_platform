@@ -34,7 +34,7 @@ class PublicCategories
             ->where('edition_id', $editionId)
             ->active()
             ->ordered()
-            ->with(['prizes', 'media'])
+            ->with(['prizes.sponsor.media', 'media'])
             ->get();
     }
 
@@ -62,6 +62,7 @@ class PublicCategories
         return Prize::query()
             ->where('edition_id', $editionId)
             ->whereNull('category_id')
+            ->with('sponsor.media')
             ->orderBy('rank')
             ->orderBy('sort_order')
             ->get();

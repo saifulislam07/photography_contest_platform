@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\CmsNavigation;
 use App\Services\Impersonation;
 use App\Services\Privacy\CookieConsentManager;
+use App\Services\Sponsors\SponsorDirectory;
 use App\Services\UiTranslations;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
@@ -79,8 +80,8 @@ class HandleInertiaRequests extends Middleware
             'locales' => fn () => config('contest.locales'),
             'translations' => fn () => app(UiTranslations::class)->for(app()->getLocale()),
             'footerPages' => fn () => app(CmsNavigation::class)->footerPages(),
-            // SPONSORS SLOT: Phase 19 fills this (per placement); <SponsorStrip> renders nothing while empty.
-            'sponsors' => fn () => [],
+            // Visible sponsors of the active edition with their placements (Phase 19).
+            'sponsors' => fn () => app(SponsorDirectory::class)->shared(),
         ];
     }
 }

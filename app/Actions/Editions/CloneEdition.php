@@ -6,6 +6,7 @@ use App\Enums\EditionPhase;
 use App\Models\Category;
 use App\Models\Edition;
 use App\Models\EditionPhaseWindow;
+use App\Models\EditionSponsor;
 use App\Models\Prize;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CloneEdition
 {
-    public function handle(Edition $source): Edition
+    public function handle(Edition $source, bool $withSponsors = false): Edition
     {
         $year = $source->year + 1;
 
@@ -28,7 +29,7 @@ class CloneEdition
 
         $source->loadMissing('phaseWindows');
 
-        $clone = DB::transaction(function () use ($source, $year) {
+        $clone = DB::transaction(function () use ($source, $year, $withSponsors) {
             $clone = new Edition([
                 'name' => $this->nameFor($source, $year),
                 'year' => $year,
@@ -46,7 +47,7 @@ class CloneEdition
                 ]);
             }
 
-            $this->copyRelatedRecords($source, $clone);
+            $this->copyRelatedRecords($source, $clone, $withSponsors);
 
             return $clone;
         });
@@ -64,13 +65,43 @@ class CloneEdition
      * EXTENSION POINT: each later phase copies its own per-edition data here.
      *  - Phase 4: categories and prizes (done)
      *  - Phase 10: fee tiers (done; coupons are never copied)
-     *  - Phase 19: sponsor tiers and sponsor assignments (optional)
+     *  - Phase 19: sponsor tiers and sponsor assignments (optional; done)
      */
-    protected function copyRelatedRecords(Edition $source, Edition $clone): void
+    protected function copyRelatedRecords(Edition $source, Edition $clone, bool $withSponsors = false): void
     {
         $categoryMap = $this->copyCategories($source, $clone);
         $this->copyPrizes($source, $clone, $categoryMap);
         $this->copyFeeTiers($source, $clone, $categoryMap);
+
+        if ($withSponsors) {
+            $this->copySponsors($source, $clone);
+        }
+    }
+
+    /**
+     * Tiers and assignments; the copies start hidden so nothing shows before staff confirm the new deals.
+     */
+    private function copySponsors(Edition $source, Edition $clone): void
+    {
+        $tierMap = [];
+
+        foreach ($source->sponsorTiers()->get() as $tier) {
+            $copy = $tier->replicate(['edition_id']);
+            $copy->edition_id = $clone->id;
+            $copy->save();
+            $tierMap[$tier->id] = $copy->id;
+        }
+
+        foreach ($source->sponsorAssignments()->get() as $assignment) {
+            EditionSponsor::query()->create([
+                'edition_id' => $clone->id,
+                'sponsor_id' => $assignment->sponsor_id,
+                'tier_id' => $assignment->tier_id === null ? null : ($tierMap[$assignment->tier_id] ?? null),
+                'placements' => $assignment->placements,
+                'is_visible' => false,
+                'sort_order' => $assignment->sort_order,
+            ]);
+        }
     }
 
     /**

@@ -198,8 +198,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: embargo, checklist, verification page, encrypted payouts
 
 ## Phase 19 — Sponsors
-- [ ] Sponsor, SponsorTier, EditionSponsor, FK on prizes, placements, click/impression tracking, sponsor-viewer dashboard
-- [ ] AC: placements, click counting, data isolation
+- [x] Sponsor, SponsorTier, EditionSponsor, FK on prizes, placements, click/impression tracking, sponsor-viewer dashboard
+- [x] AC: placements, click counting, data isolation
 
 ## Phase 20 — Hardening, observability and deployment
 - [ ] Security headers/CSP, Sentry, /health, backups, indexes, deploy scripts, k6 load tests, runbook, kill switches

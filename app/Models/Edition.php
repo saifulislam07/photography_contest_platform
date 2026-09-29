@@ -179,6 +179,22 @@ class Edition extends Model
     }
 
     /**
+     * @return HasMany<SponsorTier, $this>
+     */
+    public function sponsorTiers(): HasMany
+    {
+        return $this->hasMany(SponsorTier::class);
+    }
+
+    /**
+     * @return HasMany<EditionSponsor, $this>
+     */
+    public function sponsorAssignments(): HasMany
+    {
+        return $this->hasMany(EditionSponsor::class);
+    }
+
+    /**
      * @return HasMany<Certificate, $this>
      */
     public function certificates(): HasMany
