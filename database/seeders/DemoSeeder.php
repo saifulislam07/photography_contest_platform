@@ -54,6 +54,7 @@ use App\Models\PrivacyRequest;
 use App\Models\Prize;
 use App\Models\Profile;
 use App\Models\ReminderSend;
+use App\Models\Score;
 use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
@@ -985,6 +986,24 @@ class DemoSeeder extends Seeder
 
         if ($assignment !== null) {
             app(DeclareConflict::class)->handle($assignment->judge, $assignment->entry->user, null, 'The entrant is a former student of mine.', 'judge', $assignment->judge->user);
+        }
+
+        // Judging has started: most judges scored about half of their entries; one flagged an entry for the chair.
+        $flagged = false;
+
+        foreach ($screening->assignments()->get() as $i => $row) {
+            if ($i % 2 === 1) {
+                continue;
+            }
+
+            Score::query()->create([
+                'round_id' => $screening->id, 'judge_id' => $row->judge_id, 'entry_id' => $row->entry_id,
+                'value' => random_int(4, 9),
+                'flagged' => ! $flagged,
+                'comment' => $flagged ? null : 'Looks heavily composited — please check against the original file.',
+                'client_revision' => (int) (microtime(true) * 1000),
+            ]);
+            $flagged = true;
         }
     }
 }
