@@ -30,6 +30,8 @@ return [
         'settings' => ['view', 'update'],
         // Kill switches (Phase 20): pause payment methods, site-wide banner.
         'operations' => ['view', 'payments', 'banner'],
+        // Press kit and journalists' access requests (Phase 21).
+        'press' => ['view', 'manage'],
     ],
 
     'roles' => [
@@ -39,7 +41,7 @@ return [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'payouts.view', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
             'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
-            'operations.*',
+            'operations.*', 'press.*',
         ],
 
         'finance' => [
@@ -50,7 +52,7 @@ return [
         'support' => [
             'users.view', 'users.update', 'users.block', 'users.impersonate',
             'entries.view', 'orders.view', 'cms.view', 'emails.view', 'privacy.view', 'privacy.manage',
-            'operations.view', 'operations.banner',
+            'operations.view', 'operations.banner', 'press.view', 'press.manage',
         ],
 
         'judge' => ['judging.score'],

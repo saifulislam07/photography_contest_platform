@@ -7,19 +7,20 @@
 | no edition is active.
 */
 
-$entryPhase = ['hero', 'countdown', 'categories', 'prizes', 'jury', 'fees', 'faq'];
+// While entries are open, last edition's winners (if published) sell the contest.
+$entryPhase = ['hero', 'countdown', 'categories', 'winners', 'prizes', 'jury', 'fees', 'faq'];
 
 return [
 
     'sections' => [
-        'draft' => ['hero', 'about', 'notify'],
-        'announced' => ['hero', 'about', 'countdown', 'prizes', 'jury', 'notify'],
+        'draft' => ['hero', 'about', 'winners', 'notify'],
+        'announced' => ['hero', 'about', 'countdown', 'prizes', 'jury', 'winners', 'notify'],
         'early_bird' => $entryPhase,
         'regular' => $entryPhase,
         'late' => $entryPhase,
         'closed' => ['judging', 'jury', 'timeline'],
         'judging' => ['judging', 'jury', 'timeline'],
-        // Phase 21 fills the winners section with real results.
+        // The winners section shows the latest published edition (Phase 21).
         'results' => ['winners', 'notify'],
         'archived' => ['winners', 'notify'],
     ],
@@ -28,6 +29,7 @@ return [
     'limits' => [
         'jury' => 8,
         'faq' => 5,
+        'winners' => 6,
     ],
 
 ];

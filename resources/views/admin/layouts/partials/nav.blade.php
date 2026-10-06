@@ -139,6 +139,14 @@
         @endif
     </a>
 @endcan
+@can('press.view')
+    <a href="{{ route('admin.press.requests.index') }}" class="{{ $link('admin.press.*') }}" title="Press">
+        <x-admin::icon name="globe" /><span class="collapsed:lg:hidden">Press</span>
+        @if ($pressWaiting = \App\Models\PressRequest::query()->where('status', 'pending')->count())
+            <span class="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white collapsed:lg:absolute collapsed:lg:top-1 collapsed:lg:right-1">{{ $pressWaiting }}</span>
+        @endif
+    </a>
+@endcan
 
 @canany(['emails.view', 'settings.view', 'activity.view', 'privacy.view', 'operations.view'])
     <p class="{{ $heading }}">System</p>

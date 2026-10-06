@@ -4,7 +4,14 @@ namespace App\Providers;
 
 use App\Listeners\AuthActivitySubscriber;
 use App\Listeners\MailDeliverySubscriber;
+use App\Models\Award;
+use App\Models\Edition;
+use App\Models\Entry;
+use App\Models\EntryImage;
+use App\Models\EntryResult;
+use App\Models\Profile;
 use App\Models\User;
+use App\Services\Gallery\GalleryCache;
 use App\Services\Impersonation;
 use App\Services\MailConfigurator;
 use App\Services\Uploads\MultipartStorage;
@@ -79,6 +86,26 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->configureRateLimiting();
+        $this->flushGalleryOnChanges();
+    }
+
+    /**
+     * The winners gallery is cached; anything that changes what it shows clears it (Phase 21).
+     */
+    private function flushGalleryOnChanges(): void
+    {
+        $flush = fn () => app(GalleryCache::class)->flush();
+
+        foreach ([Award::class, EntryResult::class] as $model) {
+            $model::saved($flush);
+            $model::deleted($flush);
+        }
+
+        Entry::updated(fn (Entry $entry) => $entry->wasChanged(['status', 'title', 'statement']) ? $flush() : null);
+        EntryImage::updated(fn (EntryImage $image) => $image->wasChanged(['title', 'caption', 'location']) ? $flush() : null);
+        Edition::updated(fn (Edition $edition) => $edition->wasChanged(['results_published_at', 'name']) ? $flush() : null);
+        Profile::saved(fn (Profile $profile) => $profile->wasRecentlyCreated || $profile->wasChanged(['show_in_gallery', 'display_name', 'bio']) ? $flush() : null);
+        User::updated(fn (User $user) => $user->wasChanged(['name', 'country']) ? $flush() : null);
     }
 
     private function configureRateLimiting(): void

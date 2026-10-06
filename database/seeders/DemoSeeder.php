@@ -30,6 +30,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PayoutMethod;
 use App\Enums\PayoutStatus;
+use App\Enums\PressRequestStatus;
 use App\Enums\PricingModel;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\PrivacyRequestType;
@@ -42,6 +43,7 @@ use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Enums\VerificationItem;
 use App\Enums\VerificationStatus;
+use App\Jobs\BuildShowcase;
 use App\Jobs\IssueCertificates;
 use App\Models\Appeal;
 use App\Models\Award;
@@ -68,6 +70,8 @@ use App\Models\Order;
 use App\Models\Page;
 use App\Models\Payment;
 use App\Models\Post;
+use App\Models\PressAsset;
+use App\Models\PressRequest;
 use App\Models\PrivacyRequest;
 use App\Models\Prize;
 use App\Models\PrizePayout;
@@ -86,6 +90,7 @@ use App\Models\VerificationRequest;
 use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
+use App\Services\Gallery\GalleryCache;
 use App\Services\Operations\SiteBanner;
 use App\Services\StorageHealth;
 use App\Services\TermsService;
@@ -93,6 +98,7 @@ use App\Services\Uploads\UploadFiles;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\OperationsSettings;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Support\DemoImages;
 use Illuminate\Database\Seeder;
@@ -103,6 +109,9 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Encoders\PngEncoder;
+use Intervention\Image\Encoders\WebpEncoder;
+use Intervention\Image\ImageManager;
 use RuntimeException;
 use Spatie\Activitylog\Support\ActivityLogStatus;
 use Spatie\Permission\Models\Role as RoleModel;
@@ -240,6 +249,9 @@ class DemoSeeder extends Seeder
         $this->command->info('Operations: site banner…');
         $this->siteBanner($current);
 
+        $this->command->info('Winners gallery and press area…');
+        $this->galleryAndPress($previous);
+
         app(ActivityLogStatus::class)->enable();
 
         $this->command->newLine();
@@ -253,6 +265,81 @@ class DemoSeeder extends Seeder
     /**
      * Phase 20: the site-wide banner (Admin → Operations) as staff would use it in season.
      */
+    /**
+     * Phase 21: last year's gallery images, one winner who hides their name, the press kit
+     * and journalists' access requests in every state.
+     */
+    private function galleryAndPress(Edition $previous): void
+    {
+        if (! $previous->resultsArePublished()) {
+            return;
+        }
+
+        // A winner who chose not to be named publicly (never the demo photographer).
+        $hidden = Award::query()->where('edition_id', $previous->id)->with('entry.user')->get()
+            ->map(fn (Award $award) => $award->entry->user)
+            ->first(fn (User $user) => $user->email !== self::PHOTOGRAPHER_EMAIL);
+        $hidden?->profileOrCreate()->forceFill(['show_in_gallery' => false])->save();
+
+        // Gallery images (the publish listener made them already; this also applies the profile change).
+        BuildShowcase::dispatchSync($previous);
+
+        // Press kit files on the private disk, with public previews for images.
+        $disk = Storage::disk(PressAsset::DISK);
+        $images = app(ImageManager::class);
+        $year = $previous->year;
+
+        $logo = $images->createImage(1600, 800)->fill('#111111');
+        $logo->text(config('app.name'), 800, 360, fn ($font) => $font->filename(resource_path('fonts/DejaVuSerif.ttf'))->size(84)->color('#ffffff')->align('center', 'center'));
+        $logo->text('INTERNATIONAL PHOTOGRAPHY AWARDS', 800, 470, fn ($font) => $font->filename(resource_path('fonts/DejaVuSans-Bold.ttf'))->size(30)->color('#c8102e')->align('center', 'center'));
+
+        $files = [
+            ['Logo pack', 'The awards logo for print and screen, light and dark versions.', 'PNG', 'press-kit/demo-logo.png', 'awards-logo.png', 'image/png',
+                (string) $logo->encode(new PngEncoder), '© International Photography Awards', 'Use unaltered, with enough clear space around it.'],
+            ['Fact sheet '.$year, 'Dates, categories, prize money, jury and entry numbers in one page.', 'PDF', 'press-kit/demo-fact-sheet.pdf', "fact-sheet-{$year}.pdf", 'application/pdf',
+                Pdf::loadHTML("<h1>{$previous->name}</h1><p>Fact sheet for the media.</p><ul><li>Categories: {$previous->categories()->count()}</li><li>Award winners: {$previous->awards()->count()}</li></ul>")->output(), null, null],
+            ['Exhibition poster', 'Poster of the winners exhibition (A2, 300 dpi).', 'JPG', 'press-kit/demo-poster.jpg', "winners-exhibition-{$year}.jpg", 'image/jpeg',
+                (string) file_get_contents($this->images->photo('press-poster', 1600, 2263)), '© International Photography Awards', 'Editorial use in coverage of the exhibition.'],
+        ];
+
+        foreach ($files as $i => [$title, $description, $type, $path, $name, $mime, $bytes, $credit, $license]) {
+            $disk->put($path, $bytes);
+            $asset = new PressAsset(['edition_id' => $previous->id, 'title' => $title, 'description' => $description, 'credit_line' => $credit, 'license_note' => $license, 'sort_order' => $i, 'is_published' => true]);
+            $asset->forceFill(['disk' => PressAsset::DISK, 'path' => $path, 'original_name' => $name, 'mime' => $mime, 'size' => strlen($bytes)]);
+
+            if (str_starts_with($mime, 'image/')) {
+                $asset->preview_path = 'press-previews/'.Str::slug($title).'.webp';
+                Storage::disk('public')->put($asset->preview_path, (string) $images->decodeBinary($bytes)->scaleDown(640, 640)->encode(new WebpEncoder(quality: 78)));
+            }
+
+            $asset->save();
+        }
+
+        // Journalists asking for access: one waiting, one approved, one declined.
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $requests = [
+            ['Maya Lin', 'The Daily Frame', 'maya@dailyframe.example', 'https://dailyframe.example', 'Feature on this year’s winners for our weekend edition.', PressRequestStatus::Pending, null, 0],
+            ['Arjun Mehta', 'Lens Culture Weekly', 'arjun@lensweekly.example', 'https://lensweekly.example', 'Interview with the overall winner.', PressRequestStatus::Approved, 20, 7],
+            ['Sam Carter', 'Personal blog', 'sam@example.test', null, 'I would like the images for my blog.', PressRequestStatus::Rejected, null, 0],
+        ];
+
+        foreach ($requests as $i => [$name, $outlet, $email, $website, $message, $status, $days, $downloads]) {
+            $press = PressRequest::query()->create(['name' => $name, 'outlet' => $outlet, 'email' => $email, 'website' => $website, 'message' => $message, 'ip' => '203.0.113.'.(10 + $i)]);
+            $press->forceFill([
+                'status' => $status,
+                'decided_by' => $status === PressRequestStatus::Pending ? null : $admin?->id,
+                'decided_at' => $status === PressRequestStatus::Pending ? null : now()->subDays(2),
+                'decision_note' => $status === PressRequestStatus::Rejected ? 'We can only give access to accredited media.' : null,
+                'access_expires_at' => $days ? now()->addDays($days) : null,
+                'downloads_count' => $downloads,
+                'last_download_at' => $downloads > 0 ? now()->subDay() : null,
+                'created_at' => now()->subDays(3 + $i),
+            ])->save();
+        }
+
+        app(GalleryCache::class)->flush();
+    }
+
     private function siteBanner(Edition $current): void
     {
         $operations = app(OperationsSettings::class);
@@ -575,9 +662,12 @@ class DemoSeeder extends Seeder
         ];
 
         $author = User::query()->where('email', self::ADMIN_EMAIL)->value('id');
+        // Phase 21: these appear as press releases on the press page.
+        $pressReleases = ['Shortlist announced', 'Winners exhibition opens in Dhaka', 'Winners gallery now online', 'Our partners for this edition', 'New prize: Emerging Talent Award'];
 
         foreach ($titles as $i => $title) {
             $post = new Post([
+                'tags' => in_array($title, $pressReleases, true) ? [Post::PRESS_TAG] : null,
                 'title' => ['en' => $title],
                 'excerpt' => ['en' => $faker->sentence(22)],
                 'body' => ['en' => '<p>'.implode('</p><p>', $faker->paragraphs(5)).'</p><h2>'.$faker->sentence(4).'</h2><p>'.implode('</p><p>', $faker->paragraphs(3)).'</p>'],

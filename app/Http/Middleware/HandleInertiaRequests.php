@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\CmsNavigation;
+use App\Services\Gallery\WinnersGallery;
 use App\Services\Impersonation;
 use App\Services\Operations\SiteBanner;
 use App\Services\Privacy\CookieConsentManager;
@@ -86,6 +87,8 @@ class HandleInertiaRequests extends Middleware
             'footerPages' => fn () => app(CmsNavigation::class)->footerPages(),
             // Visible sponsors of the active edition with their placements (Phase 19).
             'sponsors' => fn () => app(SponsorDirectory::class)->shared(),
+            // A published edition exists: the menu links the winners gallery (Phase 21).
+            'galleryPublished' => fn () => app(WinnersGallery::class)->hasWinners(),
             // Site-wide notice from Settings → Operations (Phase 20), e.g. during a gateway outage.
             'siteBanner' => fn () => app(SiteBanner::class)->current(),
         ];

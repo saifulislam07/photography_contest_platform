@@ -24,6 +24,7 @@ const nav = computed(() => [
     { label: 'Categories', route: 'categories.index', match: 'categories.*' },
     { label: 'Prizes', route: 'prizes', match: 'prizes' },
     { label: 'Jury', route: 'jury', match: 'jury' },
+    ...(page.props.galleryPublished ? [{ label: 'Winners', route: 'winners', match: 'winners*' }] : []),
     { label: 'Fees & Deadlines', route: 'fees', match: 'fees' },
     ...((page.props.sponsors ?? []).length ? [{ label: 'Sponsors', route: 'sponsors', match: 'sponsors' }] : []),
     { label: 'News', route: 'blog.index', match: 'blog.*' },
@@ -164,6 +165,8 @@ function openCookieSettings() {
                             </li>
                             <li><Link :href="route('faq')" class="hover:text-accent">{{ $t('FAQ') }}</Link></li>
                             <li><Link :href="route('blog.index')" class="hover:text-accent">{{ $t('News') }}</Link></li>
+                            <li v-if="$page.props.galleryPublished"><Link :href="route('winners.archive')" class="hover:text-accent">{{ $t('Archive') }}</Link></li>
+                            <li><Link :href="route('press')" class="hover:text-accent">{{ $t('Press') }}</Link></li>
                         </ul>
                     </nav>
                 </div>

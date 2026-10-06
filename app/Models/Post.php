@@ -24,14 +24,18 @@ use Spatie\Translatable\HasTranslations;
  * Blog / news post. Draft while published_at is null, scheduled while it is in the future.
  *
  * @property Carbon|null $published_at
+ * @property list<string>|null $tags
  */
-#[Fillable(['title', 'slug', 'excerpt', 'body', 'published_at', 'meta_title', 'meta_description'])]
+#[Fillable(['title', 'slug', 'excerpt', 'body', 'published_at', 'meta_title', 'meta_description', 'tags'])]
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
     use HasFactory, HasSlug, HasTranslations, InteractsWithMedia, LogsActivity, SanitizesHtmlTranslations;
 
     public const COVER = 'cover';
+
+    /** Posts with this tag are press releases (the press page lists them, Phase 21). */
+    public const PRESS_TAG = 'press';
 
     /** @var list<string> */
     public array $translatable = ['title', 'excerpt', 'body', 'meta_title', 'meta_description'];
@@ -54,7 +58,7 @@ class Post extends Model implements HasMedia
      */
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return ['published_at' => 'datetime', 'tags' => 'array'];
     }
 
     protected function sanitizedHtmlAttributes(): array
@@ -103,6 +107,14 @@ class Post extends Model implements HasMedia
     public function scopePublished(Builder $query): void
     {
         $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeTagged(Builder $query, string $tag): void
+    {
+        $query->whereJsonContains('tags', $tag);
     }
 
     public function isPublished(): bool

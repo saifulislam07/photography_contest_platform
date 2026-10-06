@@ -39,6 +39,10 @@
                 <x-admin::input name="published_at" label="Publish at (UTC)" type="datetime-local"
                     :value="$post->published_at?->utc()->format('Y-m-d\TH:i')"
                     hint="Empty = draft. A future time schedules the post." />
+                <div class="md:col-span-2">
+                    <x-admin::input name="tags" label="Tags" :value="implode(', ', $post->tags ?? [])" maxlength="300"
+                        hint="Comma-separated. Tag a post “press” to list it as a press release on the press page." />
+                </div>
             </div>
         </x-admin::card>
 

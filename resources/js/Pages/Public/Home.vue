@@ -42,6 +42,7 @@ const sectionProps = {
     fees: ['timeline'],
     timeline: ['timeline'],
     faq: ['faqGroups'],
+    winners: ['winners'],
 };
 
 const props = defineProps({
@@ -55,6 +56,7 @@ const props = defineProps({
     jury: { type: Array, default: () => [] },
     timeline: { type: Array, default: () => [] },
     faqGroups: { type: Array, default: () => [] },
+    winners: { type: Object, default: null },
 });
 
 const propsFor = (section) => Object.fromEntries((sectionProps[section] ?? []).map((name) => [name, props[name]]));

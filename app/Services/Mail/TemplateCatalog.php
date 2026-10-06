@@ -532,6 +532,63 @@ class TemplateCatalog
 
                 This decision is final.
                 MD),
+
+            // Phase 21: press access to the high-resolution downloads.
+            new TemplateDefinition('press.request_received', $t, 'Press request received',
+                'Confirms a journalist\'s request for the press downloads.',
+                ['name' => 'Maya Lin', 'outlet' => 'The Daily Frame'],
+                'We received your press request',
+                <<<'MD'
+                # Thank you, {{name}}
+
+                We received your request for access to the {{site_name}} press downloads for {{outlet}}.
+
+                Our team reviews requests within two working days. You will get an email with your personal download link once it is approved.
+                MD),
+
+            new TemplateDefinition('press.request_staff', $t, 'New press request (staff)',
+                'Tells the press office that a journalist asked for the press downloads.',
+                ['name' => 'Maya Lin', 'outlet' => 'The Daily Frame', 'email' => 'maya@dailyframe.example', 'website' => 'https://dailyframe.example', 'message' => 'Feature on this year\'s winners.', 'admin_url' => 'https://example.com/admin/press/requests'],
+                '[Press] {{name}} — {{outlet}}',
+                <<<'MD'
+                # New press request
+
+                **{{name}}**, {{outlet}} ({{email}})
+
+                {{website}}
+
+                [panel]{{message}}[/panel]
+
+                [button url="{{admin_url}}"]Review in admin[/button]
+                MD),
+
+            new TemplateDefinition('press.access_granted', $t, 'Press access approved',
+                'The journalist\'s personal link to the high-resolution press downloads.',
+                ['name' => 'Maya Lin', 'outlet' => 'The Daily Frame', 'access_url' => 'https://example.com/press/access/1?signature=abc', 'expires_on' => 'Mon, Dec 7, 2026'],
+                'Your access to the {{site_name}} press downloads',
+                <<<'MD'
+                # Welcome, {{name}}
+
+                Your request for {{outlet}} is approved. This link opens the high-resolution award images and the press kit:
+
+                [button url="{{access_url}}"]Open the press downloads[/button]
+
+                The link is personal and works until {{expires_on}}. Please credit every image as shown next to it.
+                MD),
+
+            new TemplateDefinition('press.request_declined', $t, 'Press request declined',
+                'Sent when staff decline a request for the press downloads.',
+                ['name' => 'Maya Lin', 'outlet' => 'The Daily Frame', 'note' => 'We can only give access to accredited media.'],
+                'Your {{site_name}} press request',
+                <<<'MD'
+                # Hello {{name}},
+
+                Thank you for your interest in {{site_name}}. We cannot give {{outlet}} access to the press downloads at the moment.
+
+                [panel]{{note}}[/panel]
+
+                The press releases and low-resolution images on our press page remain available to everyone.
+                MD),
         ];
     }
 }

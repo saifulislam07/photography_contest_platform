@@ -81,7 +81,8 @@ return [
         'notifiable' => Notifiable::class,
 
         'mail' => [
-            'to' => env('OPS_ALERT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+            // `?:` not a default: an empty OPS_ALERT_EMAIL= in .env must fall back too (spatie rejects "").
+            'to' => env('OPS_ALERT_EMAIL') ?: env('MAIL_FROM_ADDRESS') ?: 'hello@example.com',
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
                 'name' => env('MAIL_FROM_NAME', 'Example'),

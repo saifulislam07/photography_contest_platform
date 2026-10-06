@@ -7,6 +7,7 @@ use App\Enums\EntryStatus;
 use App\Models\CookieConsent;
 use App\Models\Edition;
 use App\Models\EmailLog;
+use App\Models\PressRequest;
 use App\Models\Upload;
 use App\Services\Uploads\MultipartStorage;
 use App\Settings\RetentionSettings;
@@ -34,10 +35,24 @@ class ApplyRetention extends Command
         $dry = (bool) $this->option('dry-run');
         $originals = $settings->purge_originals_after_months ? $this->purgeOriginals($settings->purge_originals_after_months, $storage, $dry) : 0;
         $logs = $settings->purge_logs_after_days ? $this->purgeLogs($settings->purge_logs_after_days, $dry) : 0;
+        $press = $this->purgePressRequests($dry);
 
-        $this->info(($dry ? '[dry run] ' : '')."Originals purged: {$originals}; log rows deleted: {$logs}.");
+        $this->info(($dry ? '[dry run] ' : '')."Originals purged: {$originals}; log rows deleted: {$logs}; press requests deleted: {$press}.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Journalists' requests (name, outlet, email, IP) go 24 months after they were made,
+     * once any access they gave has expired (Phase 21, docs/privacy-data-map.md).
+     */
+    private function purgePressRequests(bool $dry): int
+    {
+        $query = PressRequest::query()
+            ->where('created_at', '<', now()->subMonths(24))
+            ->where(fn ($q) => $q->whereNull('access_expires_at')->orWhere('access_expires_at', '<', now()));
+
+        return $dry ? $query->count() : $query->delete();
     }
 
     /**

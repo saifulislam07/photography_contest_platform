@@ -31,6 +31,8 @@ use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\Admin\PressAssetController;
+use App\Http\Controllers\Admin\PressRequestController;
 use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
@@ -106,6 +108,8 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::get('moderation', [SettingsController::class, 'editModeration'])->name('moderation');
     Route::get('privacy', [SettingsController::class, 'editPrivacy'])->name('privacy');
     Route::put('privacy', [SettingsController::class, 'updatePrivacy'])->middleware('can:settings.update')->name('privacy.update');
+    Route::get('gallery', [SettingsController::class, 'editGallery'])->name('gallery');
+    Route::put('gallery', [SettingsController::class, 'updateGallery'])->middleware('can:settings.update')->name('gallery.update');
     Route::put('moderation', [SettingsController::class, 'updateModeration'])->middleware('can:settings.update')->name('moderation.update');
     Route::put('billing', [SettingsController::class, 'updateBilling'])->middleware('can:settings.update')->name('billing.update');
     Route::get('analytics', [SettingsController::class, 'editAnalytics'])->name('analytics');
@@ -120,6 +124,20 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
 });
 
 // Operations: payment kill switches, site banner, health (Phase 20)
+// Press: journalists' access requests and the press kit (Phase 21)
+Route::middleware('can:press.view')->prefix('press')->name('press.')->group(function () {
+    Route::get('requests', [PressRequestController::class, 'index'])->name('requests.index');
+    Route::post('requests/{pressRequest}/decision', [PressRequestController::class, 'decide'])->middleware(['can:press.manage', 'throttle:60,1'])->name('requests.decide');
+    Route::get('assets', [PressAssetController::class, 'index'])->name('assets.index');
+    Route::middleware('can:press.manage')->group(function () {
+        Route::get('assets/create', [PressAssetController::class, 'create'])->name('assets.create');
+        Route::post('assets', [PressAssetController::class, 'store'])->middleware('throttle:30,1')->name('assets.store');
+        Route::get('assets/{asset}/edit', [PressAssetController::class, 'edit'])->name('assets.edit');
+        Route::put('assets/{asset}', [PressAssetController::class, 'update'])->middleware('throttle:30,1')->name('assets.update');
+        Route::delete('assets/{asset}', [PressAssetController::class, 'destroy'])->name('assets.destroy');
+    });
+});
+
 Route::middleware('can:operations.view')->group(function () {
     Route::get('operations', [OperationsController::class, 'edit'])->name('operations.edit');
     Route::put('operations/payments', [OperationsController::class, 'updatePayments'])->middleware(['can:operations.payments', 'throttle:20,1'])->name('operations.payments');

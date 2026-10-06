@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\BuildShowcase;
+use App\Services\Gallery\GalleryCache;
+use App\Services\Gallery\WinnersGallery;
 use App\Settings\AnalyticsSettings;
 use App\Settings\BillingSettings;
 use App\Settings\BrandingSettings;
+use App\Settings\GallerySettings;
 use App\Settings\GeneralSettings;
 use App\Settings\ModerationSettings;
 use App\Settings\RetentionSettings;
@@ -226,6 +230,43 @@ class SettingsController extends Controller
         $this->log('retention');
 
         return back()->with('status', 'Retention settings saved. They apply at the next daily run.');
+    }
+
+    public function editGallery(GallerySettings $settings): View
+    {
+        return view('admin::settings.gallery', ['settings' => $settings]);
+    }
+
+    /**
+     * Winners gallery and press downloads (Phase 21). Changing which images are watermarked
+     * or shown rebuilds the gallery images of the published editions in the background.
+     */
+    public function updateGallery(Request $request, GallerySettings $settings, WinnersGallery $gallery, GalleryCache $cache): RedirectResponse
+    {
+        $data = $request->validate([
+            'winners_unwatermarked' => ['boolean'],
+            'show_finalists' => ['boolean'],
+            'press_access_days' => ['required', 'integer', 'between:1,365'],
+            'press_link_minutes' => ['required', 'integer', 'between:5,1440'],
+        ]);
+
+        $rebuild = $settings->winners_unwatermarked !== (bool) ($data['winners_unwatermarked'] ?? false)
+            || $settings->show_finalists !== (bool) ($data['show_finalists'] ?? false);
+
+        $settings->winners_unwatermarked = (bool) ($data['winners_unwatermarked'] ?? false);
+        $settings->show_finalists = (bool) ($data['show_finalists'] ?? false);
+        $settings->press_access_days = (int) $data['press_access_days'];
+        $settings->press_link_minutes = (int) $data['press_link_minutes'];
+        $settings->save();
+        $cache->flush();
+
+        if ($rebuild) {
+            $gallery->publishedEditions()->each(fn ($edition) => BuildShowcase::dispatch($edition));
+        }
+
+        $this->log('gallery');
+
+        return back()->with('status', $rebuild ? 'Gallery settings saved. The gallery images are being rebuilt in the background.' : 'Gallery settings saved.');
     }
 
     public function editAnalytics(AnalyticsSettings $settings): View

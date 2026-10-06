@@ -1,6 +1,6 @@
 # Security review (Phase 20)
 
-Reviewed 2026-10-06 against the code at the Phase 20 commit. Re-run the route part
+Reviewed 2026-10-06 against the code at the Phase 20 commit; routes updated for Phase 21. Re-run the route part
 whenever routes change: `tests/Feature/Hardening/RouteSecurityTest.php` fails when a new
 guest-facing write route has no rate limit or a new admin route has no permission check.
 
@@ -64,6 +64,8 @@ Legend: *Login / area* = authentication and area middleware; *Permission* = `can
 | Area | Who | Authorization | Rate limits | Notes |
 |---|---|---|---|---|
 | Public site | anyone | — | every write (contact, notify, newsletter, cookie consent, locale, guardian consent, certificate check) | Turnstile on forms that send mail |
+| Winners gallery, archive, share images (Phase 21) | anyone | only editions with published results; photographers named only with their consent | share images 120/min (rendered once, then cached) | `WinnersGallery` is the single source; tests cover the embargo |
+| Press area (Phase 21) | anyone; downloads: approved press | access request reviewed by `press.manage`; every download is a signed URL valid for minutes **and** checks the request is still approved | request 5/min + Turnstile, downloads 60/min | files stay on private disks; downloads logged |
 | Authentication | Fortify | guest / auth | login (5/min per account + 20/min per IP), register, password email/reset, 2FA, password confirm, password change | lockout after failures shows Turnstile |
 | Account (`/account`) | photographers | `photographer.area`, `terms.accepted`; ownership checked in each controller (others' orders, entries, invoices, payouts → 404) | cart, checkout, entries, appeals, privacy requests, payout details, avatar upload | payout bank details encrypted at rest (Phase 18) |
 | Upload API | verified users | uploads are owned by their user (`UploadController::ensureOwner`, others → 404); entry uploads need an open submission period | `uploads` 30/min, `upload-parts` 1200/min per user | bytes go browser → R2; PHP only signs URLs |
@@ -119,15 +121,16 @@ UI translations and locales sent as Inertia *once* props (not repeated on every 
 
 ## 5. Full route list
 
-Generated from `php artisan route:list --json -v` (357 routes). *Login / area* lists
+Generated from `php artisan route:list --json -v` (378 routes). *Login / area* lists
 authentication and area middleware; ownership checks inside controllers are not visible here
 (see the summary above).
 
-### Public site (30)
+### Public site (41)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
 | GET | `/` | — | — | — |  |
+| GET | `archive` | — | — | — |  |
 | GET | `blog` | — | — | — |  |
 | GET | `blog/{slug}` | — | — | — |  |
 | GET | `categories` | — | — | — |  |
@@ -150,10 +153,20 @@ authentication and area middleware; ownership checks inside controllers are not 
 | POST | `newsletter/unsubscribe/{subscriber}` | signed | — | — |  |
 | POST | `notify` | — | — | subscribe | turnstile |
 | GET | `notify/confirm/{token}` | — | — | 20,1 |  |
+| GET | `og/winners/{year}/{code}.jpg` | — | — | 120,1 |  |
+| GET | `press` | — | — | — |  |
+| GET | `press/access/{pressRequest}` | signed | — | 20,1 |  |
+| GET | `press/download/{pressRequest}/{type}/{id}` | signed | — | 60,1 |  |
+| POST | `press/leave` | — | — | 20,1 |  |
+| POST | `press/requests` | — | — | 5,1 | turnstile |
 | GET | `prizes` | — | — | — |  |
 | GET | `robots.txt` | — | — | — |  |
 | GET | `sponsors` | — | — | — |  |
 | GET | `verify/{code}` | — | — | 30,1 |  |
+| GET | `winners` | — | — | — |  |
+| GET | `winners/{year}` | — | — | — |  |
+| GET | `winners/{year}/entry/{code}` | — | — | — |  |
+| GET | `winners/{year}/{category}` | — | — | — |  |
 | GET | `{fallbackPlaceholder}` | — | — | — |  |
 | GET | `{type}` | — | — | — |  |
 | GET | `{type}/versions/{version}` | — | — | — |  |
@@ -285,7 +298,7 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `sponsor` | auth, verified, sponsor.area | — | — |  |
 | GET | `sponsor/report.pdf` | auth, verified, sponsor.area | — | 20,1 |  |
 
-### Admin (202)
+### Admin (212)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
@@ -433,6 +446,14 @@ authentication and area middleware; ownership checks inside controllers are not 
 | DELETE | `admin/posts/{post}` | auth, verified, admin.area, two-factor.required | cms.delete | — |  |
 | PUT | `admin/posts/{post}` | auth, verified, admin.area, two-factor.required | cms.update | — |  |
 | GET | `admin/posts/{post}/edit` | auth, verified, admin.area, two-factor.required | cms.update | — |  |
+| GET | `admin/press/assets` | auth, verified, admin.area, two-factor.required | press.view | — |  |
+| POST | `admin/press/assets` | auth, verified, admin.area, two-factor.required | press.view, press.manage | 30,1 |  |
+| GET | `admin/press/assets/create` | auth, verified, admin.area, two-factor.required | press.view, press.manage | — |  |
+| DELETE | `admin/press/assets/{asset}` | auth, verified, admin.area, two-factor.required | press.view, press.manage | — |  |
+| PUT | `admin/press/assets/{asset}` | auth, verified, admin.area, two-factor.required | press.view, press.manage | 30,1 |  |
+| GET | `admin/press/assets/{asset}/edit` | auth, verified, admin.area, two-factor.required | press.view, press.manage | — |  |
+| GET | `admin/press/requests` | auth, verified, admin.area, two-factor.required | press.view | — |  |
+| POST | `admin/press/requests/{pressRequest}/decision` | auth, verified, admin.area, two-factor.required | press.view, press.manage | 60,1 |  |
 | GET | `admin/privacy` | auth, verified, admin.area, two-factor.required | privacy.view | — |  |
 | POST | `admin/privacy/{privacyRequest}/cancel` | auth, verified, admin.area, two-factor.required | privacy.manage | — |  |
 | GET | `admin/profile` | auth, verified, admin.area, two-factor.required | — | — |  |
@@ -445,6 +466,8 @@ authentication and area middleware; ownership checks inside controllers are not 
 | PUT | `admin/settings/billing` | auth, verified, admin.area, two-factor.required | settings.view, settings.update | — |  |
 | GET | `admin/settings/branding` | auth, verified, admin.area, two-factor.required | settings.view | — |  |
 | PUT | `admin/settings/branding` | auth, verified, admin.area, two-factor.required | settings.view, settings.update | — |  |
+| GET | `admin/settings/gallery` | auth, verified, admin.area, two-factor.required | settings.view | — |  |
+| PUT | `admin/settings/gallery` | auth, verified, admin.area, two-factor.required | settings.view, settings.update | — |  |
 | GET | `admin/settings/general` | auth, verified, admin.area, two-factor.required | settings.view | — |  |
 | PUT | `admin/settings/general` | auth, verified, admin.area, two-factor.required | settings.view, settings.update | — |  |
 | GET | `admin/settings/mail` | auth, verified, admin.area, two-factor.required | settings.view | — |  |

@@ -37,6 +37,7 @@
         <!-- Tests fake these disks; keep a local demo .env (UPLOADS_DISK=local…) from leaking in. -->
         <env name="UPLOADS_DISK" value="s3_private"/>
         <env name="UPLOADS_PUBLIC_DISK" value="s3_public"/>
+        <env name="BACKUP_DISK" value="s3_backups"/>
         <env name="PAYMENTS_FAKE_ENABLED" value="false"/>
         <env name="SPONSOR_COUNTER" value="database"/>
         <env name="SESSION_DRIVER" value="array"/>

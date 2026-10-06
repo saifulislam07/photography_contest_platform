@@ -3,6 +3,7 @@
 namespace App\Services\Uploads;
 
 use App\Models\Upload;
+use App\Services\Gallery\ShowcaseImages;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -44,6 +45,13 @@ class UploadFiles
             } catch (Throwable $e) {
                 report($e);
             }
+        }
+
+        // Winners gallery and press images (Phase 21).
+        try {
+            app(ShowcaseImages::class)->delete($upload);
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 }

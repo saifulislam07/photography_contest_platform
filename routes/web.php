@@ -31,9 +31,11 @@ use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\CookieConsentController;
 use App\Http\Controllers\Site\EmailUnsubscribeController;
 use App\Http\Controllers\Site\LegalController;
+use App\Http\Controllers\Site\PressController;
 use App\Http\Controllers\Site\PublicPagesController;
 use App\Http\Controllers\Site\SponsorTrackingController;
 use App\Http\Controllers\Site\SubscriptionController;
+use App\Http\Controllers\Site\WinnersController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +48,25 @@ Route::get('jury', [PublicPagesController::class, 'jury'])->name('jury');
 Route::get('fees-and-deadlines', [PublicPagesController::class, 'fees'])->name('fees');
 Route::get('faq', [PublicPagesController::class, 'faq'])->name('faq');
 Route::get('sponsors', [PublicPagesController::class, 'sponsors'])->name('sponsors');
+
+// Winners gallery and archive (Phase 21): published editions only.
+Route::get('winners', [WinnersController::class, 'latest'])->name('winners');
+Route::get('archive', [WinnersController::class, 'archive'])->name('winners.archive');
+Route::prefix('winners/{year}')->whereNumber('year')->group(function () {
+    Route::get('/', [WinnersController::class, 'edition'])->name('winners.edition');
+    Route::get('entry/{code}', [WinnersController::class, 'entry'])->where('code', '[A-Za-z0-9-]{4,20}')->name('winners.entry');
+    Route::get('{category}', [WinnersController::class, 'category'])->where('category', '[a-z0-9-]+')->name('winners.category');
+});
+Route::get('og/winners/{year}/{code}.jpg', [WinnersController::class, 'ogImage'])
+    ->whereNumber('year')->where('code', '[A-Za-z0-9-]{4,20}')->middleware('throttle:120,1')->name('og.winner');
+
+// Press area (Phase 21): downloads need an approved request, then short-lived signed links.
+Route::get('press', [PressController::class, 'show'])->name('press');
+Route::post('press/requests', [PressController::class, 'requestAccess'])->middleware(['throttle:5,1', 'turnstile'])->name('press.request');
+Route::get('press/access/{pressRequest}', [PressController::class, 'access'])->middleware(['signed', 'throttle:20,1'])->name('press.access');
+Route::post('press/leave', [PressController::class, 'leave'])->middleware('throttle:20,1')->name('press.leave');
+Route::get('press/download/{pressRequest}/{type}/{id}', [PressController::class, 'download'])
+    ->whereIn('type', ['asset', 'image'])->whereNumber('id')->middleware(['signed', 'throttle:60,1'])->name('press.download');
 
 // Sponsor exposure (Phase 19): outbound clicks and the strips' impression beacon — counts only.
 Route::get('go/s/{sponsor}/{placement}', [SponsorTrackingController::class, 'click'])->middleware('throttle:60,1')->name('sponsors.go');

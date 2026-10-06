@@ -11,6 +11,10 @@
         @endif
         {{-- Brand colours from the admin override the Tailwind theme tokens. --}}
         <style>:root{@foreach ($branding->cssVariables() as $var => $value){{ $var }}:{{ $value }};@endforeach}</style>
+        {{-- The page's largest photo starts loading before the JavaScript (winners gallery, Phase 21). --}}
+        @if (! empty($preloadImage))
+            <link rel="preload" as="image" href="{{ $preloadImage['src'] }}" imagesrcset="{{ $preloadImage['srcset'] }}" imagesizes="100vw" fetchpriority="high">
+        @endif
         @routes(nonce: \Illuminate\Support\Facades\Vite::cspNonce())
         @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead

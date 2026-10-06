@@ -17,8 +17,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * Photographer profile (1:1 with User). The country lives on users.country.
  *
  * @property Carbon|null $date_of_birth
+ * @property bool $show_in_gallery
  */
-#[Fillable(['display_name', 'city', 'bio', 'website', 'instagram', 'date_of_birth', 'phone'])]
+#[Fillable(['display_name', 'city', 'bio', 'website', 'instagram', 'date_of_birth', 'phone', 'show_in_gallery'])]
 class Profile extends Model implements HasMedia
 {
     use InteractsWithMedia, LogsActivity;
@@ -41,7 +42,7 @@ class Profile extends Model implements HasMedia
      */
     protected function casts(): array
     {
-        return ['date_of_birth' => 'date'];
+        return ['date_of_birth' => 'date', 'show_in_gallery' => 'boolean'];
     }
 
     public function getActivitylogOptions(): LogOptions

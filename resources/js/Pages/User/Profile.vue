@@ -25,6 +25,7 @@ const form = useForm({
     instagram: props.profile.instagram ?? '',
     date_of_birth: props.profile.dateOfBirth ?? '',
     phone: props.profile.phone ?? '',
+    show_in_gallery: props.profile.showInGallery ?? true,
     avatar: null,
     remove_avatar: false,
 });
@@ -126,6 +127,20 @@ function submit() {
                         <p class="mt-1 text-xs text-muted">{{ $t('Only used to reach winners. Never shown publicly.') }}</p>
                         <InputError :message="form.errors.phone" />
                     </div>
+                </section>
+
+                <section class="rounded-xl border border-line bg-white p-5">
+                    <h2 class="font-semibold">{{ $t('Public display') }}</h2>
+                    <label class="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+                        <input v-model="form.show_in_gallery" type="checkbox" class="mt-0.5 size-4 accent-[var(--color-ink)]" />
+                        <span>
+                            <span class="font-medium">{{ $t('Show my name, country and short bio with my photographs') }}</span>
+                            <span class="mt-1 block text-muted">
+                                {{ $t('If your work wins an award or reaches the final, it appears in the public winners gallery and may be sent to the press. With this ticked, it is credited to your display name with your country and bio. Untick it and your photographs are shown without your name. Your email, phone and date of birth are never shown.') }}
+                            </span>
+                        </span>
+                    </label>
+                    <InputError :message="form.errors.show_in_gallery" />
                 </section>
 
                 <div class="max-w-xs">

@@ -43,6 +43,25 @@ removes. The organiser's privacy policy must match this document. The code is in
 | Activity log | links to the deleted user id; removed by log retention | same |
 | Privacy request row | kept (no user link): proof the deletion was done | kept |
 
+## Public display (winners gallery and press, Phase 21)
+
+Once an edition's results are published, entries that won an award or reached the final appear
+in the public gallery (`/winners`) and award images in the press area.
+
+- **What is shown**: the photographs, titles, captions, locations, the statement and the jury
+  citation — and, only when *Profile → Public display* is ticked (default on, explained on the
+  profile page), the display name (or name), country and the first 280 characters of the bio.
+  Email, phone, date of birth, city, links and the avatar are never shown.
+- **Turning it off** hides the name everywhere at once (the gallery cache is cleared): pages, share
+  images and press credits ("Courtesy of …"). Share images already copied by social networks
+  cannot be recalled.
+- **Deleted accounts** (anonymised) are always shown without a name.
+- Disqualified or withdrawn entries leave the gallery.
+
+**Press requests**: a journalist's name, outlet, email, website, message and IP address are stored
+to review the request. They are deleted 24 months after the request, once any access has expired
+(`privacy:retention`). Downloads are logged (activity log `press`).
+
 ## Data export
 
 Settings → *Your data* → *Request my data* (one a day). A queued job builds a ZIP containing:

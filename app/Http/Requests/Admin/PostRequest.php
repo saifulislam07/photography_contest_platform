@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Models\Post;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class PostRequest extends FormRequest
@@ -40,6 +41,8 @@ class PostRequest extends FormRequest
             'published_at' => ['nullable', 'date'],
             'cover' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:10240'],
             'remove_cover' => ['boolean'],
+            // Comma-separated; "press" lists the post on the press page (Phase 21).
+            'tags' => ['nullable', 'string', 'max:300'],
         ];
     }
 
@@ -55,6 +58,14 @@ class PostRequest extends FormRequest
         }
 
         $data['published_at'] = filled($data['published_at'] ?? null) ? $data['published_at'] : null;
+
+        $tags = collect(explode(',', (string) ($data['tags'] ?? '')))
+            ->map(fn (string $tag) => Str::slug(trim($tag)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $data['tags'] = $tags === [] ? null : $tags;
 
         if (blank($data['slug'] ?? null)) {
             unset($data['slug']);

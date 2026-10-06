@@ -214,8 +214,14 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [~] AC: load test results recorded — *developer-machine runs in `docs/load-test-results.md` (found the shared throttle counter); the staging capacity run is still to do*
 
 ## Phase 21 — Winners gallery, archive and press kit
-- [ ] Winners routes + gallery, series display, archive, OG images, press assets + approvals, home winners
-- [ ] AC: embargo, profile visibility, press approval, Lighthouse 90+
+- [x] `/winners`, `/winners/{year}`, `/winners/{year}/{category}`, `/winners/{year}/entry/{code}` — published editions only; CSS justified grid, keyboard lightbox, award badges, citations, series as a sequence with the statement
+- [x] Gallery images after publishing (`BuildShowcase`, `gallery:build`): responsive WebP, winners unwatermarked (setting), press JPEGs up to 4000 px
+- [x] Profile → Public display (default on, explained); hidden and deleted photographers never named
+- [x] `/archive` with covers and winners/finalists/categories/jury counts; dynamic 1200 × 630 share images per entry; sitemap
+- [x] Press: releases (posts tagged `press`), `PressAsset` press kit, access requests approved by staff, emailed personal link, short-lived signed downloads; 24-month retention
+- [x] Home page and menu show real winners (`config/home.php`); `docs/gallery.md`
+- [x] AC: tests — embargo, profile visibility, press downloads need approval (and expiry, revocation, signatures)
+- [~] AC: Lighthouse performance 90+ on the gallery page (mobile) — *measured locally behind an HTTP/2 + gzip proxy like production: gallery 90–99, category 92–97, entry 98–99, archive 97–98 (`docs/gallery.md`); confirm on staging behind Cloudflare*
 
 ## Phase 22 — People's Choice public voting
 - [ ] PublicVotingRound, voting pages, email-confirmed votes, anti-fraud, results, entrant emails

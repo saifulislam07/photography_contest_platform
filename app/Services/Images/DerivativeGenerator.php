@@ -3,12 +3,9 @@
 namespace App\Services\Images;
 
 use App\Services\Uploads\UploadFiles;
-use App\Settings\WatermarkSettings;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
-use Intervention\Image\Alignment;
 use Intervention\Image\Encoders\JpegEncoder;
-use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use RuntimeException;
 
@@ -21,10 +18,8 @@ use RuntimeException;
  */
 class DerivativeGenerator
 {
-    public function __construct(
-        private readonly ImageManager $images,
-        private readonly WatermarkSettings $watermark,
-    ) {
+    public function __construct(private readonly Watermarker $watermarker)
+    {
         //
     }
 
@@ -42,7 +37,7 @@ class DerivativeGenerator
         $this->put('private', $keys['preview'], $this->jpeg($preview, $spec['preview']['quality']));
 
         $public = (clone $preview)->scaleDown($spec['public']['long_edge'], $spec['public']['long_edge']);
-        $this->applyWatermark($public);
+        $this->watermarker->apply($public);
         $this->put('public', $keys['public'], $this->jpeg($public, $spec['public']['quality']));
 
         $thumb = (clone $preview)->scaleDown($spec['thumb']['long_edge'], $spec['thumb']['long_edge']);
@@ -81,25 +76,5 @@ class DerivativeGenerator
         $disk = $visibility === 'public' ? config('uploads.public_disk') : config('uploads.disk');
 
         Storage::disk((string) $disk)->put($key, $contents, ['visibility' => $visibility, 'ContentType' => 'image/jpeg']);
-    }
-
-    private function applyWatermark(ImageInterface $image): void
-    {
-        if (! $this->watermark->image || ! Storage::disk('public')->exists($this->watermark->image)) {
-            return;
-        }
-
-        $mark = $this->images->decodeBinary((string) Storage::disk('public')->get($this->watermark->image));
-        $mark->scaleDown((int) round($image->width() * max(5, min(60, $this->watermark->scale)) / 100));
-
-        $margin = (int) round($image->width() * 0.03);
-
-        $image->insert(
-            $mark,
-            $this->watermark->position === 'center' ? 0 : $margin,
-            $this->watermark->position === 'center' ? 0 : $margin,
-            Alignment::tryFrom($this->watermark->position) ?? Alignment::BOTTOM_RIGHT,
-            max(0, min(100, $this->watermark->opacity)) / 100,
-        );
     }
 }

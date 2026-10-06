@@ -11,6 +11,7 @@
         'storage' => ['Storage', 'storage'],
         'sitemap' => ['Sitemap', 'sitemap'],
         'watermark' => ['Watermark', 'watermark'],
+        'gallery' => ['Gallery & press', 'photo'],
     ];
 @endphp
 

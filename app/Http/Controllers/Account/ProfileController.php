@@ -33,6 +33,7 @@ class ProfileController extends Controller
                 'instagram' => $profile->instagram,
                 'dateOfBirth' => $profile->date_of_birth?->toDateString(),
                 'phone' => $profile->phone,
+                'showInGallery' => $profile->show_in_gallery ?? true,
                 'avatarUrl' => $profile->avatarUrl(),
             ],
             'completeness' => $profile->completeness($user),
@@ -59,13 +60,22 @@ class ProfileController extends Controller
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ()\-]{6,30}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'],
             'remove_avatar' => ['boolean'],
+            // Winners gallery and press credit (Phase 21).
+            'show_in_gallery' => ['boolean'],
         ]);
 
         $profile = $user->profileOrCreate();
         $profile->fill([
             ...Arr::only($data, ['display_name', 'city', 'bio', 'website', 'date_of_birth', 'phone']),
             'instagram' => $this->instagramHandle($data['instagram'] ?? null),
+            'show_in_gallery' => $request->boolean('show_in_gallery', true),
         ])->save();
+
+        if ($profile->wasChanged('show_in_gallery')) {
+            activity('profile')->causedBy($user)->performedOn($profile)->event('gallery_display_changed')
+                ->withProperties(['show_in_gallery' => $profile->show_in_gallery])
+                ->log($profile->show_in_gallery ? 'Allowed public display in the winners gallery' : 'Turned off public display in the winners gallery');
+        }
 
         if ($user->country !== $data['country']) {
             $user->forceFill(['country' => $data['country']])->save();
