@@ -100,7 +100,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (() => {
             const form = document.getElementById('template-form');
             const frame = document.getElementById('preview-frame');

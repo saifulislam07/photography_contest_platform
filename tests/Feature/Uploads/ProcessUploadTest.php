@@ -246,6 +246,19 @@ describe('duplicates', function () {
             ->and($match->same_user)->toBeFalse();
     });
 
+    it('flags only the closest matches of a widely copied picture', function () {
+        config(['uploads.processing.duplicate_max_matches' => 2]);
+        $bytes = TestImages::jpeg(2400, 1600, 'colour', 9);
+
+        foreach (range(1, 3) as $copy) {
+            process(storedUpload($bytes, ['user_id' => User::factory()->create()->id]));
+        }
+        $last = process(storedUpload($bytes, ['user_id' => User::factory()->create()->id]));
+
+        expect(UploadDuplicate::where('upload_id', $last->id)->count())->toBe(2)
+            ->and($last->meta['duplicate_count'])->toBe(2);
+    });
+
     it('does not flag different pictures or other editions', function () {
         process(storedUpload(TestImages::jpeg(2400, 1600, 'colour', 11)));
         $different = process(storedUpload(TestImages::jpeg(2400, 1600, 'colour', 99)));

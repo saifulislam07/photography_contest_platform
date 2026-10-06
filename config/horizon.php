@@ -268,13 +268,20 @@ return [
     ],
 
     'environments' => [
-        'production' => [
-            'supervisor-default' => ['maxProcesses' => 5, 'balanceMaxShift' => 1, 'balanceCooldown' => 3],
-            'supervisor-media' => ['maxProcesses' => 6, 'balanceMaxShift' => 1, 'balanceCooldown' => 3],
-            'supervisor-mail' => ['maxProcesses' => 2],
-            'supervisor-payments' => ['maxProcesses' => 3],
+        // Sized for deadline night (Phase 20, docs/runbook.md → "Scale up before a deadline"):
+        // raise the HORIZON_*_PROCESSES values in .env, then `php artisan horizon:terminate`.
+        // A media worker can use UPLOADS_JOB_MEMORY (1.5 GB) on a large original: keep
+        // HORIZON_MEDIA_PROCESSES × 1.5 GB below the worker server's free memory.
+        'production' => $production = [
+            'supervisor-default' => ['minProcesses' => 2, 'maxProcesses' => (int) env('HORIZON_DEFAULT_PROCESSES', 6), 'balanceMaxShift' => 2, 'balanceCooldown' => 3],
+            'supervisor-media' => ['minProcesses' => 2, 'maxProcesses' => (int) env('HORIZON_MEDIA_PROCESSES', 6), 'balanceMaxShift' => 2, 'balanceCooldown' => 3],
+            'supervisor-mail' => ['maxProcesses' => (int) env('HORIZON_MAIL_PROCESSES', 2)],
+            'supervisor-payments' => ['maxProcesses' => (int) env('HORIZON_PAYMENTS_PROCESSES', 3)],
             'supervisor-exports' => ['maxProcesses' => 1],
         ],
+
+        // Staging mirrors production so load tests measure the real worker layout.
+        'staging' => $production,
 
         'local' => [
             'supervisor-default' => ['maxProcesses' => 2],

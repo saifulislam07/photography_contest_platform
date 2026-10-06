@@ -11,7 +11,7 @@
         @if ($report)
             <div class="flex flex-wrap items-center gap-2">
                 <form method="GET">
-                    <select name="edition" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" onchange="this.form.submit()">
+                    <select name="edition" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" data-autosubmit>
                         @foreach ($editions as $edition)
                             <option value="{{ $edition->id }}" @selected($report['edition']->is($edition))>{{ $edition->name }}</option>
                         @endforeach

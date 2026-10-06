@@ -10,7 +10,7 @@
     <form method="GET" class="mb-4 flex flex-wrap items-end gap-3">
         <label class="text-sm">
             <span class="mb-1 block font-medium text-gray-700">Stage</span>
-            <select name="stage" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" onchange="this.form.submit()">
+            <select name="stage" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" data-autosubmit>
                 <option value="">All stages</option>
                 @foreach (array_reverse(\App\Enums\ResultStage::cases()) as $case)
                     <option value="{{ $case->value }}" @selected($stage === $case)>{{ $case->label() }}</option>
@@ -19,7 +19,7 @@
         </label>
         <label class="text-sm">
             <span class="mb-1 block font-medium text-gray-700">Category</span>
-            <select name="category" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" onchange="this.form.submit()">
+            <select name="category" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" data-autosubmit>
                 <option value="">All categories</option>
                 @foreach ($categories as $category)
                     <option value="{{ $category->id }}" @selected((int) request('category') === $category->id)>{{ $category->name }}</option>

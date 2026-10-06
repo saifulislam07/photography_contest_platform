@@ -29,3 +29,8 @@ Thumbs.db
 
 # Local login accounts (see credentials.example.txt)
 /credentials.txt
+
+# Load-test fixtures (tests/load/make-fixture.php) and the deploy release marker
+/tests/load/fixtures/
+/tests/load/results/
+/RELEASE

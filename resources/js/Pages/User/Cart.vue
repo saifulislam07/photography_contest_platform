@@ -13,6 +13,7 @@ const props = defineProps({
     currency: { type: Object, default: null },
     timezone: { type: String, default: null },
     gateways: { type: Array, default: () => [] },
+    paymentsPaused: { type: Boolean, default: false },
     pendingOrder: { type: Object, default: null },
     checkoutEnabled: { type: Boolean, default: false },
     guardian: { type: Object, default: null }, // under 18: { required, consent }
@@ -206,6 +207,7 @@ const daysUntilRise = computed(() => {
                             {{ gateway.label }}
                         </label>
                     </fieldset>
+                    <p v-else-if="!isFree && paymentsPaused" class="text-sm text-accent">{{ $t('Online payment is paused for a short while. Your cart is saved — please try again soon.') }}</p>
                     <p v-else-if="!isFree" class="text-sm text-accent">{{ $t('Online payment in :currency is not available yet. Please check back soon.', { currency: price.currency }) }}</p>
 
                     <InputError :message="checkoutForm.errors.gateway || checkoutForm.errors.cart || checkoutForm.errors.code || checkoutForm.errors.guardian" />

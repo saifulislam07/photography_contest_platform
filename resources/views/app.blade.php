@@ -11,7 +11,7 @@
         @endif
         {{-- Brand colours from the admin override the Tailwind theme tokens. --}}
         <style>:root{@foreach ($branding->cssVariables() as $var => $value){{ $var }}:{{ $value }};@endforeach}</style>
-        @routes
+        @routes(nonce: \Illuminate\Support\Facades\Vite::cspNonce())
         @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
         @include('partials.analytics')

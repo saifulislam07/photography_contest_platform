@@ -27,7 +27,7 @@
         <link rel="icon" href="{{ $favicon }}">
     @endif
     {{-- Restore the collapsed sidebar before paint to avoid a layout jump. --}}
-    <script>try { if (localStorage.getItem('admin.sidebar') === 'collapsed' && innerWidth >= 1024) document.documentElement.dataset.sidebar = 'collapsed'; } catch (e) {}</script>
+    <script @nonce>try { if (localStorage.getItem('admin.sidebar') === 'collapsed' && innerWidth >= 1024) document.documentElement.dataset.sidebar = 'collapsed'; } catch (e) {}</script>
     <style>:root{--color-accent:{{ $branding->primary_color }};--color-accent-dark:{{ $branding->primary_dark_color }};}</style>
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
     @stack('head')
@@ -122,6 +122,23 @@
                 </div>
             </div>
         </header>
+
+        {{-- Kill switches stay visible to staff while they are on (Settings → Operations). --}}
+        @php($operations = app(\App\Settings\OperationsSettings::class))
+        @if ($operations->paused_gateways || $operations->bannerVisible())
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6 lg:px-8" role="status">
+                <x-admin::icon name="warning" size="size-4" />
+                @if ($operations->paused_gateways)
+                    <span>Paused at checkout: <strong>{{ implode(', ', $operations->paused_gateways) }}</strong></span>
+                @endif
+                @if ($operations->bannerVisible())
+                    <span>Site banner is showing ({{ $operations->banner_level }})</span>
+                @endif
+                @can('operations.view')
+                    <a href="{{ route('admin.operations.edit') }}" class="font-medium underline underline-offset-2">Operations</a>
+                @endcan
+            </div>
+        @endif
 
         <main class="admin-main w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
             @hasSection('header-actions')

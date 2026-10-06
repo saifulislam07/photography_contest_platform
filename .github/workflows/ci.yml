@@ -99,3 +99,14 @@ jobs:
           php artisan app:queue-check media --wait=60
           php artisan horizon:terminate
           cat horizon.log
+
+      # Phase 20: take a real backup and restore it into a scratch database (docs/runbook.md).
+      - name: Backup and restore rehearsal
+        env:
+          BACKUP_DISK: local
+          BACKUP_ARCHIVE_PASSWORD: ci-rehearsal
+          CACHE_STORE: array
+        run: |
+          php artisan migrate --force --seed --seeder=RolesAndPermissionsSeeder
+          php artisan backup:run --only-db --disable-notifications
+          php artisan backup:restore-test

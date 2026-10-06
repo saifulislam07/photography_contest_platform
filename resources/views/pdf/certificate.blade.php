@@ -79,7 +79,7 @@
     </div>
 </div>
 @if (! empty($screen))
-    <script>
+    <script @nonce>
         // Fit the A4 page into the preview frame.
         const fit = () => { const page = document.querySelector('.page'); page.style.transform = `scale(${innerWidth / page.offsetWidth})`; };
         addEventListener('resize', fit); fit();

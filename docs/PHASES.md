@@ -202,8 +202,16 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: placements, click counting, data isolation
 
 ## Phase 20 — Hardening, observability and deployment
-- [ ] Security headers/CSP, Sentry, /health, backups, indexes, deploy scripts, k6 load tests, runbook, kill switches
-- [ ] AC: CSP clean, restore tested, load test results recorded
+- [x] Security headers + nonce CSP (report-uri → Sentry), HSTS, secure cookies, Cloudflare trusted proxies; route review in `docs/security-review.md` with regression tests; per-route rate-limit counters (load-test finding)
+- [x] Sentry for Laravel and Vue (release from `RELEASE`, PII scrubbing), `/health` (DB, Redis, queue lag, storage, Horizon, scheduler heartbeat), Horizon long-wait alerts (mail/Slack)
+- [x] Backups: daily DB dump to the R2 backup bucket, 30 days, monitor + failure alerts; `backup:restore-test` (also a CI step)
+- [x] Performance: index migration from an EXPLAIN review of heavy pages, settings cache, Inertia once-props, OPcache ini, `optimize` on deploy, duplicate-flag cap
+- [~] Deployment: zero-downtime `deploy/deploy.sh` + `rollback.sh`, Nginx, PHP-FPM, Supervisor, cron, Horizon worker counts — *written for a manual Ubuntu server (paste into Forge/Ploi); not deployed yet, the user deploys later*
+- [x] k6 deadline-night script, fixture generator and `loadtest:prepare` (`tests/load`); `docs/runbook.md`
+- [x] Admin → Operations: pause payment methods (started payments still verified), site-wide banner, health and backup status
+- [x] AC: CSP does not break any page — browser console checked on public, auth, account, admin (incl. email/certificate previews, Trix, Horizon), judge and sponsor pages, with Turnstile and the GA loader on
+- [~] AC: restore from backup tested — *locally (plain and encrypted archive) and on every CI run; no staging server yet*
+- [~] AC: load test results recorded — *developer-machine runs in `docs/load-test-results.md` (found the shared throttle counter); the staging capacity run is still to do*
 
 ## Phase 21 — Winners gallery, archive and press kit
 - [ ] Winners routes + gallery, series display, archive, OG images, press assets + approvals, home winners

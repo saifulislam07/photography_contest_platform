@@ -58,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
         View::addNamespace('admin', resource_path('views/admin'));
         Blade::anonymousComponentPath(resource_path('views/admin/components'), 'admin');
 
+        // <script @nonce> — the CSP nonce of this request (App\Http\Middleware\SecurityHeaders).
+        Blade::directive('nonce', fn () => '<?php if ($__nonce = \Illuminate\Support\Facades\Vite::cspNonce()) echo \'nonce="\'.e($__nonce).\'"\'; ?>');
+
         // Super-admins pass every gate and policy check.
         Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
 

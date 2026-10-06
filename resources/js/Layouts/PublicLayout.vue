@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LocaleSwitcher from '@/Components/LocaleSwitcher.vue';
 import CookieBanner from '@/Components/CookieBanner.vue';
 import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
+import SiteBanner from '@/Components/SiteBanner.vue';
 import Seo from '@/Components/Seo.vue';
 import EmailSignupForm from '@/Components/Site/EmailSignupForm.vue';
 import SponsorStrip from '@/Components/Site/SponsorStrip.vue';
@@ -42,6 +43,7 @@ function openCookieSettings() {
 <template>
     <Seo />
     <ImpersonationBanner />
+    <SiteBanner />
     <CookieBanner />
     <a href="#main" class="sr-only z-[60] bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {{ $t('Skip to content') }}

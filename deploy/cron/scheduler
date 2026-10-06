@@ -1,0 +1,5 @@
+# Laravel scheduler (routes/console.php): phases, reconciliation, reminders, backups,
+# the /health heartbeat … Every task uses onOneServer(), so this line may run on every
+# app server.
+#   sudo cp deploy/cron/scheduler /etc/cron.d/photo-contest
+* * * * * www-data cd /var/www/photo-contest/current && php8.4 artisan schedule:run >> /dev/null 2>&1

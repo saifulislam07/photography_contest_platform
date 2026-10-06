@@ -12,11 +12,17 @@ createInertiaApp({
     resolve: (name) =>
         resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
+        const app = createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
-            .use(i18n)
-            .mount(el);
+            .use(i18n);
+
+        // Error tracking, in its own chunk so builds without a DSN do not ship it.
+        if (import.meta.env.VITE_SENTRY_DSN) {
+            import('./sentry').then(({ initSentry }) => initSentry({ app }));
+        }
+
+        app.mount(el);
     },
     progress: {
         color: '#C8102E',

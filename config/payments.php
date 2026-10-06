@@ -37,12 +37,13 @@ return [
             'timeout' => 30,
         ],
 
-        // LOCAL/TESTING ONLY: a pretend gateway with an approve/decline page, so the
-        // whole checkout can be tried without real credentials.
+        // LOCAL/TESTING/STAGING ONLY: a pretend gateway with an approve/decline page, so the
+        // whole checkout can be tried (and load-tested, tests/load) without real credentials.
+        // It can never be switched on in production.
         'fake' => [
             'driver' => FakeGateway::class,
             'label' => 'Test payment (no real money)',
-            'enabled' => (bool) env('PAYMENTS_FAKE_ENABLED', false) && in_array(env('APP_ENV'), ['local', 'testing'], true),
+            'enabled' => (bool) env('PAYMENTS_FAKE_ENABLED', false) && in_array(env('APP_ENV'), ['local', 'testing', 'staging'], true),
             'currencies' => ['USD', 'BDT'],
         ],
 

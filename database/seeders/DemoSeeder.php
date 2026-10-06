@@ -86,11 +86,13 @@ use App\Models\VerificationRequest;
 use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
+use App\Services\Operations\SiteBanner;
 use App\Services\StorageHealth;
 use App\Services\TermsService;
 use App\Services\Uploads\UploadFiles;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
+use App\Settings\OperationsSettings;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Support\DemoImages;
 use Illuminate\Database\Seeder;
@@ -235,6 +237,9 @@ class DemoSeeder extends Seeder
         $this->publishedResults($previous);
         $this->resultsInProgress($current);
 
+        $this->command->info('Operations: site banner…');
+        $this->siteBanner($current);
+
         app(ActivityLogStatus::class)->enable();
 
         $this->command->newLine();
@@ -243,6 +248,24 @@ class DemoSeeder extends Seeder
             [self::PHOTOGRAPHER_EMAIL, 'password', 'photographer, no 2FA'],
             [self::SPONSOR_EMAIL, 'password', 'sponsor viewer (Lumen Optics report at /sponsor)'],
         ]);
+    }
+
+    /**
+     * Phase 20: the site-wide banner (Admin → Operations) as staff would use it in season.
+     */
+    private function siteBanner(Edition $current): void
+    {
+        $operations = app(OperationsSettings::class);
+        $operations->paused_gateways = [];
+        $operations->banner_enabled = true;
+        $operations->banner_level = 'info';
+        $operations->banner_message = "Entries for the {$current->year} awards are open — enter before the fee goes up.";
+        $operations->banner_link_url = route('fees', absolute: false);
+        $operations->banner_link_label = 'Fees & deadlines';
+        $operations->banner_ends_at = null;
+        $operations->save();
+
+        app(SiteBanner::class)->forget();
     }
 
     private function settings(): void

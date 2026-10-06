@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Export;
+use App\Services\Operations\HealthCheck;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -42,3 +44,14 @@ Schedule::command('sitemap:generate')->dailyAt('03:00')->onOneServer();
 
 // Horizon metrics graphs.
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
+
+// Backups (Phase 20): database dump to the backup bucket, 30-day cleanup, daily health check.
+Schedule::command('backup:clean')->dailyAt('01:00')->onOneServer();
+Schedule::command('backup:run', ['--only-db'])->dailyAt('01:30')->withoutOverlapping()->onOneServer();
+Schedule::command('backup:monitor')->dailyAt('07:00')->onOneServer();
+
+// /health checks that the scheduler is alive from this heartbeat.
+Schedule::call(fn () => Cache::forever(HealthCheck::SCHEDULER_HEARTBEAT_KEY, now()->getTimestamp()))
+    ->everyMinute()
+    ->name('health-heartbeat')
+    ->onOneServer();

@@ -135,7 +135,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (() => {
             const bar = document.getElementById('bulk-bar');
             const count = document.getElementById('bulk-count');

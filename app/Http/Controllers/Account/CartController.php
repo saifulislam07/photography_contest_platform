@@ -68,6 +68,8 @@ class CartController extends Controller
             ] : null,
             'timezone' => $edition?->timezone,
             'gateways' => $currency ? $gateways->availableFor($currency) : [],
+            // A method was paused by staff (gateway outage): "try again soon" instead of "not available".
+            'paymentsPaused' => $currency !== null && $gateways->pausedFor($currency),
             // An unfinished payment holds the entries until it expires.
             'pendingOrder' => $pending ? [
                 'number' => $pending->number,

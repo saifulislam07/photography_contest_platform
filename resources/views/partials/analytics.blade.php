@@ -7,7 +7,7 @@
 --}}
 @php($analytics = app(\App\Settings\AnalyticsSettings::class))
 @if ($analytics->enabled() && ! request()->is('admin', 'admin/*', 'judge', 'judge/*'))
-    <script>
+    <script @nonce>
         (function () {
             var id = @json($analytics->ga_measurement_id);
             var requireConsent = @json($analytics->require_consent);

@@ -184,7 +184,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (() => {
             const action = document.getElementById('action');
             const template = document.getElementById('template');

@@ -100,7 +100,7 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::middleware(['photographer.area', 'terms.accepted'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
-        Route::post('profile', [ProfileController::class, 'update'])->name('profile.update'); // POST: multipart avatar upload
+        Route::post('profile', [ProfileController::class, 'update'])->middleware('throttle:20,1')->name('profile.update'); // POST: multipart avatar upload
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
         Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
 
@@ -173,7 +173,7 @@ Route::middleware(['auth', 'verified'])->prefix('uploads')->name('uploads.')->gr
 
 Route::get('robots.txt', RobotsController::class)->name('robots');
 
-Route::post('locale', LocaleController::class)->name('locale.update');
+Route::post('locale', LocaleController::class)->middleware('throttle:30,1')->name('locale.update');
 
 // Blog / news
 Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
@@ -198,12 +198,14 @@ Route::fallback([PageController::class, 'show'])->name('pages.show');
 // server-side by the gateway driver.
 Route::prefix('payments')->name('payments.')->group(function () {
     Route::get('redirect', [CheckoutController::class, 'postRedirect'])->middleware('auth')->name('redirect');
+    // Throttled: each valid return makes a verification call to the gateway.
     Route::match(['get', 'post'], '{gateway}/return/{outcome}', [GatewayCallbackController::class, 'return'])
         ->whereIn('outcome', ['success', 'fail', 'cancel'])
+        ->middleware('throttle:60,1')
         ->name('return');
     Route::post('{gateway}/webhook', [GatewayCallbackController::class, 'webhook'])->middleware('throttle:120,1')->name('webhook');
 
     // LOCAL/TESTING ONLY (404 unless the fake gateway is enabled).
     Route::get('fake/{transaction}', [FakeGatewayController::class, 'show'])->name('fake.show');
-    Route::post('fake/{transaction}', [FakeGatewayController::class, 'decide'])->name('fake.decide');
+    Route::post('fake/{transaction}', [FakeGatewayController::class, 'decide'])->middleware('throttle:60,1')->name('fake.decide');
 });

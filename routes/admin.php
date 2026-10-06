@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\JudgeController;
 use App\Http\Controllers\Admin\JudgingRoundController;
 use App\Http\Controllers\Admin\JuryMemberController;
 use App\Http\Controllers\Admin\MailSettingsController;
+use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\PostController;
@@ -116,6 +117,13 @@ Route::middleware('can:settings.view')->prefix('settings')->name('settings.')->g
     Route::post('storage/test', [StorageController::class, 'probe'])->middleware(['can:settings.update', 'throttle:10,1'])->name('storage.test');
     Route::get('sitemap', [SitemapController::class, 'show'])->name('sitemap');
     Route::post('sitemap', [SitemapController::class, 'regenerate'])->middleware(['can:settings.update', 'throttle:6,1'])->name('sitemap.regenerate');
+});
+
+// Operations: payment kill switches, site banner, health (Phase 20)
+Route::middleware('can:operations.view')->group(function () {
+    Route::get('operations', [OperationsController::class, 'edit'])->name('operations.edit');
+    Route::put('operations/payments', [OperationsController::class, 'updatePayments'])->middleware(['can:operations.payments', 'throttle:20,1'])->name('operations.payments');
+    Route::put('operations/banner', [OperationsController::class, 'updateBanner'])->middleware(['can:operations.banner', 'throttle:20,1'])->name('operations.banner');
 });
 
 // CMS: pages, posts, FAQs, editor image uploads

@@ -16,9 +16,14 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     {
         parent::boot();
 
-        // Horizon::routeSmsNotificationsTo('15556667777');
-        // Horizon::routeMailNotificationsTo('example@example.com');
-        // Horizon::routeSlackNotificationsTo('slack-webhook-url', '#channel');
+        // Long-wait alerts (thresholds: `waits` in config/horizon.php) go to operations (Phase 20).
+        if ($email = config('operations.alert_email')) {
+            Horizon::routeMailNotificationsTo($email);
+        }
+
+        if ($slack = config('operations.slack_webhook_url')) {
+            Horizon::routeSlackNotificationsTo($slack);
+        }
     }
 
     /**

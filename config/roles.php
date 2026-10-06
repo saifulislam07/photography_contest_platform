@@ -28,6 +28,8 @@ return [
         'activity' => ['view'],
         'privacy' => ['view', 'manage'],
         'settings' => ['view', 'update'],
+        // Kill switches (Phase 20): pause payment methods, site-wide banner.
+        'operations' => ['view', 'payments', 'banner'],
     ],
 
     'roles' => [
@@ -37,15 +39,18 @@ return [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'payouts.view', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
             'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
+            'operations.*',
         ],
 
         'finance' => [
             'orders.*', 'refunds.*', 'coupons.*', 'reports.*', 'entries.view', 'users.view', 'payouts.*',
+            'operations.view', 'operations.payments',
         ],
 
         'support' => [
             'users.view', 'users.update', 'users.block', 'users.impersonate',
             'entries.view', 'orders.view', 'cms.view', 'emails.view', 'privacy.view', 'privacy.manage',
+            'operations.view', 'operations.banner',
         ],
 
         'judge' => ['judging.score'],

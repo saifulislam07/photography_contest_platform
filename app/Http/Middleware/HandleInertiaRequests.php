@@ -4,12 +4,14 @@ namespace App\Http\Middleware;
 
 use App\Services\CmsNavigation;
 use App\Services\Impersonation;
+use App\Services\Operations\SiteBanner;
 use App\Services\Privacy\CookieConsentManager;
 use App\Services\Sponsors\SponsorDirectory;
 use App\Services\UiTranslations;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -77,11 +79,15 @@ class HandleInertiaRequests extends Middleware
             // Resolved after the controller ran, so seo()->title(...) calls are included.
             'seo' => fn () => seo()->resolve()->toArray(),
             'locale' => fn () => app()->getLocale(),
-            'locales' => fn () => config('contest.locales'),
-            'translations' => fn () => app(UiTranslations::class)->for(app()->getLocale()),
+            // Sent once per locale and kept by the client across visits (Phase 20: smaller responses).
+            'locales' => Inertia::once(fn () => config('contest.locales')),
+            'translations' => Inertia::once(fn () => app(UiTranslations::class)->for(app()->getLocale()))
+                ->as('translations-'.app()->getLocale()),
             'footerPages' => fn () => app(CmsNavigation::class)->footerPages(),
             // Visible sponsors of the active edition with their placements (Phase 19).
             'sponsors' => fn () => app(SponsorDirectory::class)->shared(),
+            // Site-wide notice from Settings → Operations (Phase 20), e.g. during a gateway outage.
+            'siteBanner' => fn () => app(SiteBanner::class)->current(),
         ];
     }
 }

@@ -51,6 +51,9 @@ return [
         ],
         // Near-duplicate threshold: maximum Hamming distance between 64-bit dHashes.
         'duplicate_max_distance' => (int) env('UPLOADS_DUPLICATE_MAX_DISTANCE', 6),
+        // Only the closest matches are flagged, so one widely shared image cannot create
+        // a flag for every other copy (that grows quadratically).
+        'duplicate_max_matches' => 25,
     ],
 
     // Verification files (Phase 17): proof sent for a shortlisted entry. Checked by

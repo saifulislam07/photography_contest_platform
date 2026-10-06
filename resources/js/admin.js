@@ -5,6 +5,11 @@ import 'trix/dist/trix.css';
 import { initPhotoViewer } from './admin/photo-viewer';
 import { initAdminUi, notify } from './admin/ui';
 
+// Error tracking (Phase 20), only when a DSN was set at build time.
+if (import.meta.env.VITE_SENTRY_DSN) {
+    import('./sentry').then(({ initSentry }) => initSentry());
+}
+
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 

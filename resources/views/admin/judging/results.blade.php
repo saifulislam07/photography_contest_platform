@@ -157,7 +157,7 @@
                 </div>
             </form>
         </x-admin::card>
-        <script>
+        <script @nonce>
             document.querySelector('[data-check-all]')?.addEventListener('change', (e) => {
                 document.querySelectorAll('[data-check]').forEach((box) => { box.checked = e.target.checked; });
             });

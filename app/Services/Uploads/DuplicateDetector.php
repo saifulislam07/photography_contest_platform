@@ -29,6 +29,8 @@ class DuplicateDetector
             ->where(fn ($query) => $query
                 ->where('sha256', $sha256)
                 ->orWhereRaw('BIT_COUNT(phash ^ CAST(? AS UNSIGNED)) <= ?', [$phash, $maxDistance]))
+            ->orderBy('distance')
+            ->limit((int) config('uploads.processing.duplicate_max_matches', 25))
             ->get();
 
         DB::transaction(function () use ($upload, $matches) {

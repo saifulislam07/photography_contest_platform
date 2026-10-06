@@ -106,6 +106,13 @@ function bindSidebar() {
     });
 }
 
+// <select data-autosubmit> submits its form on change (no inline handlers: CSP).
+function bindAutosubmit() {
+    document.addEventListener('change', (event) => {
+        if (event.target.matches?.('[data-autosubmit]')) event.target.form?.requestSubmit();
+    });
+}
+
 function bindDropdowns() {
     document.querySelectorAll('[data-dropdown]').forEach((dropdown) => {
         const toggle = dropdown.querySelector('[data-dropdown-toggle]');
@@ -131,4 +138,5 @@ export function initAdminUi() {
     bindConfirms();
     bindSidebar();
     bindDropdowns();
+    bindAutosubmit();
 }

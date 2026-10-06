@@ -10,6 +10,7 @@ use App\Http\Responses\LoginResponse;
 use App\Http\Responses\PasswordConfirmedResponse;
 use App\Models\User;
 use App\Services\Auth\LoginFailureTracker;
+use App\Support\LoadTestTraffic;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -117,7 +118,7 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
 
-            return [
+            return LoadTestTraffic::isExempt($request) ? Limit::perMinute(5)->by($throttleKey) : [
                 Limit::perMinute(5)->by($throttleKey),
                 Limit::perMinute(20)->by('login-ip:'.$request->ip()),
             ];
@@ -128,7 +129,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('register', function (Request $request) {
-            return [
+            return LoadTestTraffic::isExempt($request) ? Limit::none() : [
                 Limit::perMinute(3)->by('register:'.$request->ip()),
                 Limit::perHour(10)->by('register-hour:'.$request->ip()),
             ];

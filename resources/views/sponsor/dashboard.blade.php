@@ -45,7 +45,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($editions->count() > 1)
                         <form method="GET">
-                            <select name="edition" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" onchange="this.form.submit()" aria-label="Edition">
+                            <select name="edition" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" data-autosubmit aria-label="Edition">
                                 @foreach ($editions as $edition)
                                     <option value="{{ $edition->id }}" @selected($report['edition']->is($edition))>{{ $edition->name }}</option>
                                 @endforeach

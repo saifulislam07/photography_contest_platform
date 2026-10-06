@@ -13,6 +13,6 @@
         @endforeach
         <noscript><button type="submit">Continue to payment</button></noscript>
     </form>
-    <script>document.getElementById('gateway').submit();</script>
+    <script @nonce>document.getElementById('gateway').submit();</script>
 </body>
 </html>

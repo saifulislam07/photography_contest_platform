@@ -75,6 +75,21 @@ return [
             'report' => false,
         ],
 
+        // Cloudflare R2 bucket for spatie/laravel-backup (Phase 20), separate from the photo
+        // buckets. Give it its own API token (write to this bucket only) when possible.
+        's3_backups' => [
+            'driver' => 's3',
+            'key' => env('R2_BACKUP_ACCESS_KEY_ID', env('R2_ACCESS_KEY_ID')),
+            'secret' => env('R2_BACKUP_SECRET_ACCESS_KEY', env('R2_SECRET_ACCESS_KEY')),
+            'region' => env('R2_REGION', 'auto'),
+            'bucket' => env('R2_BACKUP_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', true),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Cloudflare R2 (S3-compatible). Watermarked public derivatives served via CDN domain.
         's3_public' => [
             'driver' => 's3',
