@@ -36,6 +36,9 @@ Schedule::command('sponsors:flush-stats')->dailyAt('00:10')->onOneServer();
 // Results scheduled for a moment are published then (if the checklist is complete).
 Schedule::command('results:publish-scheduled')->everyMinute()->onOneServer()->withoutOverlapping();
 
+// People's Choice (Phase 22): close finished votes, email the pool when a vote starts, rescan for fraud.
+Schedule::command('voting:sync')->everyMinute()->onOneServer()->withoutOverlapping();
+
 // Exports: delete files older than 7 days.
 Schedule::command('model:prune', ['--model' => [Export::class]])->daily()->onOneServer();
 

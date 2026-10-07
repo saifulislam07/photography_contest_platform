@@ -62,6 +62,25 @@ in the public gallery (`/winners`) and award images in the press area.
 to review the request. They are deleted 24 months after the request, once any access has expired
 (`privacy:retention`). Downloads are logged (activity log `press`).
 
+## People's Choice voting (Phase 22)
+
+Anyone can vote with an email address; no account is needed.
+
+- **Stored per vote**: the entry, the email *domain* (e.g. `gmail.com`) and salted, one-way hashes
+  of the email address (normalised: lower case, without `+tags`, Gmail dots removed), the IP address,
+  its /24 (IPv4) or /48 (IPv6) network and the browser user agent — HMAC-SHA256 with
+  `VOTING_HASH_KEY`, scoped to the round so votes cannot be linked across rounds. The plain email
+  address and IP address are **never stored**: the address only travels in the queued confirmation
+  email. The confirmation token is stored as a SHA-256 hash.
+- **Purpose**: one vote per address and category, and spotting manipulation (many voters behind one
+  IP or network, bursts, scripts). Staff see only the domain and the first characters of each hash.
+- **Retention** (`privacy:retention`): unconfirmed votes a week after their link expired; every vote
+  of a round `voting.retention_months` (12) after it closed. The per-entry counts stay.
+- **Photographers in the pool**: their photographs and titles are shown while the vote runs; their
+  name only once the edition's results are published (or earlier if the round says so), and always
+  subject to *Profile → Public display*. They get one email with their voting link
+  (`voting.entry_in_pool`, category *Results*, so the results opt-out applies).
+
 ## Data export
 
 Settings → *Your data* → *Request my data* (one a day). A queued job builds a ZIP containing:

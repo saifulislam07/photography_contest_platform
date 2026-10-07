@@ -5,6 +5,9 @@
         'admin.editions.results.awards' => ['Awards', 'prizes', route('admin.editions.results.awards', $edition)],
         'admin.editions.results.certificates*' => ['Certificates', 'terms', route('admin.editions.results.certificates', $edition)],
     ];
+    if (auth()->user()?->can('voting.view')) {
+        $tabs['admin.editions.voting.*'] = ["People's Choice", 'users', route('admin.editions.voting.index', $edition)];
+    }
 @endphp
 
 <p class="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">

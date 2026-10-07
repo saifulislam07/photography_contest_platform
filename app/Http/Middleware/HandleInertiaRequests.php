@@ -9,6 +9,7 @@ use App\Services\Operations\SiteBanner;
 use App\Services\Privacy\CookieConsentManager;
 use App\Services\Sponsors\SponsorDirectory;
 use App\Services\UiTranslations;
+use App\Services\Voting\VotingGallery;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
@@ -89,6 +90,8 @@ class HandleInertiaRequests extends Middleware
             'sponsors' => fn () => app(SponsorDirectory::class)->shared(),
             // A published edition exists: the menu links the winners gallery (Phase 21).
             'galleryPublished' => fn () => app(WinnersGallery::class)->hasWinners(),
+            // A People's Choice vote is open: the menu and home page link it (Phase 22).
+            'peoplesChoice' => fn () => app(VotingGallery::class)->navLink(),
             // Site-wide notice from Settings → Operations (Phase 20), e.g. during a gateway outage.
             'siteBanner' => fn () => app(SiteBanner::class)->current(),
         ];

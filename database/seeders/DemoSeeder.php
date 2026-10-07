@@ -15,6 +15,9 @@ use App\Actions\Pricing\GenerateCoupons;
 use App\Actions\Results\AssignAward;
 use App\Actions\Results\PublishResults;
 use App\Actions\Verification\RequestVerification;
+use App\Actions\Voting\MarkVotesReviewed;
+use App\Actions\Voting\OpenVotingRound;
+use App\Actions\Voting\VoidVotes;
 use App\Data\EditionSettings;
 use App\Enums\CategoryType;
 use App\Enums\CertificateType;
@@ -43,6 +46,7 @@ use App\Enums\TermsType;
 use App\Enums\UploadStatus;
 use App\Enums\VerificationItem;
 use App\Enums\VerificationStatus;
+use App\Enums\VotingPool;
 use App\Jobs\BuildShowcase;
 use App\Jobs\IssueCertificates;
 use App\Models\Appeal;
@@ -76,6 +80,8 @@ use App\Models\PrivacyRequest;
 use App\Models\Prize;
 use App\Models\PrizePayout;
 use App\Models\Profile;
+use App\Models\PublicVote;
+use App\Models\PublicVotingRound;
 use App\Models\ReminderSend;
 use App\Models\RoundEntry;
 use App\Models\Score;
@@ -95,6 +101,9 @@ use App\Services\Operations\SiteBanner;
 use App\Services\StorageHealth;
 use App\Services\TermsService;
 use App\Services\Uploads\UploadFiles;
+use App\Services\Voting\VoterFingerprint;
+use App\Services\Voting\VoteScanner;
+use App\Services\Voting\VoteTally;
 use App\Settings\BrandingSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\OperationsSettings;
@@ -252,6 +261,9 @@ class DemoSeeder extends Seeder
         $this->command->info('Winners gallery and press area…');
         $this->galleryAndPress($previous);
 
+        $this->command->info('People\'s Choice public votes…');
+        $this->peoplesChoice($previous, $current);
+
         app(ActivityLogStatus::class)->enable();
 
         $this->command->newLine();
@@ -338,6 +350,149 @@ class DemoSeeder extends Seeder
         }
 
         app(GalleryCache::class)->flush();
+    }
+
+    /**
+     * Phase 22: last year's People's Choice vote running on the finalists — a few hundred
+     * confirmed votes, unconfirmed ones, a scripted cluster flagged for review, a network
+     * cluster staff kept and votes they voided — plus this year's draft vote, which cannot
+     * open while judging runs.
+     */
+    private function peoplesChoice(Edition $previous, Edition $current): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+
+        if ($admin === null || ! $previous->resultsArePublished()) {
+            return;
+        }
+
+        $prize = $previous->prizes()->create([
+            'category_id' => null, 'title' => ['en' => "People's Choice Award"], 'rank' => 10, 'cash_amount' => 50000,
+            'currency' => $previous->default_currency, 'description' => ['en' => '<p>Chosen by the public in an open vote on the finalists.</p>'], 'sort_order' => 200,
+        ]);
+
+        $round = new PublicVotingRound([
+            'name' => ['en' => "People's Choice {$previous->year}"],
+            'description' => ['en' => 'The jury has spoken — now it is your turn. Choose your favourite finalist in each category; the photograph with the most votes wins the People’s Choice Award.'],
+            'pool' => VotingPool::Finalists,
+            'opens_at' => now()->subDays(12)->startOfHour(),
+            'closes_at' => now()->addDays(9)->setTime(23, 59),
+            'votes_per_voter' => 1,
+            'show_live_counts' => true,
+            'prize_id' => $prize->id,
+        ]);
+        $round->edition_id = $previous->id;
+        $round->save();
+        app(OpenVotingRound::class)->handle($round, $admin);
+
+        $fingerprint = app(VoterFingerprint::class);
+        $pool = $round->poolEntries()->get()->groupBy('category_id');
+        $faker = fake();
+        $agents = [
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+            'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0',
+            'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36',
+        ];
+        $domains = ['gmail.com', 'gmail.com', 'gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'proton.me', 'live.com', 'gmx.de'];
+        $rows = [];
+        $voter = 0;
+        $vote = function (int $entryId, int $categoryId, string $email, string $ip, ?string $agent, ?CarbonImmutable $confirmedAt, CarbonImmutable $requestedAt) use ($round, $fingerprint, &$rows) {
+            $rows[] = [
+                'round_id' => $round->id, 'entry_id' => $entryId, 'category_id' => $categoryId,
+                'email_hash' => $fingerprint->email($round, $email), 'email_domain' => $fingerprint->domain($email),
+                'ip_hash' => $fingerprint->ip($round, $ip), 'subnet_hash' => $fingerprint->subnet($round, $ip),
+                'user_agent_hash' => $fingerprint->userAgent($round, $agent), 'confirm_ip_hash' => $confirmedAt ? $fingerprint->ip($round, $ip) : null,
+                'token_hash' => $confirmedAt ? null : hash('sha256', Str::random(48)), 'token_expires_at' => $requestedAt->addDay(),
+                'confirmed_at' => $confirmedAt, 'slot' => $confirmedAt ? 1 : null, 'created_at' => $requestedAt, 'updated_at' => $confirmedAt ?? $requestedAt,
+            ];
+        };
+
+        // Ordinary voters: favourites per category (a few entries draw most votes), 1–3 categories each.
+        $weights = $pool->map(fn ($entries) => $entries->mapWithKeys(fn ($p, $i) => [$p->entry_id => max(1, 12 - $i * 3 + random_int(0, 4))]));
+        foreach (range(1, 260) as $i) {
+            $email = Str::lower($faker->unique()->userName()).'@'.$domains[array_rand($domains)];
+            $ip = random_int(11, 223).'.'.random_int(0, 255).'.'.random_int(0, 255).'.'.random_int(1, 254);
+            $agent = $agents[array_rand($agents)];
+            $at = CarbonImmutable::now()->subMinutes(random_int(30, 12 * 24 * 60));
+
+            foreach ($pool->keys()->shuffle()->take(random_int(1, min(3, $pool->count()))) as $categoryId) {
+                $entryId = $this->weightedPick($weights[$categoryId]->all());
+                $vote($entryId, (int) $categoryId, $email, $ip, $agent, $at->addMinutes(random_int(1, 90)), $at);
+            }
+            $voter++;
+        }
+
+        // Waiting for confirmation (not counted).
+        foreach (range(1, 24) as $i) {
+            $categoryId = (int) $pool->keys()->random();
+            $at = CarbonImmutable::now()->subHours(random_int(1, 20));
+            $vote($this->weightedPick($weights[$categoryId]->all()), $categoryId, "pending{$i}@".$domains[array_rand($domains)], '100.64.'.random_int(0, 255).'.'.random_int(1, 254), $agents[array_rand($agents)], null, $at);
+        }
+
+        // A scripted cluster: 14 "voters" on one IP, one entry, within six minutes.
+        $target = $pool->first()->last();
+        $start = CarbonImmutable::now()->subDays(2)->setTime(3, 12);
+        foreach (range(1, 14) as $i) {
+            $vote($target->entry_id, $target->category_id, "promo.votes{$i}@outlook.com", '185.220.101.47', 'python-requests/2.32.3', $start->addSeconds($i * 23), $start);
+        }
+
+        // A university network: 16 students over an afternoon — flagged, then kept by staff.
+        $campus = $pool->last();
+        $afternoon = CarbonImmutable::now()->subDays(5)->setTime(13, 0);
+        foreach (range(1, 16) as $i) {
+            $pick = $campus->random();
+            $vote($pick->entry_id, $pick->category_id, "student{$i}@uni.example.edu", '103.4.145.'.random_int(2, 250), $agents[array_rand($agents)], $afternoon->addMinutes($i * 13), $afternoon);
+        }
+
+        // Requests without any browser signature — voided by staff.
+        foreach (range(1, 5) as $i) {
+            $pick = $pool->random()->first();
+            $vote($pick->entry_id, $pick->category_id, "noua{$i}@gmail.com", '45.133.1.'.(10 + $i), null, CarbonImmutable::now()->subDays(8)->addMinutes($i * 3), CarbonImmutable::now()->subDays(8));
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            PublicVote::query()->insert($chunk);
+        }
+
+        app(VoteTally::class)->recount($round);
+        app(VoteScanner::class)->scan($round);
+
+        $campusVotes = PublicVote::query()->where('round_id', $round->id)->where('email_domain', 'uni.example.edu')->pluck('id')->all();
+        app(MarkVotesReviewed::class)->handle($round, $campusVotes, $admin);
+        $scripted = PublicVote::query()->where('round_id', $round->id)->whereNull('user_agent_hash')->pluck('id')->all();
+        app(VoidVotes::class)->handle($round, $scripted, 'Scripted requests: no browser signature, five votes in fifteen minutes.', $admin);
+
+        // This year: a draft vote on the shortlist, blocked until judging is finalized.
+        $draft = new PublicVotingRound([
+            'name' => ['en' => "People's Choice {$current->year}"],
+            'pool' => VotingPool::Shortlisted,
+            'opens_at' => null,
+            'closes_at' => now()->addMonths(3),
+            'votes_per_voter' => 1,
+        ]);
+        $draft->edition_id = $current->id;
+        $draft->save();
+
+        $this->command->info("  People's Choice: {$voter} voters, ".PublicVote::query()->counted()->count().' counted votes, '.PublicVote::query()->awaitingReview()->count().' flagged for review.');
+    }
+
+    /**
+     * @param  array<int, int>  $weights  id => weight
+     */
+    private function weightedPick(array $weights): int
+    {
+        $roll = random_int(1, max(1, array_sum($weights)));
+
+        foreach ($weights as $id => $weight) {
+            if (($roll -= $weight) <= 0) {
+                return (int) $id;
+            }
+        }
+
+        return (int) array_key_first($weights);
     }
 
     private function siteBanner(Edition $current): void

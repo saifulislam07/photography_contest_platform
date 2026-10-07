@@ -11,6 +11,7 @@ use App\Models\CertificateTemplate;
 use App\Models\Edition;
 use App\Models\JudgingRound;
 use App\Models\Prize;
+use App\Models\PublicVotingRound;
 use App\Models\VerificationRequest;
 
 /**
@@ -33,9 +34,12 @@ class ResultsChecklist
         $pendingAppeals = Appeal::query()->where('status', AppealStatus::Pending)
             ->whereHas('entry', fn ($q) => $q->where('edition_id', $edition->id))->count();
 
-        $prizes = Prize::query()->where('edition_id', $edition->id)->get();
-        $awards = Award::query()->where('edition_id', $edition->id)->get();
+        // People's Choice prizes are decided by the public vote, often after publishing (Phase 22).
+        $publicVote = PublicVotingRound::query()->where('edition_id', $edition->id)->whereNotNull('prize_id')->pluck('prize_id');
+        $prizes = Prize::query()->where('edition_id', $edition->id)->whereNotIn('id', $publicVote)->get();
+        $awards = Award::query()->where('edition_id', $edition->id)->whereNotIn('prize_id', $publicVote)->get();
         $unassigned = $prizes->whereNotIn('id', $awards->pluck('prize_id'));
+        $publicUnassigned = $publicVote->diff(Award::query()->whereIn('prize_id', $publicVote)->pluck('prize_id'));
         $locale = (string) array_key_first(config('contest.locales'));
         $noCitation = $awards->filter(fn (Award $award) => blank($award->getTranslation('citation', $locale, false)));
 
@@ -46,7 +50,7 @@ class ResultsChecklist
         $designed = CertificateTemplate::query()->where('edition_id', $edition->id)->pluck('type')->map(fn ($t) => $t instanceof CertificateType ? $t->value : $t)->all();
         $undesigned = array_filter($types, fn (CertificateType $t) => ! in_array($t->value, $designed, true));
 
-        return [
+        $items = [
             [
                 'key' => 'rounds',
                 'label' => 'All judging rounds are finalized',
@@ -88,6 +92,14 @@ class ResultsChecklist
                 'url' => route('admin.editions.results.awards', $edition),
             ],
             [
+                'key' => 'peoples_choice',
+                'label' => "People's Choice prizes are given",
+                'ok' => $publicUnassigned->isEmpty(),
+                'blocking' => false,
+                'detail' => $publicUnassigned->isEmpty() ? 'Given from the public vote.' : 'Waiting for the public vote — can be given after publishing.',
+                'url' => route('admin.editions.voting.index', $edition),
+            ],
+            [
                 'key' => 'certificates',
                 'label' => 'Certificate designs are set up',
                 'ok' => $undesigned === [],
@@ -96,6 +108,9 @@ class ResultsChecklist
                 'url' => route('admin.editions.results.certificates', $edition),
             ],
         ];
+
+        // The People's Choice line only for editions with a public vote deciding a prize.
+        return array_values(array_filter($items, fn (array $item) => $item['key'] !== 'peoples_choice' || $publicVote->isNotEmpty()));
     }
 
     public function passes(Edition $edition): bool

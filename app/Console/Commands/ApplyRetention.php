@@ -4,10 +4,13 @@ namespace App\Console\Commands;
 
 use App\Enums\EditionPhase;
 use App\Enums\EntryStatus;
+use App\Enums\VotingStatus;
 use App\Models\CookieConsent;
 use App\Models\Edition;
 use App\Models\EmailLog;
 use App\Models\PressRequest;
+use App\Models\PublicVote;
+use App\Models\PublicVotingRound;
 use App\Models\Upload;
 use App\Services\Uploads\MultipartStorage;
 use App\Settings\RetentionSettings;
@@ -36,8 +39,9 @@ class ApplyRetention extends Command
         $originals = $settings->purge_originals_after_months ? $this->purgeOriginals($settings->purge_originals_after_months, $storage, $dry) : 0;
         $logs = $settings->purge_logs_after_days ? $this->purgeLogs($settings->purge_logs_after_days, $dry) : 0;
         $press = $this->purgePressRequests($dry);
+        $votes = $this->purgeVotes($dry);
 
-        $this->info(($dry ? '[dry run] ' : '')."Originals purged: {$originals}; log rows deleted: {$logs}; press requests deleted: {$press}.");
+        $this->info(($dry ? '[dry run] ' : '')."Originals purged: {$originals}; log rows deleted: {$logs}; press requests deleted: {$press}; public votes deleted: {$votes}.");
 
         return self::SUCCESS;
     }
@@ -53,6 +57,21 @@ class ApplyRetention extends Command
             ->where(fn ($q) => $q->whereNull('access_expires_at')->orWhere('access_expires_at', '<', now()));
 
         return $dry ? $query->count() : $query->delete();
+    }
+
+    /**
+     * People's Choice votes (salted hashes, email domain): unconfirmed ones a week after
+     * their link expired; all of a round's votes voting.retention_months after it closed —
+     * the counts stay on public_voting_entries (Phase 22, docs/privacy-data-map.md).
+     */
+    private function purgeVotes(bool $dry): int
+    {
+        $unconfirmed = PublicVote::query()->whereNull('confirmed_at')->where('token_expires_at', '<', now()->subDays(7));
+        $closedRounds = PublicVotingRound::query()->where('status', VotingStatus::Closed)
+            ->where('closed_at', '<', now()->subMonths(max(1, (int) config('voting.retention_months'))))->pluck('id');
+        $old = PublicVote::query()->whereIn('round_id', $closedRounds);
+
+        return $dry ? $unconfirmed->count() + $old->count() : $unconfirmed->delete() + $old->delete();
     }
 
     /**

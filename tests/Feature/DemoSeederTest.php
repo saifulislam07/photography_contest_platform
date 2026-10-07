@@ -4,6 +4,7 @@ use App\Enums\EntryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PayoutStatus;
 use App\Enums\UploadStatus;
+use App\Enums\VotingStatus;
 use App\Models\Award;
 use App\Models\Cart;
 use App\Models\Category;
@@ -15,6 +16,8 @@ use App\Models\JuryMember;
 use App\Models\Order;
 use App\Models\Post;
 use App\Models\PrizePayout;
+use App\Models\PublicVote;
+use App\Models\PublicVotingRound;
 use App\Models\Sponsor;
 use App\Models\SponsorStat;
 use App\Models\Upload;
@@ -78,12 +81,22 @@ it('seeds a complete, browsable demo site', function () {
     // Last year: results published, every prize awarded, certificates issued, payouts open.
     $previous = Edition::where('year', $current->year - 1)->sole();
     $won = Entry::where('user_id', $demo->id)->where('edition_id', $previous->id)->sole();
+    // Every jury prize: the People's Choice prize waits for the public vote (Phase 22).
+    $publicVotePrizes = PublicVotingRound::whereNotNull('prize_id')->pluck('prize_id');
     expect($previous->resultsArePublished())->toBeTrue()
-        ->and(Award::where('edition_id', $previous->id)->count())->toBe($previous->prizes()->count())
+        ->and(Award::where('edition_id', $previous->id)->count())->toBe($previous->prizes()->whereNotIn('id', $publicVotePrizes)->count())
         ->and(Certificate::where('edition_id', $previous->id)->count())->toBe(Entry::where('edition_id', $previous->id)->count())
         ->and($won->awards()->count())->toBeGreaterThanOrEqual(1)
         ->and(PrizePayout::where('user_id', $demo->id)->value('status'))->toBe(PayoutStatus::AwaitingDetails)
         ->and($current->fresh()->resultsArePublished())->toBeFalse();
+
+    // People's Choice: last year's vote is open with counted, flagged and voided votes; this year's waits for judging.
+    $vote = PublicVotingRound::where('edition_id', $previous->id)->sole();
+    expect($vote->isAcceptingVotes())->toBeTrue()
+        ->and(PublicVote::where('round_id', $vote->id)->counted()->count())->toBeGreaterThan(100)
+        ->and(PublicVote::where('round_id', $vote->id)->awaitingReview()->count())->toBeGreaterThan(0)
+        ->and(PublicVote::where('round_id', $vote->id)->whereNotNull('voided_at')->count())->toBe(5)
+        ->and(PublicVotingRound::where('edition_id', $current->id)->sole()->status)->toBe(VotingStatus::Draft);
 
     // Sponsors with logos, tiers, exposure counts and a sponsor-viewer login.
     $sponsorViewer = User::where('email', DemoSeeder::SPONSOR_EMAIL)->sole();

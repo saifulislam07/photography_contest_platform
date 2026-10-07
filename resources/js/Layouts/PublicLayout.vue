@@ -25,6 +25,7 @@ const nav = computed(() => [
     { label: 'Prizes', route: 'prizes', match: 'prizes' },
     { label: 'Jury', route: 'jury', match: 'jury' },
     ...(page.props.galleryPublished ? [{ label: 'Winners', route: 'winners', match: 'winners*' }] : []),
+    ...(page.props.peoplesChoice ? [{ label: 'Vote', route: 'voting', match: 'voting*' }] : []),
     { label: 'Fees & Deadlines', route: 'fees', match: 'fees' },
     ...((page.props.sponsors ?? []).length ? [{ label: 'Sponsors', route: 'sponsors', match: 'sponsors' }] : []),
     { label: 'News', route: 'blog.index', match: 'blog.*' },

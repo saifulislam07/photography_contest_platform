@@ -32,6 +32,9 @@ return [
         'operations' => ['view', 'payments', 'banner'],
         // Press kit and journalists' access requests (Phase 21).
         'press' => ['view', 'manage'],
+        // People's Choice public votes: set up, open/close, review and void votes (Phase 22).
+        // Giving the prize also needs results.manage.
+        'voting' => ['view', 'manage'],
     ],
 
     'roles' => [
@@ -41,7 +44,7 @@ return [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'payouts.view', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
             'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
-            'operations.*', 'press.*',
+            'operations.*', 'press.*', 'voting.*',
         ],
 
         'finance' => [
@@ -52,7 +55,7 @@ return [
         'support' => [
             'users.view', 'users.update', 'users.block', 'users.impersonate',
             'entries.view', 'orders.view', 'cms.view', 'emails.view', 'privacy.view', 'privacy.manage',
-            'operations.view', 'operations.banner', 'press.view', 'press.manage',
+            'operations.view', 'operations.banner', 'press.view', 'press.manage', 'voting.view',
         ],
 
         'judge' => ['judging.score'],

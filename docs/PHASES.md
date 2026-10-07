@@ -224,8 +224,14 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [~] AC: Lighthouse performance 90+ on the gallery page (mobile) — *measured locally behind an HTTP/2 + gzip proxy like production: gallery 90–99, category 92–97, entry 98–99, archive 97–98 (`docs/gallery.md`); confirm on staging behind Cloudflare*
 
 ## Phase 22 — People's Choice public voting
-- [ ] PublicVotingRound, voting pages, email-confirmed votes, anti-fraud, results, entrant emails
-- [ ] AC: confirmation, duplicates, disposable domains, voiding, judging-finalised guard
+- [x] `PublicVotingRound` (shortlisted / finalists / hand-picked pool snapshot, dates, votes per voter and category, live counts and photographer names off by default, linked prize); opens only when every judging round of its entries is finalized (`JudgingGuard`)
+- [x] Public pages `/vote/{round}` and `/vote/{round}/{code}`: uncropped grid in a stable shuffled order, anonymous until the results (unless the round allows it), vote form, share links; menu link and home band while open
+- [x] Email + Turnstile → confirmation link (a button, safe from mail scanners) → counted; salted round-scoped hashes of email, IP, network and user agent — no plain email or IP; one vote per address and category (aliases normalised, enforced by a unique slot index)
+- [x] Anti-fraud: disposable domains (`config/voting.php`), per-IP and per-address limits, cluster flags (same IP, network, bursts, repeated or missing user agent), Fraud review screen to void / keep / restore with a reason, all logged
+- [x] Results from confirmed, non-voided votes; People's Choice prize given from the ranking via `Award` (also after publishing: winner emailed, payout opened); jury screen cannot assign it; not blocking the publishing checklist
+- [x] Pool photographers emailed their share link when the vote starts (`voting:sync` for later starts, closes expired votes, rescans); retention purge; `docs/voting.md`, DemoSeeder vote with clusters
+- [x] AC: tests — unconfirmed votes not counted, duplicate prevention, disposable domains blocked, voiding recalculates results, cannot open before judging is finalized
+- [x] AC: all checks pass — 891 tests, Pint, Larastan level 6; public pages checked in the browser at 1440 and 360 px
 
 ## Phase 23 — Reports and analytics
 - [ ] daily_edition_stats, analytics dashboard, UTM attribution, sponsor report totals, CSV export

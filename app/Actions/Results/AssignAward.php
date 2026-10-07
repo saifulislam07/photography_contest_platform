@@ -9,6 +9,7 @@ use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\EntryResult;
 use App\Models\Prize;
+use App\Models\PublicVotingRound;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -33,6 +34,10 @@ class AssignAward
         $edition = Edition::query()->findOrFail($prize->edition_id); // fresh settings
         $award = Award::query()->firstOrNew(['prize_id' => $prize->id]);
         $citation = array_filter(array_map(fn ($text) => filled($text) ? trim((string) $text) : null, $citation));
+
+        if (PublicVotingRound::query()->where('prize_id', $prize->id)->exists()) {
+            throw ValidationException::withMessages(['prize_id' => __('The public decides this prize: give it from the People\'s Choice ranking.')]);
+        }
 
         if (! in_array($level, [ResultStage::Winner, ResultStage::HonorableMention], true)) {
             throw ValidationException::withMessages(['level' => __('An award is a win or an honorable mention.')]);

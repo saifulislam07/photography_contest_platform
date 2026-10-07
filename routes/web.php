@@ -35,6 +35,7 @@ use App\Http\Controllers\Site\PressController;
 use App\Http\Controllers\Site\PublicPagesController;
 use App\Http\Controllers\Site\SponsorTrackingController;
 use App\Http\Controllers\Site\SubscriptionController;
+use App\Http\Controllers\Site\VotingController;
 use App\Http\Controllers\Site\WinnersController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,15 @@ Route::prefix('winners/{year}')->whereNumber('year')->group(function () {
 });
 Route::get('og/winners/{year}/{code}.jpg', [WinnersController::class, 'ogImage'])
     ->whereNumber('year')->where('code', '[A-Za-z0-9-]{4,20}')->middleware('throttle:120,1')->name('og.winner');
+
+// People's Choice public voting (Phase 22): votes count once confirmed from the emailed link.
+Route::get('vote', [VotingController::class, 'current'])->name('voting');
+Route::get('vote/confirm/{token}', [VotingController::class, 'confirmPage'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('voting.confirm');
+Route::post('vote/confirm/{token}', [VotingController::class, 'confirm'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1')->name('voting.confirm.store');
+Route::get('vote/{round}', [VotingController::class, 'round'])->name('voting.round');
+Route::get('vote/{round}/{code}', [VotingController::class, 'entry'])->where('code', '[A-Za-z0-9-]{4,20}')->name('voting.entry');
+Route::post('vote/{round}/{code}', [VotingController::class, 'vote'])->where('code', '[A-Za-z0-9-]{4,20}')
+    ->middleware(['throttle:votes', 'turnstile'])->name('voting.vote');
 
 // Press area (Phase 21): downloads need an approved request, then short-lived signed links.
 Route::get('press', [PressController::class, 'show'])->name('press');

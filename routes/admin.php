@@ -46,6 +46,8 @@ use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\TermsVersionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VerificationController;
+use App\Http\Controllers\Admin\VoteReviewController;
+use App\Http\Controllers\Admin\VotingRoundController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -328,6 +330,33 @@ Route::prefix('editions/{edition}/results')->name('editions.results.')->scopeBin
     Route::middleware('can:results.publish')->group(function () {
         Route::put('schedule', [ResultsController::class, 'schedule'])->name('schedule');
         Route::post('publish', [ResultsController::class, 'publish'])->middleware('throttle:6,1')->name('publish');
+    });
+});
+
+// People's Choice public votes (Phase 22): voting.view to look, voting.manage to change;
+// giving the prize also needs results.manage (checked in VoteReviewController::award).
+Route::prefix('editions/{edition}/voting')->name('editions.voting.')->scopeBindings()->group(function () {
+    Route::middleware('can:voting.view')->group(function () {
+        Route::get('/', [VotingRoundController::class, 'index'])->name('index');
+        Route::get('create', [VotingRoundController::class, 'create'])->middleware('can:voting.manage')->name('create');
+        Route::get('{votingRound}', [VotingRoundController::class, 'show'])->name('show');
+        Route::get('{votingRound}/edit', [VotingRoundController::class, 'edit'])->middleware('can:voting.manage')->name('edit');
+        Route::get('{votingRound}/ranking', [VoteReviewController::class, 'ranking'])->name('ranking');
+        Route::get('{votingRound}/review', [VoteReviewController::class, 'review'])->name('review');
+    });
+
+    Route::middleware('can:voting.manage')->group(function () {
+        Route::post('/', [VotingRoundController::class, 'store'])->name('store');
+        Route::put('{votingRound}', [VotingRoundController::class, 'update'])->name('update');
+        Route::delete('{votingRound}', [VotingRoundController::class, 'destroy'])->name('destroy');
+        Route::post('{votingRound}/open', [VotingRoundController::class, 'open'])->middleware('throttle:10,1')->name('open');
+        Route::post('{votingRound}/close', [VotingRoundController::class, 'close'])->name('close');
+        Route::put('{votingRound}/pool', [VotingRoundController::class, 'pool'])->name('pool');
+        Route::post('{votingRound}/votes/void', [VoteReviewController::class, 'void'])->name('votes.void');
+        Route::post('{votingRound}/votes/restore', [VoteReviewController::class, 'restore'])->name('votes.restore');
+        Route::post('{votingRound}/votes/keep', [VoteReviewController::class, 'keep'])->name('votes.keep');
+        Route::post('{votingRound}/scan', [VoteReviewController::class, 'scan'])->middleware('throttle:10,1')->name('scan');
+        Route::post('{votingRound}/award', [VoteReviewController::class, 'award'])->name('award');
     });
 });
 

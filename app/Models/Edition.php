@@ -155,6 +155,16 @@ class Edition extends Model
     }
 
     /**
+     * People's Choice public votes (Phase 22).
+     *
+     * @return HasMany<PublicVotingRound, $this>
+     */
+    public function votingRounds(): HasMany
+    {
+        return $this->hasMany(PublicVotingRound::class);
+    }
+
+    /**
      * @return HasMany<ConflictOfInterest, $this>
      */
     public function conflicts(): HasMany

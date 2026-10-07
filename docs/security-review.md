@@ -66,6 +66,7 @@ Legend: *Login / area* = authentication and area middleware; *Permission* = `can
 | Public site | anyone | — | every write (contact, notify, newsletter, cookie consent, locale, guardian consent, certificate check) | Turnstile on forms that send mail |
 | Winners gallery, archive, share images (Phase 21) | anyone | only editions with published results; photographers named only with their consent | share images 120/min (rendered once, then cached) | `WinnersGallery` is the single source; tests cover the embargo |
 | Press area (Phase 21) | anyone; downloads: approved press | access request reviewed by `press.manage`; every download is a signed URL valid for minutes **and** checks the request is still approved | request 5/min + Turnstile, downloads 60/min | files stay on private disks; downloads logged |
+| People's Choice voting (Phase 22) | anyone | votes count only after the emailed link is confirmed (a POST button, so mail scanners cannot confirm); draft and not-started rounds are 404; admin: `voting.view` / `voting.manage`, the prize also needs `results.manage` | vote requests 5/min + 40/h per IP + Turnstile, 4 confirmation emails per address and hour, confirm 20/min | no plain email or IP stored — round-scoped HMAC hashes (`VOTING_HASH_KEY`); one vote per address and category enforced by a unique index; disposable domains blocked; clusters flagged for review; voids logged with a reason |
 | Authentication | Fortify | guest / auth | login (5/min per account + 20/min per IP), register, password email/reset, 2FA, password confirm, password change | lockout after failures shows Turnstile |
 | Account (`/account`) | photographers | `photographer.area`, `terms.accepted`; ownership checked in each controller (others' orders, entries, invoices, payouts → 404) | cart, checkout, entries, appeals, privacy requests, payout details, avatar upload | payout bank details encrypted at rest (Phase 18) |
 | Upload API | verified users | uploads are owned by their user (`UploadController::ensureOwner`, others → 404); entry uploads need an open submission period | `uploads` 30/min, `upload-parts` 1200/min per user | bytes go browser → R2; PHP only signs URLs |
@@ -121,11 +122,11 @@ UI translations and locales sent as Inertia *once* props (not repeated on every 
 
 ## 5. Full route list
 
-Generated from `php artisan route:list --json -v` (378 routes). *Login / area* lists
+Generated from `php artisan route:list --json -v` (401 routes). *Login / area* lists
 authentication and area middleware; ownership checks inside controllers are not visible here
 (see the summary above).
 
-### Public site (41)
+### Public site (47)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
@@ -163,6 +164,12 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `robots.txt` | — | — | — |  |
 | GET | `sponsors` | — | — | — |  |
 | GET | `verify/{code}` | — | — | 30,1 |  |
+| GET | `vote` | — | — | — |  |
+| GET | `vote/confirm/{token}` | — | — | 30,1 |  |
+| POST | `vote/confirm/{token}` | — | — | 20,1 |  |
+| GET | `vote/{round}` | — | — | — |  |
+| GET | `vote/{round}/{code}` | — | — | — |  |
+| POST | `vote/{round}/{code}` | — | — | votes | turnstile |
 | GET | `winners` | — | — | — |  |
 | GET | `winners/{year}` | — | — | — |  |
 | GET | `winners/{year}/entry/{code}` | — | — | — |  |
@@ -298,7 +305,7 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `sponsor` | auth, verified, sponsor.area | — | — |  |
 | GET | `sponsor/report.pdf` | auth, verified, sponsor.area | — | 20,1 |  |
 
-### Admin (212)
+### Admin (229)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
@@ -398,6 +405,23 @@ authentication and area middleware; ownership checks inside controllers are not 
 | PUT | `admin/editions/{edition}/sponsors/{sponsorAssignment}` | auth, verified, admin.area, two-factor.required | sponsors.view, sponsors.update | — |  |
 | GET | `admin/editions/{edition}/timeline` | auth, verified, admin.area, two-factor.required | editions.update | — |  |
 | PUT | `admin/editions/{edition}/timeline` | auth, verified, admin.area, two-factor.required | editions.update | — |  |
+| GET | `admin/editions/{edition}/voting` | auth, verified, admin.area, two-factor.required | voting.view | — |  |
+| POST | `admin/editions/{edition}/voting` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| GET | `admin/editions/{edition}/voting/create` | auth, verified, admin.area, two-factor.required | voting.view, voting.manage | — |  |
+| DELETE | `admin/editions/{edition}/voting/{votingRound}` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| GET | `admin/editions/{edition}/voting/{votingRound}` | auth, verified, admin.area, two-factor.required | voting.view | — |  |
+| PUT | `admin/editions/{edition}/voting/{votingRound}` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/award` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/close` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| GET | `admin/editions/{edition}/voting/{votingRound}/edit` | auth, verified, admin.area, two-factor.required | voting.view, voting.manage | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/open` | auth, verified, admin.area, two-factor.required | voting.manage | 10,1 |  |
+| PUT | `admin/editions/{edition}/voting/{votingRound}/pool` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| GET | `admin/editions/{edition}/voting/{votingRound}/ranking` | auth, verified, admin.area, two-factor.required | voting.view | — |  |
+| GET | `admin/editions/{edition}/voting/{votingRound}/review` | auth, verified, admin.area, two-factor.required | voting.view | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/scan` | auth, verified, admin.area, two-factor.required | voting.manage | 10,1 |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/votes/keep` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/votes/restore` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
+| POST | `admin/editions/{edition}/voting/{votingRound}/votes/void` | auth, verified, admin.area, two-factor.required | voting.manage | — |  |
 | POST | `admin/editor-images` | auth, verified, admin.area, two-factor.required | cms.create | 30,1 |  |
 | GET | `admin/emails/log` | auth, verified, admin.area, two-factor.required | emails.view | — |  |
 | GET | `admin/emails/suppressions` | auth, verified, admin.area, two-factor.required | emails.view | — |  |

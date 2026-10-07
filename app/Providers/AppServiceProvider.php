@@ -10,12 +10,14 @@ use App\Models\Entry;
 use App\Models\EntryImage;
 use App\Models\EntryResult;
 use App\Models\Profile;
+use App\Models\PublicVotingRound;
 use App\Models\User;
 use App\Services\Gallery\GalleryCache;
 use App\Services\Impersonation;
 use App\Services\MailConfigurator;
 use App\Services\Uploads\MultipartStorage;
 use App\Services\Uploads\S3MultipartStorage;
+use App\Services\Voting\VotingGallery;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -106,6 +108,14 @@ class AppServiceProvider extends ServiceProvider
         Edition::updated(fn (Edition $edition) => $edition->wasChanged(['results_published_at', 'name']) ? $flush() : null);
         Profile::saved(fn (Profile $profile) => $profile->wasRecentlyCreated || $profile->wasChanged(['show_in_gallery', 'display_name', 'bio']) ? $flush() : null);
         User::updated(fn (User $user) => $user->wasChanged(['name', 'country']) ? $flush() : null);
+
+        // People's Choice pages share the cache (Phase 22); the menu link has its own key.
+        $voting = function () use ($flush) {
+            $flush();
+            VotingGallery::forgetNav();
+        };
+        PublicVotingRound::saved($voting);
+        PublicVotingRound::deleted($voting);
     }
 
     private function configureRateLimiting(): void
@@ -125,6 +135,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Judging area: generous for keyboard scoring, but capped (counts are logged in judge_activity).
         RateLimiter::for('judge-api', fn (Request $request) => Limit::perMinute(600)->by('judge:'.($request->user()->id ?? $request->ip())));
+
+        // People's Choice votes (Phase 22): per visitor IP, on top of Turnstile and the per-address email limit.
+        RateLimiter::for('votes', fn (Request $request) => [
+            Limit::perMinute(max(1, (int) config('voting.rate_limits.per_minute')))->by('vote:'.$request->ip()),
+            Limit::perHour(max(1, (int) config('voting.rate_limits.per_hour')))->by('vote-hour:'.$request->ip()),
+        ]);
 
         // Notify-me and newsletter sign-ups.
         RateLimiter::for('subscribe', fn (Request $request) => [

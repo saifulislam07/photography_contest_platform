@@ -589,6 +589,37 @@ class TemplateCatalog
 
                 The press releases and low-resolution images on our press page remain available to everyone.
                 MD),
+
+            // Phase 22: People's Choice public voting.
+            new TemplateDefinition('voting.confirm_vote', $t, 'Confirm a public vote',
+                'The link a voter must open before their People\'s Choice vote counts.',
+                ['round_name' => 'People\'s Choice 2027', 'entry_title' => 'Monsoon Market', 'confirm_url' => 'https://example.com/vote/confirm/abc', 'hours' => '24'],
+                'Confirm your vote for “{{entry_title}}”',
+                <<<'MD'
+                # One more step
+
+                You asked to vote for **“{{entry_title}}”** in {{round_name}}. Your vote counts once you confirm it:
+
+                [button url="{{confirm_url}}"]Confirm my vote[/button]
+
+                The link works for {{hours}} hours. If you did not ask to vote, ignore this email — nothing is counted without your confirmation, and we keep no copy of your address.
+                MD),
+
+            new TemplateDefinition('voting.entry_in_pool', EmailCategory::Results, 'Your photograph is in the public vote',
+                'Sent to photographers whose entries are in a People\'s Choice vote when it opens, with the links to share.',
+                ['name' => 'Ayesha Rahman', 'round_name' => 'People\'s Choice 2027', 'entries' => '“Monsoon Market” (Street) — https://example.com/vote/peoples-choice-2027/PC27-0042', 'vote_url' => 'https://example.com/vote/peoples-choice-2027/PC27-0042', 'closes_on' => '30 November 2027, 23:59 (Asia/Dhaka)'],
+                'Your work is in {{round_name}}',
+                <<<'MD'
+                # The public can now vote
+
+                Hello {{name}}, your work is part of **{{round_name}}** — the public vote for the People's Choice award:
+
+                {{entries}}
+
+                [button url="{{vote_url}}"]See your entry[/button]
+
+                Share your link with friends and followers. Every voter confirms their vote by email, and each person can vote once per category. Voting closes on {{closes_on}}.
+                MD),
         ];
     }
 }

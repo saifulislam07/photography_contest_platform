@@ -7,6 +7,7 @@
         'green' => 'bg-emerald-50 text-emerald-600',
         'amber' => 'bg-amber-50 text-amber-600',
         'violet' => 'bg-violet-50 text-violet-600',
+        'red' => 'bg-red-50 text-red-600',
         'gray' => 'bg-gray-100 text-gray-600',
     ];
     $tag = $href ? 'a' : 'div';

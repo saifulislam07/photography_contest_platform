@@ -10,6 +10,7 @@ import JurySection from '@/Components/Home/JurySection.vue';
 import NotifySection from '@/Components/Home/NotifySection.vue';
 import PrizesSection from '@/Components/Home/PrizesSection.vue';
 import TimelineSection from '@/Components/Home/TimelineSection.vue';
+import VotingBand from '@/Components/Home/VotingBand.vue';
 import WinnersSection from '@/Components/Home/WinnersSection.vue';
 import SponsorStrip from '@/Components/Site/SponsorStrip.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
@@ -64,12 +65,11 @@ const propsFor = (section) => Object.fromEntries((sectionProps[section] ?? []).m
 
 <template>
     <PublicLayout>
-        <component
-            :is="registry[section]"
-            v-for="section in sections"
-            :key="section"
-            v-bind="propsFor(section)"
-        />
+        <template v-for="(section, i) in sections" :key="section">
+            <component :is="registry[section]" v-bind="propsFor(section)" />
+            <!-- A People's Choice vote is open (Phase 22): right below the first section. -->
+            <VotingBand v-if="i === 0 && $page.props.peoplesChoice" :vote="$page.props.peoplesChoice" />
+        </template>
         <SponsorStrip placement="home_strip" />
     </PublicLayout>
 </template>
