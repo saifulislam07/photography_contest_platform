@@ -116,6 +116,9 @@
     <a href="{{ route('admin.reports.index') }}" class="{{ $link('admin.reports.*') }}" title="Reports">
         <x-admin::icon name="chart" /><span class="collapsed:lg:hidden">Reports</span>
     </a>
+    <a href="{{ route('admin.analytics.index') }}" class="{{ $link('admin.analytics.*') }}" title="Analytics">
+        <x-admin::icon name="analytics" /><span class="collapsed:lg:hidden">Analytics</span>
+    </a>
 @endcan
 
 @can('cms.view')

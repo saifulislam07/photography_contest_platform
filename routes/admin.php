@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AppealController;
 use App\Http\Controllers\Admin\AwardController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -228,6 +229,11 @@ Route::middleware('can:users.view')->group(function () {
 // Finance reports and exports
 Route::get('reports', [ReportController::class, 'index'])->middleware('can:reports.view')->name('reports.index');
 Route::post('reports/export', [ReportController::class, 'export'])->middleware(['can:reports.export', 'throttle:10,1'])->name('reports.export');
+
+// Analytics (Phase 23): dashboards from the nightly aggregates, CSV per section, on-demand rebuild.
+Route::get('analytics', [AnalyticsController::class, 'index'])->middleware('can:reports.view')->name('analytics.index');
+Route::get('analytics/{edition}/{section}.csv', [AnalyticsController::class, 'csv'])->middleware(['can:reports.export', 'throttle:30,1'])->name('analytics.csv');
+Route::post('analytics/{edition}/refresh', [AnalyticsController::class, 'refresh'])->middleware(['can:reports.view', 'throttle:3,1'])->name('analytics.refresh');
 Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
 Route::get('exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
 

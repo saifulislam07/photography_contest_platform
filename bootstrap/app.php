@@ -14,6 +14,7 @@ use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleRequests;
+use App\Http\Middleware\TrackVisit;
 use App\Http\Middleware\TrustProxies;
 use App\Http\Middleware\VerifyTurnstile;
 use Illuminate\Foundation\Application;
@@ -91,6 +92,8 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureNotBlocked::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            // Unique-visitor count and first-touch attribution (Phase 23).
+            TrackVisit::class,
         ]);
 
         $middleware->alias([

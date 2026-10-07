@@ -41,6 +41,15 @@
         <td><div class="muted">Click-through rate</div><div class="n">{{ $t['ctr'] === null ? '—' : $t['ctr'].'%' }}</div></td>
     </tr></table>
 
+    @if ($report['context'])
+        <h2>The edition at a glance</h2>
+        <table class="kpis" style="margin-top:0"><tr>
+            <td><div class="muted">Visitors during the season</div><div class="n">{{ number_format($report['context']['visitors']) }}</div></td>
+            <td><div class="muted">Entries</div><div class="n">{{ number_format($report['context']['entries']) }}</div></td>
+            <td><div class="muted">Countries</div><div class="n">{{ number_format($report['context']['countries']) }}</div></td>
+        </tr></table>
+    @endif
+
     <h2>Last 30 days — impressions per day</h2>
     <div class="bars">@foreach ($report['daily'] as $day)<span class="bar" style="height: {{ max(1, round($day['impressions'] / $report['peak'] * 88)) }}px"></span>@endforeach</div>
     <table style="width:100%" class="muted"><tr>
@@ -68,6 +77,6 @@
         @endforelse
     </table>
 
-    <div class="footer">Counts only — how often the logo was shown and clicked per day and placement; no visitor data is collected. Impressions are counted when a page section with the logo is displayed, and once per email sent.</div>
+    <div class="footer">Counts only — how often the logo was shown and clicked per day and placement; no visitor data is collected. Impressions are counted when a page section with the logo is displayed, and once per email sent. Visitors: daily unique visitors of the site during the season, added up.</div>
 </body>
 </html>

@@ -234,8 +234,15 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: all checks pass — 891 tests, Pint, Larastan level 6; public pages checked in the browser at 1440 and 360 px
 
 ## Phase 23 — Reports and analytics
-- [ ] daily_edition_stats, analytics dashboard, UTM attribution, sponsor report totals, CSV export
-- [ ] AC: aggregate tests, <1s dashboard with 50k entries
+- [x] Nightly `stats:build` (02:30, `--days`, `--full`, on-demand rebuild): `daily_edition_stats` per local day and dimension (total, country, category, coupon, gateway, source, campaign — registrations, visitors, entries created, orders, paid entries, revenue per currency, discounts, refunds) and `edition_stats` (funnel, paying and returning users, countries, visitors); dashboards never scan raw tables
+- [x] Admin → Analytics (`reports.view`): cumulative paid entries vs earlier editions by days before the deadline, server-rendered SVG charts, entries by country (table + map), funnel, revenue by currency and gateway, coupon performance, entries per paying entrant, returning-entrant rate
+- [x] Attribution: UTM / referrer of the first visit, held in the session until cookie consent, `first_touch` cookie with analytics consent only, saved on the account at registration (email or Google); registrations and revenue by source and campaign
+- [x] Unique visitors per day without own cookies (hashed per-day cache keys) → `daily_visitors`
+- [x] Sponsor report (page + PDF) with edition totals: visitors, entries, countries
+- [x] CSV per section (`reports.export`, formula-safe, logged); `docs/analytics.md`, DemoSeeder history
+- [x] AC: tests for the aggregate calculations against seeded data (known season: totals, local days, countries, coupons, gateways, categories, sources, funnel, returning rate, cumulative alignment, idempotent rebuilds, no raw-table queries)
+- [x] AC: dashboard under 1 second with 50k entries seeded — automated test (≈ 0.1 s measured)
+- [x] AC: all checks pass — 909 tests, Pint, Larastan level 6; dashboard checked in the browser with the demo data
 
 ## Phase 24 — Marketing tools
 - [ ] Campaigns + segments, referrals, ambassadors, share cards

@@ -81,6 +81,17 @@ Anyone can vote with an email address; no account is needed.
   subject to *Profile → Public display*. They get one email with their voting link
   (`voting.entry_in_pool`, category *Results*, so the results opt-out applies).
 
+## Analytics and attribution (Phase 23)
+
+- **Visitor counts**: each public page view adds the session to a per-day set of hashed keys in
+  the cache (kept two days); only the number of unique visitors per day is stored
+  (`daily_visitors`). No cookie of its own, nothing that identifies a visitor.
+- **First visit of an account** (`user_attributions`): source, medium, campaign, term, content,
+  referring site and landing page — only when the visitor accepted *analytics* cookies. It waits
+  in the server-side session until then and is dropped if they decline. Deleted with the account;
+  included in the data export (`profile.json → first_visit`).
+- **Aggregates** (`daily_edition_stats`, `edition_stats`) hold counts and sums only.
+
 ## Data export
 
 Settings → *Your data* → *Request my data* (one a day). A queued job builds a ZIP containing:
@@ -107,7 +118,7 @@ unpaid orders after their expiry (Phase 11).
 | Category | Cookies | Needs consent |
 |---|---|---|
 | Necessary | session, XSRF-TOKEN, remember-me, `cookie_consent` | no |
-| Analytics | Google Analytics 4 (`_ga*`), only if a measurement id is set | yes (unless "require consent" is switched off in Settings → Analytics) |
+| Analytics | Google Analytics 4 (`_ga*`), only if a measurement id is set; `first_touch` (encrypted first-visit source, 90 days, Phase 23) | yes (unless "require consent" is switched off in Settings → Analytics) |
 | Marketing | none yet; scripts listen for the `cookie-consent-changed` event | yes |
 
 The choice is stored in the `cookie_consent` cookie (`v1.necessary.analytics…`, 365 days) and

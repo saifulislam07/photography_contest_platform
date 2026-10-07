@@ -67,6 +67,7 @@ Legend: *Login / area* = authentication and area middleware; *Permission* = `can
 | Winners gallery, archive, share images (Phase 21) | anyone | only editions with published results; photographers named only with their consent | share images 120/min (rendered once, then cached) | `WinnersGallery` is the single source; tests cover the embargo |
 | Press area (Phase 21) | anyone; downloads: approved press | access request reviewed by `press.manage`; every download is a signed URL valid for minutes **and** checks the request is still approved | request 5/min + Turnstile, downloads 60/min | files stay on private disks; downloads logged |
 | People's Choice voting (Phase 22) | anyone | votes count only after the emailed link is confirmed (a POST button, so mail scanners cannot confirm); draft and not-started rounds are 404; admin: `voting.view` / `voting.manage`, the prize also needs `results.manage` | vote requests 5/min + 40/h per IP + Turnstile, 4 confirmation emails per address and hour, confirm 20/min | no plain email or IP stored — round-scoped HMAC hashes (`VOTING_HASH_KEY`); one vote per address and category enforced by a unique index; disposable domains blocked; clusters flagged for review; voids logged with a reason |
+| Analytics (Phase 23) | staff with `reports.view`; CSV `reports.export` | reads aggregate tables only | CSV 30/min, rebuild 3/min | CSV cells starting with `= + - @` are escaped; downloads logged |
 | Authentication | Fortify | guest / auth | login (5/min per account + 20/min per IP), register, password email/reset, 2FA, password confirm, password change | lockout after failures shows Turnstile |
 | Account (`/account`) | photographers | `photographer.area`, `terms.accepted`; ownership checked in each controller (others' orders, entries, invoices, payouts → 404) | cart, checkout, entries, appeals, privacy requests, payout details, avatar upload | payout bank details encrypted at rest (Phase 18) |
 | Upload API | verified users | uploads are owned by their user (`UploadController::ensureOwner`, others → 404); entry uploads need an open submission period | `uploads` 30/min, `upload-parts` 1200/min per user | bytes go browser → R2; PHP only signs URLs |
@@ -122,7 +123,7 @@ UI translations and locales sent as Inertia *once* props (not repeated on every 
 
 ## 5. Full route list
 
-Generated from `php artisan route:list --json -v` (401 routes). *Login / area* lists
+Generated from `php artisan route:list --json -v` (404 routes). *Login / area* lists
 authentication and area middleware; ownership checks inside controllers are not visible here
 (see the summary above).
 
@@ -305,12 +306,15 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `sponsor` | auth, verified, sponsor.area | — | — |  |
 | GET | `sponsor/report.pdf` | auth, verified, sponsor.area | — | 20,1 |  |
 
-### Admin (229)
+### Admin (232)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
 | GET | `admin` | auth, verified, admin.area, two-factor.required | — | — |  |
 | GET | `admin/activity` | auth, verified, admin.area, two-factor.required | activity.view | — |  |
+| GET | `admin/analytics` | auth, verified, admin.area, two-factor.required | reports.view | — |  |
+| POST | `admin/analytics/{edition}/refresh` | auth, verified, admin.area, two-factor.required | reports.view | 3,1 |  |
+| GET | `admin/analytics/{edition}/{section}.csv` | auth, verified, admin.area, two-factor.required | reports.export | 30,1 |  |
 | GET | `admin/appeals` | auth, verified, admin.area, two-factor.required | entries.view | — |  |
 | POST | `admin/appeals/{appeal}/decision` | auth, verified, admin.area, two-factor.required | entries.view, entries.moderate | — |  |
 | GET | `admin/contact-messages` | auth, verified, admin.area, two-factor.required | cms.view | — |  |

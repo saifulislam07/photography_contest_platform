@@ -5,6 +5,7 @@ namespace App\Services\Sponsors;
 use App\Enums\SponsorPlacement;
 use App\Models\Edition;
 use App\Models\EditionSponsor;
+use App\Models\EditionStat;
 use App\Models\Sponsor;
 use App\Models\SponsorStat;
 use Carbon\CarbonImmutable;
@@ -31,7 +32,7 @@ class SponsorReport
     }
 
     /**
-     * @return array{sponsor: Sponsor, edition: Edition, tier: string|null, placements: list<string>, totals: array{impressions: int, clicks: int, ctr: float|null}, byPlacement: list<array{placement: string, label: string, impressions: int, clicks: int, ctr: float|null}>, byMonth: list<array{month: string, impressions: int, clicks: int}>, daily: list<array{date: string, impressions: int, clicks: int}>, peak: int, updated: string|null}
+     * @return array{sponsor: Sponsor, edition: Edition, tier: string|null, placements: list<string>, totals: array{impressions: int, clicks: int, ctr: float|null}, byPlacement: list<array{placement: string, label: string, impressions: int, clicks: int, ctr: float|null}>, byMonth: list<array{month: string, impressions: int, clicks: int}>, daily: list<array{date: string, impressions: int, clicks: int}>, peak: int, updated: string|null, context: array{visitors: int, entries: int, countries: int}|null}
      */
     public function build(Sponsor $sponsor, Edition $edition): array
     {
@@ -71,7 +72,21 @@ class SponsorReport
             'daily' => $daily,
             'peak' => max(1, ...array_column($daily, 'impressions')),
             'updated' => $stats->max('updated_at')?->toIso8601ZuluString(),
+            'context' => $this->context($edition),
         ];
+    }
+
+    /**
+     * The edition around the sponsorship (Phase 23 aggregates): visitors during the
+     * season, submitted entries and the countries they came from.
+     *
+     * @return array{visitors: int, entries: int, countries: int}|null
+     */
+    private function context(Edition $edition): ?array
+    {
+        $stat = EditionStat::query()->where('edition_id', $edition->id)->first();
+
+        return $stat ? ['visitors' => $stat->visitors, 'entries' => $stat->entries_submitted, 'countries' => $stat->countries] : null;
     }
 
     /**

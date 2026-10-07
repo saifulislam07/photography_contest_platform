@@ -87,6 +87,15 @@ class DataExportBuilder
                 'date_of_birth' => $profile->date_of_birth?->toDateString(),
                 'phone' => $profile->phone,
             ],
+            // How the account found us (first visit, with analytics consent; Phase 23).
+            'first_visit' => ($attribution = $user->attribution()->first()) === null ? null : [
+                'source' => $attribution->source,
+                'medium' => $attribution->medium,
+                'campaign' => $attribution->campaign,
+                'referrer' => $attribution->referrer_host,
+                'landing_page' => $attribution->landing_path,
+                'at' => $this->date($attribution->first_seen_at),
+            ],
         ];
     }
 

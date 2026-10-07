@@ -92,7 +92,10 @@ use App\Models\TermsVersion;
 use App\Models\Upload;
 use App\Models\UploadDuplicate;
 use App\Models\User;
+use App\Models\UserAttribution;
 use App\Models\VerificationRequest;
+use App\Services\Analytics\EditionSeason;
+use App\Services\Analytics\StatsBuilder;
 use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
@@ -263,6 +266,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('People\'s Choice public votes…');
         $this->peoplesChoice($previous, $current);
+
+        $this->command->info('Analytics: payment history, first-visit sources, visitors and aggregates…');
+        $this->analytics($current, $previous);
 
         app(ActivityLogStatus::class)->enable();
 
@@ -477,6 +483,82 @@ class DemoSeeder extends Seeder
         $draft->save();
 
         $this->command->info("  People's Choice: {$voter} voters, ".PublicVote::query()->counted()->count().' counted votes, '.PublicVote::query()->awaitingReview()->count().' flagged for review.');
+    }
+
+    /**
+     * Phase 23: a believable analytics history — this year's payments spread over the early
+     * bird, last year's entrants paying through their season (with the usual deadline rush),
+     * first-visit sources for most accounts, two years of daily visitors — then the aggregates.
+     */
+    private function analytics(Edition $current, Edition $previous): void
+    {
+        $season = app(EditionSeason::class);
+        $faker = fake();
+
+        // This year: orders were paid on the seed day; spread them over the season so far.
+        $start = $season->startsAt($current->load('phaseWindows'));
+        $days = max(1, (int) $start->diffInDays(now()));
+        Order::query()->where('edition_id', $current->id)->whereNotNull('paid_at')->get()->each(function (Order $order) use ($days) {
+            $paidAt = now()->subMinutes((int) (($days * 1440) * (random_int(0, 1000) / 1000) ** 1.6));
+            $order->forceFill(['paid_at' => $paidAt, 'created_at' => $paidAt->copy()->subMinutes(5)])->save();
+            Entry::query()->whereIn('id', $order->items()->pluck('entry_id'))->update(['created_at' => $paidAt->copy()->subHours(random_int(1, 72))]);
+        });
+
+        // Last year: one order per entrant for their entries, most of them in the last weeks before the deadline.
+        $deadline = $season->deadline($previous->load('phaseWindows')) ?? now()->subDays(170);
+        $opened = $season->startsAt($previous);
+        $span = max(1, (int) $opened->diffInMinutes($deadline));
+        Entry::query()->where('edition_id', $previous->id)->where('status', EntryStatus::Submitted)->with('user')->get()
+            ->groupBy('user_id')
+            ->each(function ($entries) use ($previous, $deadline, $span, $faker) {
+                $paidAt = $deadline->subMinutes((int) ($span * (random_int(0, 1000) / 1000) ** 3));
+                $order = Order::query()->forceCreate([
+                    'number' => 'PC'.Str::upper(Str::random(8)), 'user_id' => $entries->first()->user_id, 'edition_id' => $previous->id,
+                    'currency' => $faker->randomElement(['USD', 'USD', 'BDT']), 'subtotal' => 0, 'discount' => 0, 'total' => 0,
+                    'status' => OrderStatus::Paid, 'price_snapshot' => [], 'paid_at' => $paidAt, 'created_at' => $paidAt, 'updated_at' => $paidAt,
+                ]);
+                $fee = $order->currency === 'BDT' ? 150000 : 1500;
+                $entries->each(fn (Entry $entry) => $order->items()->create(['entry_id' => $entry->id, 'amount' => $fee]));
+                $order->forceFill(['subtotal' => $fee * $entries->count(), 'total' => $fee * $entries->count()])->save();
+                Payment::query()->forceCreate(['order_id' => $order->id, 'gateway' => $order->currency === 'BDT' ? 'sslcommerz' : 'stripe',
+                    'gateway_transaction_id' => $order->number.'-HIST', 'amount' => $order->total, 'currency' => $order->currency, 'status' => PaymentStatus::Succeeded]);
+            });
+
+        // Where accounts came from (first visit, as if they had accepted analytics cookies).
+        $sources = [
+            ['instagram', 'social', 'finalists-reel', 'instagram.com'], ['instagram', 'social', null, 'instagram.com'],
+            ['facebook', 'social', 'early-bird', 'facebook.com'], ['google', 'organic', null, 'google.com'], ['google', 'organic', null, 'google.com'],
+            ['newsletter', 'email', 'entries-open', null], ['direct', '(none)', null, null], ['direct', '(none)', null, null],
+            ['lensculture.com', 'referral', null, 'lensculture.com'], ['photoclub-dhaka', 'partner', 'club-2027', null],
+        ];
+        $rows = User::query()->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', Role::values([...Role::staff(), Role::SponsorViewer])))
+            ->inRandomOrder()->get(['id', 'created_at'])
+            ->filter(fn () => random_int(1, 10) <= 7) // the rest declined analytics cookies
+            ->map(function (User $user) use ($sources) {
+                [$source, $medium, $campaign, $referrer] = $sources[array_rand($sources)];
+
+                return ['user_id' => $user->id, 'source' => $source, 'medium' => $medium, 'campaign' => $campaign, 'term' => null, 'content' => null,
+                    'referrer_host' => $referrer, 'landing_path' => $campaign ? '/categories' : '/', 'first_seen_at' => $user->created_at,
+                    'created_at' => $user->created_at, 'updated_at' => $user->created_at];
+            });
+        foreach ($rows->chunk(500) as $chunk) {
+            UserAttribution::query()->insert($chunk->values()->all());
+        }
+
+        // Two years of daily visitors: weekly rhythm, busier in each season and near the deadlines.
+        $visits = [];
+        $deadlines = [$deadline, $season->deadline($current) ?? now()->addDays(100)];
+        for ($day = CarbonImmutable::now()->subDays(720)->startOfDay(); $day->lessThanOrEqualTo(now()); $day = $day->addDay()) {
+            $base = 140 + 40 * sin($day->dayOfYear / 58);
+            $rush = collect($deadlines)->map(fn ($d) => max(0, 30 - abs($day->diffInDays($d, false))) * 22)->max();
+            $visits[] = ['date' => $day->toDateString(), 'visitors' => (int) max(20, ($base + $rush) * ($day->isWeekend() ? 0.8 : 1) * random_int(85, 115) / 100)];
+        }
+        foreach (array_chunk($visits, 500) as $chunk) {
+            DB::table('daily_visitors')->insert($chunk);
+        }
+
+        $builder = app(StatsBuilder::class);
+        Edition::query()->orderBy('year')->get()->each(fn (Edition $edition) => $builder->build($edition));
     }
 
     /**

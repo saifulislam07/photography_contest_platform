@@ -101,6 +101,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Where the account came from (first-visit UTM / referrer, Phase 23).
+     *
+     * @return HasOne<UserAttribution, $this>
+     */
+    public function attribution(): HasOne
+    {
+        return $this->hasOne(UserAttribution::class);
+    }
+
+    /**
      * The profile, created on first use.
      */
     public function profileOrCreate(): Profile

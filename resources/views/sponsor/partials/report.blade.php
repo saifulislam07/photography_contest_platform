@@ -27,6 +27,12 @@
     <x-admin::card title="Your sponsorship">
         <dl class="space-y-3 text-sm">
             <div><dt class="text-gray-500">Edition</dt><dd class="font-medium">{{ $report['edition']->name }}</dd></div>
+            @if ($report['context'])
+                <div>
+                    <dt class="text-gray-500">The edition</dt>
+                    <dd class="font-medium">{{ number_format($report['context']['visitors']) }} visitors · {{ number_format($report['context']['entries']) }} entries · {{ number_format($report['context']['countries']) }} countries</dd>
+                </div>
+            @endif
             <div><dt class="text-gray-500">Tier</dt><dd class="font-medium">{{ $report['tier'] ?? '—' }}</dd></div>
             <div>
                 <dt class="text-gray-500">Shown in</dt>
