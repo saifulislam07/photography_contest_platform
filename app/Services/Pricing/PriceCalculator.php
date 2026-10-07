@@ -202,7 +202,8 @@ class PriceCalculator
         $coupon = Coupon::query()->code($code)->where('edition_id', $edition->id)->first();
 
         // The checks run in this order; the first failing one is reported.
-        if ($coupon === null) {
+        // A personal coupon (referrals, Phase 24) does not exist for anyone else.
+        if ($coupon === null || ($coupon->user_id !== null && $coupon->user_id !== $user->id)) {
             return [CouponRejection::NotFound, []];
         }
         if (! $coupon->is_active) {

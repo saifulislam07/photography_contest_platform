@@ -92,6 +92,22 @@ Anyone can vote with an email address; no account is needed.
   included in the data export (`profile.json → first_visit`).
 - **Aggregates** (`daily_edition_stats`, `edition_stats`) hold counts and sums only.
 
+## Marketing (Phase 24)
+
+- **Campaign emails** are logged per recipient in `email_logs` (address, campaign, outcome), like
+  every other email. Accounts receive campaigns only with marketing email switched on (off by
+  default) or a newsletter / notify-me sign-up; every email has a one-click unsubscribe.
+- **Referrals** (`referrals`): who invited whom, the coupons and the outcome. To spot
+  self-referrals, accounts keep HMAC hashes of the IP they signed up from (`signup_ip_hash`) and
+  last signed in from (`last_login_ip_hash`) — never the address. At reward time, the payer
+  identity a gateway reports (masked card number, wallet number, payer email) is hashed in memory
+  and compared; nothing new is stored. A referrer sees friends only as first name + initial.
+- **The `referral` cookie** (encrypted, 30 days) is set only after someone opens a referral link
+  or ambassador page, to give them the discount the link promised; it holds the code, nothing else.
+- **Ambassadors** choose to be public: name, country, portrait, headline and quote on their page.
+- **Share cards** show the entry's watermarked image, title, category and result; they exist only
+  for the entrant's own submitted entries, and result cards only after publishing.
+
 ## Data export
 
 Settings → *Your data* → *Request my data* (one a day). A queued job builds a ZIP containing:
@@ -117,7 +133,7 @@ unpaid orders after their expiry (Phase 11).
 
 | Category | Cookies | Needs consent |
 |---|---|---|
-| Necessary | session, XSRF-TOKEN, remember-me, `cookie_consent` | no |
+| Necessary | session, XSRF-TOKEN, remember-me, `cookie_consent`; `referral` (only after opening a referral link, Phase 24) | no |
 | Analytics | Google Analytics 4 (`_ga*`), only if a measurement id is set; `first_touch` (encrypted first-visit source, 90 days, Phase 23) | yes (unless "require consent" is switched off in Settings → Analytics) |
 | Marketing | none yet; scripts listen for the `cookie-consent-changed` event | yes |
 

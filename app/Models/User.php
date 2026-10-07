@@ -23,7 +23,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $sponsor_id
  */
 #[Fillable(['name', 'email', 'password', 'country', 'terms_accepted_at'])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'signup_ip_hash', 'last_login_ip_hash'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -108,6 +108,52 @@ class User extends Authenticatable implements MustVerifyEmail
     public function attribution(): HasOne
     {
         return $this->hasOne(UserAttribution::class);
+    }
+
+    /**
+     * The account's ambassador page, if it has one (Phase 24).
+     *
+     * @return HasOne<Ambassador, $this>
+     */
+    public function ambassador(): HasOne
+    {
+        return $this->hasOne(Ambassador::class);
+    }
+
+    /**
+     * People this account brought in with its referral link.
+     *
+     * @return HasMany<Referral, $this>
+     */
+    public function referralsMade(): HasMany
+    {
+        return $this->hasMany(Referral::class, 'referrer_id');
+    }
+
+    /**
+     * How this account was referred, if it was.
+     *
+     * @return HasOne<Referral, $this>
+     */
+    public function referral(): HasOne
+    {
+        return $this->hasOne(Referral::class, 'referred_id');
+    }
+
+    /**
+     * The personal referral code, created on first use (short, unambiguous letters and digits).
+     */
+    public function referralCode(): string
+    {
+        if ($this->referral_code === null) {
+            do {
+                $code = substr(str_shuffle(str_repeat('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 3)), 0, 8);
+            } while (self::query()->where('referral_code', $code)->exists());
+
+            $this->forceFill(['referral_code' => $code])->saveQuietly();
+        }
+
+        return (string) $this->referral_code;
     }
 
     /**

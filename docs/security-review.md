@@ -67,6 +67,7 @@ Legend: *Login / area* = authentication and area middleware; *Permission* = `can
 | Winners gallery, archive, share images (Phase 21) | anyone | only editions with published results; photographers named only with their consent | share images 120/min (rendered once, then cached) | `WinnersGallery` is the single source; tests cover the embargo |
 | Press area (Phase 21) | anyone; downloads: approved press | access request reviewed by `press.manage`; every download is a signed URL valid for minutes **and** checks the request is still approved | request 5/min + Turnstile, downloads 60/min | files stay on private disks; downloads logged |
 | People's Choice voting (Phase 22) | anyone | votes count only after the emailed link is confirmed (a POST button, so mail scanners cannot confirm); draft and not-started rounds are 404; admin: `voting.view` / `voting.manage`, the prize also needs `results.manage` | vote requests 5/min + 40/h per IP + Turnstile, 4 confirmation emails per address and hour, confirm 20/min | no plain email or IP stored — round-scoped HMAC hashes (`VOTING_HASH_KEY`); one vote per address and category enforced by a unique index; disposable domains blocked; clusters flagged for review; voids logged with a reason |
+| Marketing (Phase 24) | staff with `marketing.view` / `marketing.manage`; referral and ambassador links: anyone; panel pages: the account itself | campaign preview in a sandboxed `srcdoc` frame; personal coupons rejected as "not found" for others; share-card downloads check owner and embargo | test send and schedule 10/min, referral link 30/min | campaign audiences re-checked against opt-outs and suppression at send time; each address claimed once per campaign; self-referral heuristics on hashed IPs, domains and payer identity |
 | Analytics (Phase 23) | staff with `reports.view`; CSV `reports.export` | reads aggregate tables only | CSV 30/min, rebuild 3/min | CSV cells starting with `= + - @` are escaped; downloads logged |
 | Authentication | Fortify | guest / auth | login (5/min per account + 20/min per IP), register, password email/reset, 2FA, password confirm, password change | lockout after failures shows Turnstile |
 | Account (`/account`) | photographers | `photographer.area`, `terms.accepted`; ownership checked in each controller (others' orders, entries, invoices, payouts → 404) | cart, checkout, entries, appeals, privacy requests, payout details, avatar upload | payout bank details encrypted at rest (Phase 18) |
@@ -123,15 +124,16 @@ UI translations and locales sent as Inertia *once* props (not repeated on every 
 
 ## 5. Full route list
 
-Generated from `php artisan route:list --json -v` (404 routes). *Login / area* lists
+Generated from `php artisan route:list --json -v` (428 routes). *Login / area* lists
 authentication and area middleware; ownership checks inside controllers are not visible here
 (see the summary above).
 
-### Public site (47)
+### Public site (49)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
 | GET | `/` | — | — | — |  |
+| GET | `a/{code}` | — | — | — |  |
 | GET | `archive` | — | — | — |  |
 | GET | `blog` | — | — | — |  |
 | GET | `blog/{slug}` | — | — | — |  |
@@ -162,6 +164,7 @@ authentication and area middleware; ownership checks inside controllers are not 
 | POST | `press/leave` | — | — | 20,1 |  |
 | POST | `press/requests` | — | — | 5,1 | turnstile |
 | GET | `prizes` | — | — | — |  |
+| GET | `r/{code}` | — | — | 30,1 |  |
 | GET | `robots.txt` | — | — | — |  |
 | GET | `sponsors` | — | — | — |  |
 | GET | `verify/{code}` | — | — | 30,1 |  |
@@ -213,11 +216,12 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `user/two-factor-secret-key` | auth:web, password.confirm | — | — |  |
 | GET | `user/two-factor-setup` | auth, password.confirm | — | — |  |
 
-### Account (38)
+### Account (42)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
 | GET | `account` | auth, photographer.area, terms.accepted | — | — |  |
+| GET | `account/ambassador` | auth, photographer.area, terms.accepted | — | — |  |
 | GET | `account/cart` | auth, photographer.area, terms.accepted | — | — |  |
 | DELETE | `account/cart/coupon` | auth, photographer.area, terms.accepted | — | — |  |
 | POST | `account/cart/coupon` | auth, photographer.area, terms.accepted | — | 10,1 |  |
@@ -248,9 +252,12 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `account/privacy/exports/{privacyRequest}` | auth, photographer.area, terms.accepted | — | — |  |
 | GET | `account/profile` | auth, photographer.area, terms.accepted | — | — |  |
 | POST | `account/profile` | auth, photographer.area, terms.accepted | — | 20,1 |  |
+| GET | `account/referrals` | auth, photographer.area, terms.accepted | — | — |  |
 | GET | `account/results` | auth, photographer.area, terms.accepted | — | — |  |
 | GET | `account/settings` | auth, photographer.area, terms.accepted | — | — |  |
 | PUT | `account/settings/notifications` | auth, photographer.area, terms.accepted | — | — |  |
+| GET | `account/share-cards` | auth, photographer.area, terms.accepted | — | — |  |
+| GET | `account/share-cards/{card}/download` | auth, photographer.area, terms.accepted | — | — |  |
 | GET | `account/terms` | auth | — | — |  |
 | POST | `account/terms` | auth | — | — |  |
 | GET | `account/verification/{verification}` | auth, photographer.area, terms.accepted | — | — |  |
@@ -306,17 +313,33 @@ authentication and area middleware; ownership checks inside controllers are not 
 | GET | `sponsor` | auth, verified, sponsor.area | — | — |  |
 | GET | `sponsor/report.pdf` | auth, verified, sponsor.area | — | 20,1 |  |
 
-### Admin (232)
+### Admin (250)
 
 | Method | URI | Login / area | Permission | Rate limit | Other |
 |---|---|---|---|---|---|
 | GET | `admin` | auth, verified, admin.area, two-factor.required | — | — |  |
 | GET | `admin/activity` | auth, verified, admin.area, two-factor.required | activity.view | — |  |
+| GET | `admin/ambassadors` | auth, verified, admin.area, two-factor.required | marketing.view | — |  |
+| POST | `admin/ambassadors` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| GET | `admin/ambassadors/create` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| DELETE | `admin/ambassadors/{ambassador}` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| PUT | `admin/ambassadors/{ambassador}` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| GET | `admin/ambassadors/{ambassador}/edit` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
 | GET | `admin/analytics` | auth, verified, admin.area, two-factor.required | reports.view | — |  |
 | POST | `admin/analytics/{edition}/refresh` | auth, verified, admin.area, two-factor.required | reports.view | 3,1 |  |
 | GET | `admin/analytics/{edition}/{section}.csv` | auth, verified, admin.area, two-factor.required | reports.export | 30,1 |  |
 | GET | `admin/appeals` | auth, verified, admin.area, two-factor.required | entries.view | — |  |
 | POST | `admin/appeals/{appeal}/decision` | auth, verified, admin.area, two-factor.required | entries.view, entries.moderate | — |  |
+| GET | `admin/campaigns` | auth, verified, admin.area, two-factor.required | marketing.view | — |  |
+| POST | `admin/campaigns` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| GET | `admin/campaigns/create` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| DELETE | `admin/campaigns/{campaign}` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| GET | `admin/campaigns/{campaign}` | auth, verified, admin.area, two-factor.required | marketing.view | — |  |
+| PUT | `admin/campaigns/{campaign}` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| POST | `admin/campaigns/{campaign}/cancel` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| GET | `admin/campaigns/{campaign}/edit` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
+| POST | `admin/campaigns/{campaign}/schedule` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | 10,1 |  |
+| POST | `admin/campaigns/{campaign}/test` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | 10,1 |  |
 | GET | `admin/contact-messages` | auth, verified, admin.area, two-factor.required | cms.view | — |  |
 | GET | `admin/contact-messages/{contactMessage}` | auth, verified, admin.area, two-factor.required | cms.view | — |  |
 | POST | `admin/contact-messages/{contactMessage}/handled` | auth, verified, admin.area, two-factor.required | cms.view, cms.update | — |  |
@@ -486,6 +509,8 @@ authentication and area middleware; ownership checks inside controllers are not 
 | POST | `admin/privacy/{privacyRequest}/cancel` | auth, verified, admin.area, two-factor.required | privacy.manage | — |  |
 | GET | `admin/profile` | auth, verified, admin.area, two-factor.required | — | — |  |
 | GET | `admin/profile/recovery-codes` | auth, verified, admin.area, two-factor.required, password.confirm | — | — |  |
+| GET | `admin/referrals` | auth, verified, admin.area, two-factor.required | marketing.view | — |  |
+| PUT | `admin/referrals/settings` | auth, verified, admin.area, two-factor.required | marketing.view, marketing.manage | — |  |
 | GET | `admin/reports` | auth, verified, admin.area, two-factor.required | reports.view | — |  |
 | POST | `admin/reports/export` | auth, verified, admin.area, two-factor.required | reports.export | 10,1 |  |
 | GET | `admin/settings/analytics` | auth, verified, admin.area, two-factor.required | settings.view | — |  |

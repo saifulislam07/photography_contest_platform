@@ -39,6 +39,8 @@ function submit() {
 
 <template>
     <AuthCard title="Create your account" subtitle="Register to enter the contest.">
+        <!-- A referral link or ambassador page sends people here with its invitation (Phase 24). -->
+        <p v-if="$page.props.flash.status" class="mb-6 border-l-2 border-accent bg-accent/5 px-4 py-3 text-sm" role="status">{{ $page.props.flash.status }}</p>
         <GoogleButton label="Sign up with Google" />
         <Divider />
 

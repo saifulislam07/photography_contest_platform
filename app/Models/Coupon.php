@@ -95,6 +95,16 @@ class Coupon extends Model
     }
 
     /**
+     * The only account that may use a personal coupon (referral discounts and rewards, Phase 24).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
      * @return HasMany<CouponRedemption, $this>
      */
     public function redemptions(): HasMany

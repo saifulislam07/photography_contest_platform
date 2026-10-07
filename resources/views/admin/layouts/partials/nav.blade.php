@@ -121,6 +121,19 @@
     </a>
 @endcan
 
+@can('marketing.view')
+    <p class="{{ $heading }}">Marketing</p>
+    <a href="{{ route('admin.campaigns.index') }}" class="{{ $link('admin.campaigns.*') }}" title="Campaigns">
+        <x-admin::icon name="mail" /><span class="collapsed:lg:hidden">Campaigns</span>
+    </a>
+    <a href="{{ route('admin.referrals.index') }}" class="{{ $link('admin.referrals.*') }}" title="Referrals">
+        <x-admin::icon name="users" /><span class="collapsed:lg:hidden">Referrals</span>
+    </a>
+    <a href="{{ route('admin.ambassadors.index') }}" class="{{ $link('admin.ambassadors.*') }}" title="Ambassadors">
+        <x-admin::icon name="user" /><span class="collapsed:lg:hidden">Ambassadors</span>
+    </a>
+@endcan
+
 @can('cms.view')
     <p class="{{ $heading }}">Content</p>
     <a href="{{ route('admin.pages.index') }}" class="{{ $link('admin.pages.*') }}" title="Pages">

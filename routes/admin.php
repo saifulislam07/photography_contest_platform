@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\AmbassadorController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AppealController;
 use App\Http\Controllers\Admin\AwardController;
+use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CmsPageController;
@@ -37,6 +39,7 @@ use App\Http\Controllers\Admin\PressRequestController;
 use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\PrizeController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\ReferralController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ResultsController;
 use App\Http\Controllers\Admin\RoundResultsController;
@@ -363,6 +366,31 @@ Route::prefix('editions/{edition}/voting')->name('editions.voting.')->scopeBindi
         Route::post('{votingRound}/votes/keep', [VoteReviewController::class, 'keep'])->name('votes.keep');
         Route::post('{votingRound}/scan', [VoteReviewController::class, 'scan'])->middleware('throttle:10,1')->name('scan');
         Route::post('{votingRound}/award', [VoteReviewController::class, 'award'])->name('award');
+    });
+});
+
+// Marketing (Phase 24): newsletter campaigns, referrals, ambassadors. marketing.view to look, marketing.manage to change.
+Route::middleware('can:marketing.view')->group(function () {
+    Route::get('campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+    Route::get('campaigns/create', [CampaignController::class, 'create'])->middleware('can:marketing.manage')->name('campaigns.create');
+    Route::get('campaigns/{campaign}', [CampaignController::class, 'show'])->whereNumber('campaign')->name('campaigns.show');
+    Route::get('referrals', [ReferralController::class, 'index'])->name('referrals.index');
+    Route::get('ambassadors', [AmbassadorController::class, 'index'])->name('ambassadors.index');
+
+    Route::middleware('can:marketing.manage')->group(function () {
+        Route::post('campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
+        Route::get('campaigns/{campaign}/edit', [CampaignController::class, 'edit'])->name('campaigns.edit');
+        Route::put('campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
+        Route::delete('campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
+        Route::post('campaigns/{campaign}/test', [CampaignController::class, 'test'])->middleware('throttle:10,1')->name('campaigns.test');
+        Route::post('campaigns/{campaign}/schedule', [CampaignController::class, 'schedule'])->middleware('throttle:10,1')->name('campaigns.schedule');
+        Route::post('campaigns/{campaign}/cancel', [CampaignController::class, 'cancel'])->name('campaigns.cancel');
+        Route::put('referrals/settings', [ReferralController::class, 'settings'])->name('referrals.settings');
+        Route::get('ambassadors/create', [AmbassadorController::class, 'create'])->name('ambassadors.create');
+        Route::post('ambassadors', [AmbassadorController::class, 'store'])->name('ambassadors.store');
+        Route::get('ambassadors/{ambassador}/edit', [AmbassadorController::class, 'edit'])->name('ambassadors.edit');
+        Route::put('ambassadors/{ambassador}', [AmbassadorController::class, 'update'])->name('ambassadors.update');
+        Route::delete('ambassadors/{ambassador}', [AmbassadorController::class, 'destroy'])->name('ambassadors.destroy');
     });
 });
 

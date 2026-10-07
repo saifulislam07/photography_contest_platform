@@ -3,9 +3,12 @@
 use App\Enums\EntryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PayoutStatus;
+use App\Enums\ReferralStatus;
+use App\Enums\Role;
 use App\Enums\UploadStatus;
 use App\Enums\VotingStatus;
 use App\Models\Award;
+use App\Models\Campaign;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Certificate;
@@ -18,6 +21,8 @@ use App\Models\Post;
 use App\Models\PrizePayout;
 use App\Models\PublicVote;
 use App\Models\PublicVotingRound;
+use App\Models\Referral;
+use App\Models\ShareCard;
 use App\Models\Sponsor;
 use App\Models\SponsorStat;
 use App\Models\Upload;
@@ -97,6 +102,14 @@ it('seeds a complete, browsable demo site', function () {
         ->and(PublicVote::where('round_id', $vote->id)->awaitingReview()->count())->toBeGreaterThan(0)
         ->and(PublicVote::where('round_id', $vote->id)->whereNotNull('voided_at')->count())->toBe(5)
         ->and(PublicVotingRound::where('edition_id', $current->id)->sole()->status)->toBe(VotingStatus::Draft);
+
+    // Marketing: the demo photographer is an ambassador with sign-ups; campaigns in three states; share cards.
+    expect($demo->fresh()->hasRole(Role::Ambassador->value))->toBeTrue()
+        ->and(Referral::query()->whereNotNull('ambassador_id')->count())->toBeGreaterThanOrEqual(3)
+        ->and(Referral::query()->where('status', ReferralStatus::Rewarded)->count())->toBe(3)
+        ->and(Campaign::query()->pluck('status')->map(fn ($s) => $s->value)->sort()->values()->all())->toBe(['draft', 'scheduled', 'sent'])
+        ->and(Campaign::query()->where('status', 'sent')->sole()->stats()['sent'])->toBeGreaterThan(0)
+        ->and(ShareCard::query()->whereHas('entry', fn ($q) => $q->where('user_id', $demo->id))->where('type', 'winner')->exists())->toBeTrue();
 
     // Sponsors with logos, tiers, exposure counts and a sponsor-viewer login.
     $sponsorViewer = User::where('email', DemoSeeder::SPONSOR_EMAIL)->sole();

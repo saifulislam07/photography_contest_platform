@@ -284,6 +284,14 @@ it('rejects unknown codes and codes of other editions', function () {
     expect(rejection())->toBe(CouponRejection::NotFound);
 });
 
+it('treats a personal coupon as unknown for anyone but its owner (Phase 24)', function () {
+    $owner = User::factory()->create(['country' => 'US']);
+    coupon()->forceFill(['user_id' => $owner->id])->save();
+
+    expect(rejection())->toBe(CouponRejection::NotFound)
+        ->and(rejection(user: $owner))->toBeNull();
+});
+
 it('rejects inactive coupons', function () {
     coupon(['is_active' => false]);
 

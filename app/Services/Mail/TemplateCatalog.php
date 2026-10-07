@@ -620,6 +620,47 @@ class TemplateCatalog
 
                 Share your link with friends and followers. Every voter confirms their vote by email, and each person can vote once per category. Voting closes on {{closes_on}}.
                 MD),
+
+            // Phase 24: newsletter campaigns and referrals.
+            new TemplateDefinition('marketing.campaign', EmailCategory::Marketing, 'Newsletter campaign',
+                'Newsletter campaigns (Admin → Marketing → Campaigns) bring their own subject and text; only this template\'s on/off switch is used — switching it off stops all campaign sending.',
+                ['name' => 'Ayesha', 'subject' => 'Entries are open', 'body' => 'The new edition is open for entries.'],
+                '{{subject}}',
+                <<<'MD'
+                {{body}}
+                MD),
+
+            new TemplateDefinition('referral.welcome', $t, 'Referral discount for a new account',
+                'Sent when someone signs up through a friend\'s referral link or an ambassador page, with their personal discount code.',
+                ['name' => 'Ayesha Rahman', 'referrer' => 'Rina', 'percent' => '10', 'code' => 'WELCOME-7KQ2M', 'expires_on' => '30 November 2027', 'entries_url' => 'https://example.com/account/entries/new'],
+                'Your {{percent}}% welcome discount',
+                <<<'MD'
+                # Welcome, {{name}}
+
+                {{referrer}} invited you to {{site_name}}. Here is {{percent}}% off your first entries — the code is yours alone:
+
+                [panel]{{code}}[/panel]
+
+                Enter it in your cart before you pay. It works until {{expires_on}}.
+
+                [button url="{{entries_url}}"]Start an entry[/button]
+                MD),
+
+            new TemplateDefinition('referral.rewarded', $t, 'Referral reward',
+                'Sent to the referrer once the friend they invited has paid for their first entries.',
+                ['name' => 'Rina Chowdhury', 'friend' => 'Ayesha', 'percent' => '20', 'code' => 'THANKS-9PX4D', 'expires_on' => '30 November 2027', 'referrals_url' => 'https://example.com/account/referrals'],
+                'Thank you — {{percent}}% off for you',
+                <<<'MD'
+                # Thank you, {{name}}
+
+                {{friend}} has entered {{site_name}} through your link. As a thank-you, here is {{percent}}% off your next entries:
+
+                [panel]{{code}}[/panel]
+
+                The code is yours alone and works until {{expires_on}}.
+
+                [button url="{{referrals_url}}"]See your referrals[/button]
+                MD),
         ];
     }
 }

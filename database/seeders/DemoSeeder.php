@@ -8,6 +8,7 @@ use App\Actions\Judging\AdvanceRound;
 use App\Actions\Judging\DeclareConflict;
 use App\Actions\Judging\GenerateAssignments;
 use App\Actions\Judging\TransitionRound;
+use App\Actions\Marketing\SaveAmbassador;
 use App\Actions\Moderation\ModerateEntry;
 use App\Actions\Orders\Checkout;
 use App\Actions\Orders\CompleteOrder;
@@ -19,6 +20,8 @@ use App\Actions\Voting\MarkVotesReviewed;
 use App\Actions\Voting\OpenVotingRound;
 use App\Actions\Voting\VoidVotes;
 use App\Data\EditionSettings;
+use App\Enums\CampaignSegment;
+use App\Enums\CampaignStatus;
 use App\Enums\CategoryType;
 use App\Enums\CertificateType;
 use App\Enums\ColorMode;
@@ -37,6 +40,7 @@ use App\Enums\PressRequestStatus;
 use App\Enums\PricingModel;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\PrivacyRequestType;
+use App\Enums\ReferralStatus;
 use App\Enums\ResultStage;
 use App\Enums\Role;
 use App\Enums\RoundStage;
@@ -48,9 +52,13 @@ use App\Enums\VerificationItem;
 use App\Enums\VerificationStatus;
 use App\Enums\VotingPool;
 use App\Jobs\BuildShowcase;
+use App\Jobs\GenerateShareCards;
 use App\Jobs\IssueCertificates;
+use App\Mail\CampaignMail;
+use App\Models\Ambassador;
 use App\Models\Appeal;
 use App\Models\Award;
+use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Certificate;
 use App\Models\CertificateTemplate;
@@ -82,6 +90,7 @@ use App\Models\PrizePayout;
 use App\Models\Profile;
 use App\Models\PublicVote;
 use App\Models\PublicVotingRound;
+use App\Models\Referral;
 use App\Models\ReminderSend;
 use App\Models\RoundEntry;
 use App\Models\Score;
@@ -100,6 +109,7 @@ use App\Services\Entries\AgePolicy;
 use App\Services\Entries\CartService;
 use App\Services\Entries\EntryCodeGenerator;
 use App\Services\Gallery\GalleryCache;
+use App\Services\Marketing\PersonalCoupons;
 use App\Services\Operations\SiteBanner;
 use App\Services\StorageHealth;
 use App\Services\TermsService;
@@ -115,6 +125,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\Support\DemoImages;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File as Files;
 use Illuminate\Support\Facades\Mail;
@@ -266,6 +277,9 @@ class DemoSeeder extends Seeder
 
         $this->command->info('People\'s Choice public votes…');
         $this->peoplesChoice($previous, $current);
+
+        $this->command->info('Marketing: ambassador, referrals, campaigns and share cards…');
+        $this->marketing($current, $previous);
 
         $this->command->info('Analytics: payment history, first-visit sources, visitors and aggregates…');
         $this->analytics($current, $previous);
@@ -559,6 +573,115 @@ class DemoSeeder extends Seeder
 
         $builder = app(StatsBuilder::class);
         Edition::query()->orderBy('year')->get()->each(fn (Edition $edition) => $builder->build($edition));
+    }
+
+    /**
+     * Phase 24: the demo photographer as an ambassador with a page and sign-ups, a friend's
+     * referrals in every state, newsletter campaigns (sent with delivery logs, scheduled,
+     * draft) and share cards for the demo photographer's entries.
+     */
+    private function marketing(Edition $current, Edition $previous): void
+    {
+        $admin = User::query()->where('email', self::ADMIN_EMAIL)->first();
+        $demo = User::query()->where('email', self::PHOTOGRAPHER_EMAIL)->first();
+
+        if ($admin === null || $demo === null) {
+            return;
+        }
+
+        $coupons = app(PersonalCoupons::class);
+        $people = User::query()->whereHas('roles', fn ($q) => $q->where('name', Role::Photographer->value))
+            ->whereNotIn('id', [$demo->id])->whereDoesntHave('referral')->inRandomOrder()->limit(30)->get();
+
+        // The demo photographer is an ambassador with a portrait, a quote and 10% for sign-ups.
+        $ambassador = app(SaveAmbassador::class)->handle($demo, null, [
+            'code' => 'ayesha-dhaka',
+            'headline' => 'Show the world your street — enter the 2027 awards with me',
+            'quote' => 'I won with a photograph I almost didn’t send. Enter the one you’re unsure about.',
+            'discount_percent' => 10,
+            'is_active' => true,
+        ], new UploadedFile($this->images->portrait(7), 'ayesha.jpg', 'image/jpeg', null, true), $admin);
+
+        $refer = function (User $referrer, User $new, ?Ambassador $page, ReferralStatus $status, ?string $reason = null, int $daysAgo = 10) use ($coupons, $current) {
+            $referral = Referral::query()->create([
+                'referrer_id' => $referrer->id, 'referred_id' => $new->id, 'ambassador_id' => $page?->id, 'edition_id' => $current->id,
+                'status' => $status, 'blocked_reason' => $reason,
+                'paid_at' => in_array($status, [ReferralStatus::Paid, ReferralStatus::Rewarded], true) ? now()->subDays(max(1, $daysAgo - 3)) : null,
+                'created_at' => now()->subDays($daysAgo),
+            ]);
+
+            if ($status !== ReferralStatus::Blocked) {
+                $referral->update(['discount_coupon_id' => $coupons->create($new, $current, 10, 'WELCOME', 'Referral welcome discount')->id]);
+            }
+            if ($status === ReferralStatus::Rewarded) {
+                $referral->update(['reward_coupon_id' => $coupons->create($referrer, $current, 20, 'THANKS', 'Referral reward')->id, 'rewarded_at' => now()->subDays(max(1, $daysAgo - 3))]);
+            }
+        };
+
+        // A photographer who invites friends: rewards, a pending sign-up and two refused self-referrals.
+        $friend = $people->first();
+        if ($friend !== null) {
+            foreach ($people->slice(1, 7)->values() as $i => $person) {
+                $status = match ($i) {
+                    0, 1, 2 => ReferralStatus::Rewarded,
+                    5, 6 => ReferralStatus::Blocked,
+                    default => ReferralStatus::Pending,
+                };
+                $refer($friend, $person, null, $status, $status === ReferralStatus::Blocked ? ($i === 5 ? 'same_ip' : 'same_payment') : null, 4 + $i * 3);
+            }
+            $friend->referralCode();
+        }
+
+        // Sign-ups through the ambassador page, a third of them already paying.
+        foreach ($people->slice(8, 14)->values() as $i => $person) {
+            $refer($demo, $person, $ambassador, $i % 3 === 0 ? ReferralStatus::Paid : ReferralStatus::Pending, null, 2 + $i * 2);
+        }
+        $demo->referralCode();
+
+        // Campaigns: one sent (with its delivery log), one scheduled, one draft.
+        $sent = new Campaign([
+            'name' => 'Entries open — subscribers',
+            'subject' => '{{site_name}} 2027 is open for entries',
+            'body' => "# Hello {{name}}\n\nThe 2027 awards are open. Early-bird prices last until the end of the month — ten categories, USD 35,000 in prizes and a jury of eight.\n\n[button url=\"{{site_url}}\"]See the categories[/button]\n\nGood light,\nThe {{site_name}} team",
+            'segment' => CampaignSegment::Subscribers,
+        ]);
+        $sent->forceFill(['created_by' => $admin->id, 'status' => CampaignStatus::Sent, 'started_at' => now()->subDays(12), 'finished_at' => now()->subDays(12), 'created_at' => now()->subDays(13)])->save();
+
+        $readers = NewsletterSubscriber::query()->active()->pluck('email');
+        $logs = $readers->map(fn (string $email, int $i) => [
+            'email' => $email, 'template_key' => CampaignMail::TEMPLATE, 'campaign_id' => $sent->id, 'category' => EmailCategory::Marketing->value,
+            'subject' => 'International Photography Awards 2027 is open for entries',
+            'status' => match (true) {
+                $i % 29 === 7 => EmailStatus::Bounced->value, $i % 31 === 3 => EmailStatus::Suppressed->value, default => EmailStatus::Sent->value
+            },
+            'sent_at' => now()->subDays(12), 'created_at' => now()->subDays(12), 'updated_at' => now()->subDays(12),
+        ]);
+        foreach ($logs->chunk(500) as $chunk) {
+            EmailLog::query()->insert($chunk->values()->all());
+        }
+        $sent->forceFill(['recipients' => $readers->count(), 'unsubscribes' => min(4, $readers->count())])->save();
+
+        $scheduled = new Campaign([
+            'name' => 'Early bird ends — last year’s entrants',
+            'subject' => 'We missed you, {{name}} — early-bird prices end soon',
+            'body' => "# Your camera, our 2027 awards\n\nYou entered last year. This year's early-bird prices end on Friday — enter now and save 30%.\n\n[button url=\"{{site_url}}\"]Enter the 2027 awards[/button]",
+            'segment' => CampaignSegment::LapsedEntrants,
+            'scheduled_at' => now()->addDays(2)->setTime(9, 0),
+        ]);
+        $scheduled->forceFill(['created_by' => $admin->id, 'status' => CampaignStatus::Scheduled])->save();
+
+        $draft = new Campaign([
+            'name' => 'Cart reminder — Bangladesh & India',
+            'subject' => 'Your entries are waiting in your cart',
+            'body' => "# Almost there, {{name}}\n\nYour photographs are in your cart. Pay before the deadline so the jury sees them.\n\n[button url=\"{{site_url}}/account/cart\"]Go to your cart[/button]",
+            'segment' => CampaignSegment::Country,
+            'segment_options' => ['countries' => ['BD', 'IN']],
+        ]);
+        $draft->forceFill(['created_by' => $admin->id])->save();
+
+        // Share cards for the demo photographer: "I entered" now, last year's winner card too.
+        Entry::query()->where('user_id', $demo->id)->where('status', EntryStatus::Submitted)->get()
+            ->each(fn (Entry $entry) => GenerateShareCards::dispatchSync($entry));
     }
 
     /**

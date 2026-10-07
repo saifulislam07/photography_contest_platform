@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Site;
 
 use App\Enums\EmailCategory;
 use App\Http\Controllers\Controller;
+use App\Models\Campaign;
+use App\Models\ReminderSend;
 use App\Services\Mail\Unsubscribe;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -43,7 +45,13 @@ class EmailUnsubscribeController extends Controller
         $category = $this->category($category);
         $email = (string) $request->query('email');
 
+        $wasSubscribed = ! $this->unsubscribe->isUnsubscribed($email, $category);
         $this->unsubscribe->apply($email, $category);
+
+        // Counted once per address for the campaign whose link was used (Phase 24).
+        if ($wasSubscribed && ($campaignId = (int) $request->query('campaign')) > 0 && ReminderSend::claim($email, "campaign-unsubscribe:{$campaignId}")) {
+            Campaign::query()->whereKey($campaignId)->increment('unsubscribes');
+        }
 
         // One-click requests come from the mail client, not a browser.
         if ($request->input('List-Unsubscribe') === 'One-Click') {

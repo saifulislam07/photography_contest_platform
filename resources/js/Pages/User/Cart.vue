@@ -17,6 +17,7 @@ const props = defineProps({
     pendingOrder: { type: Object, default: null },
     checkoutEnabled: { type: Boolean, default: false },
     guardian: { type: Object, default: null }, // under 18: { required, consent }
+    personalCoupons: { type: Array, default: () => [] }, // referral codes of this account (Phase 24)
 });
 
 const checkoutForm = useForm({ gateway: props.gateways[0]?.key ?? '' });
@@ -159,6 +160,10 @@ const daysUntilRise = computed(() => {
                         </button>
                     </div>
                     <InputError :message="couponForm.errors.code" />
+                    <p v-for="personal in personalCoupons" :key="personal.code" class="mt-2 text-sm">
+                        {{ $t('Your code :code gives :percent% off.', { code: personal.code, percent: personal.percent }) }}
+                        <button type="button" class="underline underline-offset-4 hover:text-accent" @click="couponForm.code = personal.code; applyCoupon()">{{ $t('Use it') }}</button>
+                    </p>
                 </form>
 
                 <!-- An unfinished payment holds these entries. -->

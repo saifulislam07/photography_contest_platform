@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Enums\EmailCategory;
 use App\Enums\EmailStatus;
+use App\Mail\CampaignMail;
 use App\Mail\TemplateMailable;
 use App\Models\EmailLog;
 use App\Models\EmailSuppression;
@@ -58,7 +59,7 @@ class MailDeliverySubscriber
             return null;
         }
 
-        $this->log($email, $key, $category, $message->getSubject(), $blocked);
+        $this->log($email, $key, $category, $message->getSubject(), $blocked, campaignId: $this->campaign($message));
 
         return false;
     }
@@ -80,6 +81,7 @@ class MailDeliverySubscriber
             EmailStatus::Sent,
             // Postmark and Mailgun transports replace the id with the provider's own.
             trim($event->sent->getMessageId(), '<>'),
+            $this->campaign($message),
         );
     }
 
@@ -106,12 +108,23 @@ class MailDeliverySubscriber
         return $message->getHeaders()->get($name)?->getBodyAsString();
     }
 
-    private function log(string $email, ?string $key, ?EmailCategory $category, ?string $subject, EmailStatus $status, ?string $providerId = null): void
+    /**
+     * The newsletter campaign an email belongs to (Phase 24), for its delivery stats.
+     */
+    private function campaign(Email $message): ?int
+    {
+        $id = (int) $this->header($message, CampaignMail::HEADER_CAMPAIGN);
+
+        return $id > 0 ? $id : null;
+    }
+
+    private function log(string $email, ?string $key, ?EmailCategory $category, ?string $subject, EmailStatus $status, ?string $providerId = null, ?int $campaignId = null): void
     {
         EmailLog::query()->create([
             'user_id' => User::query()->where('email', $email)->value('id'),
             'email' => $email,
             'template_key' => $key,
+            'campaign_id' => $campaignId,
             'category' => $category,
             'subject' => $subject !== null ? Str::limit($subject, 250) : null,
             'status' => $status,

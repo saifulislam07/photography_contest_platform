@@ -7,6 +7,7 @@ use App\Actions\Entries\RemoveEntryFromCart;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\Edition;
 use App\Models\Entry;
 use App\Models\GuardianConsent;
@@ -79,6 +80,10 @@ class CartController extends Controller
             'checkoutEnabled' => $edition?->acceptsSubmissionsAt(now()) ?? false,
             // Under 18: a parent or guardian must confirm before checkout.
             'guardian' => $edition ? $this->guardian($user, $edition) : null,
+            // Personal referral codes still to use (Phase 24), offered next to the coupon field.
+            'personalCoupons' => $edition ? Coupon::query()->where('user_id', $user->id)->where('edition_id', $edition->id)->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->whereDoesntHave('redemptions')
+                ->get(['code', 'value'])->map(fn (Coupon $c) => ['code' => $c->code, 'percent' => $c->value])->values() : [],
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Role;
 use App\Services\CmsNavigation;
 use App\Services\Gallery\WinnersGallery;
 use App\Services\Impersonation;
@@ -61,6 +62,8 @@ class HandleInertiaRequests extends Middleware
                 'isJudge' => fn () => (bool) $request->user()?->isJudge(),
                 // Only entrants get the /account photographer panel.
                 'isPhotographer' => fn () => (bool) $request->user()?->usesPhotographerPanel(),
+                // Ambassadors get their dashboard in the photographer panel (Phase 24).
+                'isAmbassador' => fn () => (bool) $request->user()?->hasRole(Role::Ambassador->value),
             ],
             // Staff browsing as this user (shown as a banner with a way back).
             'impersonation' => fn () => ($impersonator = app(Impersonation::class)->impersonator()) ? [

@@ -11,6 +11,8 @@ enum Role: string
     case Judge = 'judge';
     case SponsorViewer = 'sponsor-viewer';
     case Photographer = 'photographer';
+    // Promotes the contest with a personal landing page (Phase 24); also a photographer.
+    case Ambassador = 'ambassador';
 
     /**
      * Roles that may enter the admin panel.
@@ -51,6 +53,7 @@ enum Role: string
             self::Judge => 'Judge',
             self::SponsorViewer => 'Sponsor viewer',
             self::Photographer => 'Photographer',
+            self::Ambassador => 'Ambassador',
         };
     }
 }

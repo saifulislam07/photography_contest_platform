@@ -118,6 +118,16 @@ class Entry extends Model
     }
 
     /**
+     * Share images of the entry (Phase 24).
+     *
+     * @return HasMany<ShareCard, $this>
+     */
+    public function shareCards(): HasMany
+    {
+        return $this->hasMany(ShareCard::class);
+    }
+
+    /**
      * @return HasMany<Award, $this>
      */
     public function awards(): HasMany

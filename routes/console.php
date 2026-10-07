@@ -39,6 +39,9 @@ Schedule::command('results:publish-scheduled')->everyMinute()->onOneServer()->wi
 // People's Choice (Phase 22): close finished votes, email the pool when a vote starts, rescan for fraud.
 Schedule::command('voting:sync')->everyMinute()->onOneServer()->withoutOverlapping();
 
+// Newsletter campaigns (Phase 24): start the ones whose time has come.
+Schedule::command('campaigns:send')->everyMinute()->withoutOverlapping()->onOneServer();
+
 // Analytics (Phase 23): visitor counts and aggregate tables, after midnight in most editions' timezones.
 Schedule::command('stats:build')->dailyAt('02:30')->withoutOverlapping()->onOneServer();
 

@@ -35,6 +35,8 @@ return [
         // People's Choice public votes: set up, open/close, review and void votes (Phase 22).
         // Giving the prize also needs results.manage.
         'voting' => ['view', 'manage'],
+        // Newsletter campaigns, referrals and ambassadors (Phase 24).
+        'marketing' => ['view', 'manage'],
     ],
 
     'roles' => [
@@ -44,7 +46,7 @@ return [
             'editions.*', 'categories.*', 'entries.*', 'coupons.*', 'judging.view', 'judging.manage',
             'results.*', 'payouts.view', 'sponsors.view', 'sponsors.create', 'sponsors.update', 'sponsors.delete',
             'cms.*', 'emails.*', 'users.view', 'reports.view', 'settings.view', 'activity.view',
-            'operations.*', 'press.*', 'voting.*',
+            'operations.*', 'press.*', 'voting.*', 'marketing.*',
         ],
 
         'finance' => [
@@ -63,6 +65,9 @@ return [
         'sponsor-viewer' => ['sponsors.view-own-report'],
 
         'photographer' => [],
+
+        // Ambassadors use the photographer panel plus their own dashboard; no admin access.
+        'ambassador' => [],
     ],
 
 ];

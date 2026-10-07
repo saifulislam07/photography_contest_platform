@@ -245,8 +245,12 @@ Legend: `[x]` done · `[ ]` todo · `[~]` done with a documented deviation
 - [x] AC: all checks pass — 909 tests, Pint, Larastan level 6; dashboard checked in the browser with the demo data
 
 ## Phase 24 — Marketing tools
-- [ ] Campaigns + segments, referrals, ambassadors, share cards
-- [ ] AC: segments, opt-out, referral rewards, self-referral, share-card embargo
+- [x] Newsletter campaigns (Markdown, segments: subscribers, last edition's entrants not back yet, unpaid carts, countries, categories entered); sandboxed preview, test send, schedule / send now (`campaigns:send`), batches on the throttled mail queue, one send per address; opt-outs and suppression at queue and send time; stats from `email_logs.campaign_id` (sent, bounced, skipped, unsubscribed via the campaign link) — open tracking deliberately not used
+- [x] Referrals: personal code and `/r/{code}`, welcome coupon for the new account, reward coupon for the referrer only after the first paid order (real money); personal coupons (`coupons.user_id`); self-referral checks (same mailbox, IP hashes, private domain, payer identity); *Invite friends* in the panel, admin list and settings
+- [x] Ambassadors: `ambassador` role, `/a/{code}` page with portrait and quote, optional discount, dashboard of sign-ups, paying entrants and paid entries; admin management
+- [x] Share cards 1080 × 1080 and 1200 × 630 ("I entered", result, winner) on the media queue from the watermarked public image and site colours; download and share in the panel; removed when an entry leaves the running; `docs/marketing.md`, DemoSeeder data
+- [x] AC: tests — segment queries, opt-out respected (queue and send time), referral reward only after paid, self-referral blocked, share cards respect the embargo
+- [x] AC: all checks pass — full suite, Pint, Larastan level 6; pages checked in the browser
 
 ---
 

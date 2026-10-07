@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\CheckoutController;
 use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\EntryController;
 use App\Http\Controllers\Account\InvoiceController;
+use App\Http\Controllers\Account\MarketingController;
 use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\PayoutController;
 use App\Http\Controllers\Account\PrivacyController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Site\EmailUnsubscribeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\PressController;
 use App\Http\Controllers\Site\PublicPagesController;
+use App\Http\Controllers\Site\ReferralController;
 use App\Http\Controllers\Site\SponsorTrackingController;
 use App\Http\Controllers\Site\SubscriptionController;
 use App\Http\Controllers\Site\VotingController;
@@ -69,6 +71,10 @@ Route::get('vote/{round}', [VotingController::class, 'round'])->name('voting.rou
 Route::get('vote/{round}/{code}', [VotingController::class, 'entry'])->where('code', '[A-Za-z0-9-]{4,20}')->name('voting.entry');
 Route::post('vote/{round}/{code}', [VotingController::class, 'vote'])->where('code', '[A-Za-z0-9-]{4,20}')
     ->middleware(['throttle:votes', 'turnstile'])->name('voting.vote');
+
+// Referral links and ambassador pages (Phase 24).
+Route::get('r/{code}', [ReferralController::class, 'friend'])->where('code', '[A-Za-z0-9]{4,16}')->middleware('throttle:30,1')->name('referrals.link');
+Route::get('a/{code}', [ReferralController::class, 'ambassador'])->where('code', '[A-Za-z0-9-]{3,40}')->name('ambassadors.show');
 
 // Press area (Phase 21): downloads need an approved request, then short-lived signed links.
 Route::get('press', [PressController::class, 'show'])->name('press');
@@ -179,6 +185,12 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
         Route::get('certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificates.download');
         Route::get('payouts/{payout}', [PayoutController::class, 'show'])->name('payouts.show');
         Route::put('payouts/{payout}', [PayoutController::class, 'update'])->middleware('throttle:10,1')->name('payouts.update');
+
+        // Invite friends, the ambassador dashboard and share cards (Phase 24).
+        Route::get('referrals', [MarketingController::class, 'referrals'])->name('referrals');
+        Route::get('ambassador', [MarketingController::class, 'ambassador'])->name('ambassador');
+        Route::get('share-cards', [MarketingController::class, 'shareCards'])->name('share-cards');
+        Route::get('share-cards/{card}/download', [MarketingController::class, 'download'])->whereNumber('card')->name('share-cards.download');
     });
 });
 

@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Jobs\GenerateShareCards;
 use App\Listeners\AuthActivitySubscriber;
 use App\Listeners\MailDeliverySubscriber;
+use App\Listeners\QueueShareCards;
 use App\Models\Award;
 use App\Models\Edition;
 use App\Models\Entry;
@@ -11,6 +13,7 @@ use App\Models\EntryImage;
 use App\Models\EntryResult;
 use App\Models\Profile;
 use App\Models\PublicVotingRound;
+use App\Models\ShareCard;
 use App\Models\User;
 use App\Services\Gallery\GalleryCache;
 use App\Services\Impersonation;
@@ -79,6 +82,11 @@ class AppServiceProvider extends ServiceProvider
 
         Event::subscribe(AuthActivitySubscriber::class);
         Event::subscribe(MailDeliverySubscriber::class);
+        Event::subscribe(QueueShareCards::class);
+
+        // An entry that leaves the running (withdrawn, disqualified…) loses its share cards (Phase 24).
+        Entry::updated(fn (Entry $entry) => $entry->wasChanged('status') && ShareCard::query()->where('entry_id', $entry->id)->exists()
+            ? GenerateShareCards::dispatch($entry) : null);
 
         // While staff impersonate a user, everything logged records who really did it.
         Activity::saving(function (Activity $activity) {

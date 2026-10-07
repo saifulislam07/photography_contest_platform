@@ -16,13 +16,20 @@ use InvalidArgumentException;
  */
 class Unsubscribe
 {
-    public function url(string $email, EmailCategory $category): string
+    /**
+     * @param  int|null  $campaignId  a newsletter campaign (Phase 24), so its unsubscribes are counted
+     */
+    public function url(string $email, EmailCategory $category, ?int $campaignId = null): string
     {
         if ($category->isTransactional()) {
             throw new InvalidArgumentException('Transactional email has no unsubscribe link.');
         }
 
-        return URL::signedRoute('email.unsubscribe', ['category' => $category->value, 'email' => Str::lower(trim($email))]);
+        return URL::signedRoute('email.unsubscribe', array_filter([
+            'category' => $category->value,
+            'email' => Str::lower(trim($email)),
+            'campaign' => $campaignId,
+        ]));
     }
 
     /**
