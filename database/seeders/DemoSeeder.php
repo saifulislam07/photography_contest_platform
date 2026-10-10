@@ -733,7 +733,10 @@ class DemoSeeder extends Seeder
         $branding->primary_color = '#B3261E';
         $branding->primary_dark_color = '#8C1D18';
         $branding->ink_color = '#1A1A1A';
-        $branding->hero_image = Storage::disk('public')->putFileAs('branding', new File($this->images->photoById(self::HERO_PHOTO, 2400, 1600)), 'demo-hero.jpg') ?: null;
+        // Simple "IPA" mark; set as logo and favicon (square, so it fits the public header and the admin sidebar).
+        $branding->logo = Storage::disk('public')->putFileAs('branding', new File(__DIR__.'/Support/ipa-logo.svg'), 'ipa-logo.svg') ?: null;
+        $branding->favicon = $branding->logo;
+        $branding->hero_image =Storage::disk('public')->putFileAs('branding', new File($this->images->photoById(self::HERO_PHOTO, 2400, 1600)), 'demo-hero.jpg') ?: null;
         $branding->save();
     }
 

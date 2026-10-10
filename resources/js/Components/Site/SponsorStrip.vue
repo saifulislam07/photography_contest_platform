@@ -38,6 +38,21 @@ onMounted(() => {
         </div>
     </section>
 
+    <!-- "tiles": partner logos on white cards, full colour, with the tier underneath (site footer). -->
+    <div v-else-if="sponsors.length && variant === 'tiles'" :aria-label="$t('Sponsors')">
+        <p class="eyebrow mb-5 text-muted">{{ title || $t('Sponsors') }}</p>
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <li v-for="sponsor in sponsors" :key="sponsor.slug">
+                <a :href="route('sponsors.go', [sponsor.slug, placement])" target="_blank" rel="noopener sponsored" :title="sponsor.name"
+                   class="group flex h-full flex-col items-center justify-center gap-2 border border-line bg-white px-4 py-5 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md">
+                    <img v-if="sponsor.logo" :src="sponsor.logo" :alt="sponsor.name" loading="lazy" class="h-10 w-full object-contain" />
+                    <span v-else class="font-serif text-base text-ink">{{ sponsor.name }}</span>
+                    <span v-if="sponsor.tier" class="text-[0.625rem] tracking-[0.16em] text-muted uppercase group-hover:text-accent">{{ sponsor.tier }}</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
     <div v-else-if="sponsors.length" :aria-label="$t('Sponsors')">
         <p class="eyebrow mb-3 text-muted">{{ title || $t('Sponsors') }}</p>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">

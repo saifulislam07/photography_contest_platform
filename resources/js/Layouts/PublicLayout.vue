@@ -173,8 +173,8 @@ function openCookieSettings() {
                 </div>
 
                 <div v-if="($page.props.sponsors ?? []).some((s) => s.placements.includes('footer'))" class="border-t border-line">
-                    <div class="container-page py-6">
-                        <SponsorStrip placement="footer" variant="compact" :title="$t('Our partners')" />
+                    <div class="container-page py-10">
+                        <SponsorStrip placement="footer" variant="tiles" :title="$t('Our partners')" />
                     </div>
                 </div>
 
